@@ -70,7 +70,9 @@ What changed:
 - **Title**: a generated neural-web background with stars, a horizon and a
   spotlight vignette, instead of a flat black screen.
 - **Life**: villagers have names, claim and raise their own homes, and have
-  children at dawn. The panel and the log speak in names.
+  children at dawn. The panel and the log speak in names. Finished homes smoke,
+  reeds and lily pads break the river edge, and Pause → RENAME FOLK lets the
+  player rename anyone.
 
 ## What remains
 

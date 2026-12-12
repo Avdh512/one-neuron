@@ -48,6 +48,11 @@ func _process(_delta: float) -> bool:
 		var gs = _game_node.get("sim")
 		if gs != null:
 			gs.day_tick = int(gs.ticks_per_day * 0.86)
+	if frames == 20 and _game_node != null and OS.get_environment("SHOT_MODE") == "rename":
+		var hr = _game_node.get("hud")
+		if hr != null:
+			hr.paused = true
+			hr._open_rename()
 	if frames == 20 and _pause_mode and _game_node != null:
 		var h = _game_node.get("hud")
 		if h != null:

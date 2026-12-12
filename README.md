@@ -23,6 +23,7 @@ You have six acts and thirty points of presence. Spend them well.
 | Click / tap a villager | Target the act |
 | `Tab` | Cycle the selected villager |
 | `Space` | Pause |
+| Pause → `RENAME FOLK` | Rename any living villager |
 | `Esc` / right-click | Cancel targeting, or pause |
 | `P` | Performance HUD |
 | `M` | Mute |

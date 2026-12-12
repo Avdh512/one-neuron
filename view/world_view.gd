@@ -32,6 +32,7 @@ var wolf_sprites: Array[Sprite2D] = []
 var wolf_shadows: Array[Sprite2D] = []
 var corpse_props: Array[Sprite2D] = []
 var home_props: Array[Sprite2D] = []
+var smoke_props: Array[Sprite2D] = []
 
 var _bush_ready_cache := PackedByteArray()
 var _altar_active := false
@@ -92,6 +93,18 @@ func build(sim_ref: Sim) -> void:
 		ws.visible = false
 		shadows.add_child(ws)
 		wolf_shadows.append(ws)
+
+	var smoke_tex: Texture2D = load("res://assets/smoke.png")
+	for i in 8:
+		var sm := Sprite2D.new()
+		sm.texture = smoke_tex
+		sm.hframes = 3
+		sm.centered = true
+		sm.offset = Vector2(0, -4)
+		sm.visible = false
+		sm.z_index = 1
+		props.add_child(sm)
+		smoke_props.append(sm)
 
 	for i in 8:
 		var hs := Sprite2D.new()
@@ -188,15 +201,38 @@ func _build_decor() -> void:
 			var h := (x * 73856093) ^ (y * 19349663)
 			if h % 100 >= 4:
 				continue
+			var near_water := false
+			for dir in DIR4:
+				if w.tile_at(Vector2i(x, y) + dir) == Defs.Tile.WATER:
+					near_water = true
+			var frame := absi(h / 7) % 8
+			if near_water and frame > 2:
+				frame = 8
 			var d := Sprite2D.new()
 			d.texture = tex
 			d.hframes = 4
-			d.vframes = 2
-			d.frame = absi(h / 7) % 8
+			d.vframes = 3
+			d.frame = frame
 			d.centered = true
 			d.offset = Vector2(0, -6)
 			d.position = Vector2(x * TILE + 4 + (h % 3) - 1, y * TILE + 7 + (h % 2))
 			decor_node.add_child(d)
+	for y in range(1, w.h - 1):
+		for x in range(w.w):
+			if w.tile_at(Vector2i(x, y)) != Defs.Tile.WATER:
+				continue
+			var h := (x * 2654435761) ^ (y * 40503)
+			if h % 100 >= 5:
+				continue
+			var pad := Sprite2D.new()
+			pad.texture = tex
+			pad.hframes = 4
+			pad.vframes = 3
+			pad.frame = 9
+			pad.centered = true
+			pad.offset = Vector2(0, -6)
+			pad.position = Vector2(x * TILE + 4 + (h % 3) - 1, y * TILE + 6)
+			decor_node.add_child(pad)
 
 
 func _build_canopy_shadows() -> void:
@@ -367,12 +403,21 @@ func _refresh_homes() -> void:
 		var s := home_props[i]
 		if i >= homes.size():
 			s.visible = false
+			if i < smoke_props.size():
+				smoke_props[i].visible = false
 			continue
 		var c: Vector2i = homes[i]
 		var stage: int = sim.world.home_stages[i]
 		s.visible = true
 		s.position = Vector2(c.x * 8 + 4, c.y * 8 + 7)
 		s.frame_coords = _prop_frame(23 + clampi(stage, 1, 3))
+		var sm := smoke_props[i]
+		if stage >= 3:
+			sm.visible = true
+			sm.position = Vector2(c.x * 8 + 6, c.y * 8 + 7 - 22)
+			sm.frame = (int(sim.tick / 12) + i) % 3
+		else:
+			sm.visible = false
 
 
 func _refresh_night() -> void:

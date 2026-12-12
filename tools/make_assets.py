@@ -483,11 +483,27 @@ def build_decor():
     c.px(7, 8, WATER)
     items.append(c)
 
+    c = base()
+    for x, h in ((5, 9), (6, 11), (7, 8), (8, 10), (9, 7)):
+        for y in range(14 - h, 14):
+            c.px(x, y, GRASS_D if y % 3 else GRASS)
+        c.px(x, 14 - h, GRASS_L)
+    c.rect(4, 14, 7, 1, SHADOW)
+    items.append(c)
+
+    c = base()
+    c.rect(6, 10, 5, 2, GRASS_D)
+    c.rect(7, 9, 3, 1, GRASS)
+    c.px(9, 11, WATER_D)
+    c.px(8, 10, GRASS_L)
+    c.px(7, 11, BONE)
+    items.append(c)
+
     return items
 
 
 def build_decor_sheet(items):
-    img = sheet(4, 2, 16, 16)
+    img = sheet(4, 3, 16, 16)
     for i, cell in enumerate(items):
         paste_cell(img, cell, 4, 16, 16, i)
     return img
@@ -548,6 +564,22 @@ def build_title_bg(w=480, h=270):
         img.putpixel((x, y), STONE_D if rng.random() < 0.5 else OUTLINE)
     vig = build_vignette(w, h, 0.5)
     img.alpha_composite(vig)
+    return img
+
+
+def build_smoke():
+    img = sheet(3, 1, 8, 8)
+    for f in range(3):
+        c = Canvas(8, 8)
+        rng = random.Random(SEED + 900 + f)
+        for k in range(3):
+            px = 2 + k * 2 + (f % 2)
+            py = 5 - k * 2 - f
+            for dx in range(-1, 2):
+                for dy in range(-1, 2):
+                    if abs(dx) + abs(dy) <= 1:
+                        c.px(px + dx, py + dy, STONE_L if (dx + dy + f) % 2 else STONE_D)
+        paste_cell(img, c, 3, 8, 8, f)
     return img
 
 
@@ -1736,7 +1768,8 @@ asserted by the generator.
 | `icon_512.png` | 512x512 | 1 | app icon (divine asset) |
 | `props.png` | 24x28 | 32 (8x4) | 2.5D upright props: tree a/b, rock a/b, bush full/empty, well, altar idle/active, shelter 0-2, corpse, fire lit 0-3, fire unlit, personal home 0-2 |
 | `tiles.png` rows 3-6 | 8x8 | 32 | ground transitions, one per 4-bit neighbour mask: 16 dirt-with-grass, 16 water-with-bank |
-| `decor.png` | 16x16 | 8 (4x2) | flat ground detail: tuft, flower, pebbles, mushroom, stump, leaves, bones, puddle |
+| `decor.png` | 16x16 | 10 (4x3) | flat ground detail: tuft, flower, pebbles, mushroom, stump, leaves, bones, puddle, reeds, lily pad |
+| `smoke.png` | 8x8 | 3 | chimney smoke above finished homes |
 | `canopy_shadow.png` | 32x16 | 1 | soft dithered shadow under tree canopies |
 | `vignette.png` | 320x240 | 1 | dithered corner darkening for the valley |
 | `title_bg.png` | 480x270 | 1 | title screen background (neural web, horizon, stars) |
@@ -2171,6 +2204,7 @@ def main():
         "vignette.png": build_vignette(320, 240, 0.30),
         "title_bg.png": build_title_bg(),
         "canopy_shadow.png": build_canopy_shadow(),
+        "smoke.png": build_smoke(),
     }
     for name, img in files.items():
         assert_palette_and_divine(name, img)

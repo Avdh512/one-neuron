@@ -21,6 +21,9 @@ var pause_btn: Button
 var mute_btn: Button
 var flash_btn: Button
 var seed_label: Label
+var rename_layer: Control
+var name_edits: Array[LineEdit] = []
+var name_rows: Array[HBoxContainer] = []
 
 var selected: int = 0
 var targeting: int = 0
@@ -68,6 +71,7 @@ func _ready() -> void:
 	bar.act_clicked.connect(_on_act_clicked)
 
 	_build_pause()
+	_build_rename()
 	_build_rotate()
 	_setup_audio()
 	_load_settings()
@@ -316,6 +320,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE:
 				_toggle_pause()
 			KEY_ESCAPE:
+				if rename_layer != null and rename_layer.visible:
+					rename_layer.visible = false
+					pause_layer.visible = true
+					return
 				if targeting != 0:
 					_cancel_targeting()
 				elif paused:
@@ -486,6 +494,7 @@ func _build_pause() -> void:
 	box.add_child(mute_btn)
 	flash_btn = _make_button("FLASHING: ON", _toggle_flashing)
 	box.add_child(flash_btn)
+	box.add_child(_make_button("RENAME FOLK", _open_rename))
 	box.add_child(_make_button("QUIT TO TITLE", func(): emit_signal("quit_requested")))
 
 	seed_label = Label.new()
@@ -494,6 +503,93 @@ func _build_pause() -> void:
 	seed_label.size = Vector2(140, 12)
 	seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_layer.add_child(seed_label)
+
+
+func _build_rename() -> void:
+	rename_layer = Control.new()
+	rename_layer.size = Vector2(480, 270)
+	rename_layer.visible = false
+	rename_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(rename_layer)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.051, 0.043, 0.078, 0.94)
+	dim.size = Vector2(480, 270)
+	rename_layer.add_child(dim)
+
+	var title := Label.new()
+	title.text = "NAME YOUR FOLK"
+	title.position = Vector2(170, 18)
+	title.size = Vector2(140, 12)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rename_layer.add_child(title)
+
+	for i in 8:
+		var row := HBoxContainer.new()
+		row.position = Vector2(150, 38 + i * 22)
+		row.size = Vector2(180, 18)
+		row.add_theme_constant_override("separation", 6)
+		rename_layer.add_child(row)
+		var num := Label.new()
+		num.text = str(i + 1)
+		num.size = Vector2(10, 18)
+		row.add_child(num)
+		var edit := LineEdit.new()
+		edit.max_length = 8
+		edit.placeholder_text = "UNBORN"
+		edit.size = Vector2(160, 18)
+		edit.custom_minimum_size = Vector2(160, 18)
+		row.add_child(edit)
+		name_edits.append(edit)
+		name_rows.append(row)
+
+	var done := Button.new()
+	done.text = "DONE"
+	done.position = Vector2(190, 232)
+	done.size = Vector2(100, 22)
+	done.pressed.connect(_apply_names)
+	rename_layer.add_child(done)
+
+
+func _open_rename() -> void:
+	if rename_layer == null:
+		return
+	var visible_ids: Array[int] = []
+	for v in sim.villagers:
+		if not v.unborn:
+			visible_ids.append(v.id)
+	for i in name_edits.size():
+		var edit := name_edits[i]
+		if i < visible_ids.size():
+			var v: Villager = sim.villagers[visible_ids[i]]
+			edit.text = v.vname
+			edit.visible = true
+			name_rows[i].visible = true
+		else:
+			edit.text = ""
+			edit.visible = false
+			name_rows[i].visible = false
+	pause_layer.visible = false
+	rename_layer.visible = true
+	if name_edits.size() > 0:
+		name_edits[0].grab_focus()
+
+
+func _apply_names() -> void:
+	var visible_ids: Array[int] = []
+	for v in sim.villagers:
+		if not v.unborn:
+			visible_ids.append(v.id)
+	for i in name_edits.size():
+		if i >= visible_ids.size():
+			continue
+		var v: Villager = sim.villagers[visible_ids[i]]
+		var typed := name_edits[i].text.strip_edges()
+		if typed.length() > 0:
+			v.vname = typed
+	rename_layer.visible = false
+	pause_layer.visible = true
+	seed_label.text = "SEED " + seed_text
 
 
 func _make_button(text: String, cb: Callable) -> Button:
@@ -531,6 +627,10 @@ func _update_rotate() -> void:
 
 
 func _toggle_pause() -> void:
+	if rename_layer != null and rename_layer.visible:
+		rename_layer.visible = false
+		pause_layer.visible = true
+		return
 	paused = not paused
 	pause_layer.visible = paused
 	pause_btn.text = "RESUME" if paused else "PAUSE"

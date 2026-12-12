@@ -22,7 +22,8 @@ asserted by the generator.
 | `icon_512.png` | 512x512 | 1 | app icon (divine asset) |
 | `props.png` | 24x28 | 32 (8x4) | 2.5D upright props: tree a/b, rock a/b, bush full/empty, well, altar idle/active, shelter 0-2, corpse, fire lit 0-3, fire unlit, personal home 0-2 |
 | `tiles.png` rows 3-6 | 8x8 | 32 | ground transitions, one per 4-bit neighbour mask: 16 dirt-with-grass, 16 water-with-bank |
-| `decor.png` | 16x16 | 8 (4x2) | flat ground detail: tuft, flower, pebbles, mushroom, stump, leaves, bones, puddle |
+| `decor.png` | 16x16 | 10 (4x3) | flat ground detail: tuft, flower, pebbles, mushroom, stump, leaves, bones, puddle, reeds, lily pad |
+| `smoke.png` | 8x8 | 3 | chimney smoke above finished homes |
 | `canopy_shadow.png` | 32x16 | 1 | soft dithered shadow under tree canopies |
 | `vignette.png` | 320x240 | 1 | dithered corner darkening for the valley |
 | `title_bg.png` | 480x270 | 1 | title screen background (neural web, horizon, stars) |
