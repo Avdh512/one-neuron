@@ -101,6 +101,19 @@ ground-contact shadows are drawn under characters, wolves and objects.
 Measured draw calls rose to 334 (nodes 325) — the <100 budget miss grows,
 traded deliberately for the requested depth look.
 
+## Online free-asset adoption (post-2.5D)
+
+At the owner's request, already-available free assets were sourced online:
+Kenney's CC0 Tiny Town + Tiny Dungeon were downloaded and evaluated first,
+but their native 16px art shrinks to mud at this game's 8px-per-tile map
+scale (verified by capture). The adopted set is the CC0 **Mini Roguelike
+8x8** sheet from OpenGameArt (native 8px): trees, rocks, stone well,
+altar shrine, shelter props, wolf and six villager variants, composited by
+`tools/make_assets.py` from the committed source sheet
+(`assets/source/miniroguelike-8x8.png`). Ground bases (grass/dirt/water/
+fog/corpse) remain legacy cells; fire/effects/icons/logo/audio remain the
+adopted sheets. Sim and battery results are unaffected (view-layer only).
+
 ## Assumptions and deviations (full list)
 
 1. **Eat location:** the spec gives eat no location (unlike drink/warm/pray), so eating uses the shared store from anywhere. Sending starving villagers to the fire first made them bleed health at satiety 0 on every trip.

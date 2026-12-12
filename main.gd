@@ -1,14 +1,11 @@
-extends Node2D
+extends Node3D
 ## Game shell: owns the Sim, drives it from _physics_process (60 Hz),
-## renders through pooled views, and forwards view events to FX/audio.
+## renders through the 3D world view, and forwards view events to FX/audio.
 ## The view never writes sim state; player input becomes tick-stamped commands.
 
 var cfg: Config
 var sim: Sim
-var world_view: WorldView
-var depth_view: DepthView
-var fx_pool: FxPool
-var night: Night
+var world3d: World3DView
 var hud: Hud
 var menus: Menus
 
@@ -55,14 +52,8 @@ func _arg_value(prefix: String) -> String:
 	return ""
 
 func _build_world() -> void:
-	world_view = WorldView.new()
-	add_child(world_view)
-	depth_view = DepthView.new()
-	add_child(depth_view)
-	night = Night.new()
-	add_child(night)
-	fx_pool = FxPool.new()
-	add_child(fx_pool)
+	world3d = World3DView.new()
+	add_child(world3d)
 
 func _build_ui() -> void:
 	var font: Font = load("res://assets/font/Silkscreen-Regular.ttf")
@@ -144,11 +135,8 @@ func _on_play_seed(seed_text: String) -> void:
 func start_game(seed_text: String) -> void:
 	current_seed_text = seed_text.strip_edges() if seed_text.strip_edges().length() > 0 else "12345"
 	sim = Sim.new(_parse_seed(current_seed_text), cfg)
-	world_view.build(sim)
-	depth_view.set_sim(sim)
-	depth_view.selected_id = 0
-	night.set_sim(sim)
-	fx_pool.set_sim(sim)
+	world3d.set_sim(sim)
+	world3d.selected_id = 0
 	selected_villager = 0
 	targeting_act = -1
 	pending_tile = Vector2i(-99, -99)
@@ -217,31 +205,27 @@ func _handle_event(kind: int, a: int, x: float, y: float) -> void:
 	var pos: Vector2 = Vector2(x, y)
 	match kind:
 		Sim.EV_MIRACLE:
-			fx_pool.spawn_burst(0, pos)
+			world3d.spawn_burst(0, pos)
 			_play_sfx("bell")
 		Sim.EV_PUNISH:
-			fx_pool.spawn_burst(1, pos)
+			world3d.spawn_burst(1, pos)
 			_play_sfx("death")
 		Sim.EV_OMEN:
 			_play_sfx("bell")
 		Sim.EV_DEATH:
 			_play_sfx("death")
-			fx_pool.spawn_floating("V%d died" % a, pos)
+			world3d.spawn_floating("V%d died" % a, pos)
 		Sim.EV_LEARN:
 			if a >= 0 and a < sim.villagers.size():
 				var d: float = sim.villagers[a].neuron.last_delta
 				if absf(d) >= 0.04:
-					fx_pool.spawn_floating("%+.2f" % d, pos + Vector2(0.5, 0))
+					world3d.spawn_floating("%+.2f" % d, pos + Vector2(0.5, 0))
 		Sim.EV_BITE:
-			fx_pool.spawn_floating("-%d" % int(sim.cfg.wolf_damage), pos)
+			world3d.spawn_floating("-%d" % int(sim.cfg.wolf_damage), pos)
 			_play_sfx("howl")
 
 func _process(delta: float) -> void:
 	if sim != null and started:
-		_world_accum += delta
-		if _world_accum >= 0.25:
-			_world_accum = 0.0
-			world_view.refresh_dynamic()
 		_hud_accum += delta
 		if _hud_accum >= 0.1:
 			_hud_accum = 0.0
@@ -281,7 +265,7 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			KEY_TAB:
 				selected_villager = (selected_villager + 1) % 6
-				depth_view.selected_id = selected_villager
+				world3d.selected_id = selected_villager
 				get_viewport().set_input_as_handled()
 			KEY_P:
 				hud.set_perf_visible(not hud.perf_label.visible)
@@ -297,8 +281,8 @@ func _input(event: InputEvent) -> void:
 func _cancel_targeting() -> void:
 	targeting_act = -1
 	pending_tile = Vector2i(-99, -99)
-	depth_view.targeting_act = -1
-	depth_view.pending_tile = pending_tile
+	world3d.targeting_act = -1
+	world3d.pending_tile = pending_tile
 	if hud != null:
 		hud.set_message("")
 
@@ -306,30 +290,31 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not started or paused_flag or sim == null or sim.state != Sim.STATE_RUNNING:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_handle_map_press(get_global_mouse_position(), false)
+		_handle_map_press(event.position, false)
 	elif event is InputEventScreenTouch and event.pressed:
-		_handle_map_press(get_global_mouse_position(), true)
+		_handle_map_press(event.position, true)
 
-func _villager_at(pos_px: Vector2) -> int:
+func _villager_at(world_pos: Vector2) -> int:
 	var best: int = -1
 	var best_d: float = 1.6
 	for v in sim.villagers:
-		var d: float = v.pos.distance_to(pos_px / 8.0)
+		var d: float = v.pos.distance_to(world_pos)
 		if d < best_d:
 			best_d = d
 			best = v.id
 	return best
 
-func _handle_map_press(pos_px: Vector2, is_touch: bool) -> void:
-	if pos_px.x >= 320.0 or pos_px.y >= 240.0:
+func _handle_map_press(screen_pos: Vector2, is_touch: bool) -> void:
+	if screen_pos.x >= 320.0 or screen_pos.y >= 240.0:
 		return  # side panel / action bar handled by GUI
 	_start_loops()
-	var tile: Vector2i = Vector2i(int(pos_px.x) / 8, int(pos_px.y) / 8)
-	var vid: int = _villager_at(pos_px)
+	var world_pos: Vector2 = world3d.screen_to_world(screen_pos)
+	var tile: Vector2i = Vector2i(int(floor(world_pos.x)), int(floor(world_pos.y)))
+	var vid: int = _villager_at(world_pos)
 	if targeting_act < 0:
 		if vid >= 0:
 			selected_villager = vid
-			depth_view.selected_id = vid
+			world3d.selected_id = vid
 			hud.set_message("V%d selected — faith %.2f" % [vid, sim.villagers[vid].faith])
 		return
 	# Targeting a god act.
@@ -338,14 +323,14 @@ func _handle_map_press(pos_px: Vector2, is_touch: bool) -> void:
 		return
 	if is_touch and pending_tile != tile:
 		pending_tile = tile
-		depth_view.pending_tile = tile
+		world3d.pending_tile = tile
 		hud.set_message("tap again to confirm")
 		return
 	pending_tile = Vector2i(-99, -99)
-	depth_view.pending_tile = pending_tile
+	world3d.pending_tile = pending_tile
 	var act: int = targeting_act
 	targeting_act = -1
-	depth_view.targeting_act = -1
+	world3d.targeting_act = -1
 	var ok: bool = sim.cast_act(act, vid, tile)
 	if ok:
 		hud.set_message("")
@@ -367,9 +352,9 @@ func _on_act_selected(act: int) -> void:
 		hud.set_message(sim.last_cast_error if sim.last_cast_error.length() > 0 else "need %d more Presence" % int(ceil(cost - sim.god.presence)))
 		return
 	targeting_act = act
-	depth_view.targeting_act = act
+	world3d.targeting_act = act
 	pending_tile = Vector2i(-99, -99)
-	depth_view.pending_tile = pending_tile
+	world3d.pending_tile = pending_tile
 	hud.set_message("aim %s — click a target (Esc cancels)" % ["omen", "dream", "small miracle", "great miracle", "punish", "silence"][act])
 	_play_sfx("ui_click")
 
@@ -393,7 +378,7 @@ func _run_screenshot(path: String) -> void:
 			sim.cast_act(Sim.GOD_OMEN, 1)
 		sim.step()
 	selected_villager = 2
-	depth_view.selected_id = 2
+	world3d.selected_id = 2
 	hud.set_perf_visible(true)
 	for i in range(40):
 		await get_tree().process_frame
