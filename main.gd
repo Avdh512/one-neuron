@@ -6,7 +6,7 @@ extends Node2D
 var cfg: Config
 var sim: Sim
 var world_view: WorldView
-var villager_view: VillagerView
+var depth_view: DepthView
 var fx_pool: FxPool
 var night: Night
 var hud: Hud
@@ -57,8 +57,8 @@ func _arg_value(prefix: String) -> String:
 func _build_world() -> void:
 	world_view = WorldView.new()
 	add_child(world_view)
-	villager_view = VillagerView.new()
-	add_child(villager_view)
+	depth_view = DepthView.new()
+	add_child(depth_view)
 	night = Night.new()
 	add_child(night)
 	fx_pool = FxPool.new()
@@ -145,8 +145,8 @@ func start_game(seed_text: String) -> void:
 	current_seed_text = seed_text.strip_edges() if seed_text.strip_edges().length() > 0 else "12345"
 	sim = Sim.new(_parse_seed(current_seed_text), cfg)
 	world_view.build(sim)
-	villager_view.set_sim(sim)
-	villager_view.selected_id = 0
+	depth_view.set_sim(sim)
+	depth_view.selected_id = 0
 	night.set_sim(sim)
 	fx_pool.set_sim(sim)
 	selected_villager = 0
@@ -281,7 +281,7 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			KEY_TAB:
 				selected_villager = (selected_villager + 1) % 6
-				villager_view.selected_id = selected_villager
+				depth_view.selected_id = selected_villager
 				get_viewport().set_input_as_handled()
 			KEY_P:
 				hud.set_perf_visible(not hud.perf_label.visible)
@@ -297,8 +297,8 @@ func _input(event: InputEvent) -> void:
 func _cancel_targeting() -> void:
 	targeting_act = -1
 	pending_tile = Vector2i(-99, -99)
-	villager_view.targeting_act = -1
-	villager_view.pending_tile = pending_tile
+	depth_view.targeting_act = -1
+	depth_view.pending_tile = pending_tile
 	if hud != null:
 		hud.set_message("")
 
@@ -329,7 +329,7 @@ func _handle_map_press(pos_px: Vector2, is_touch: bool) -> void:
 	if targeting_act < 0:
 		if vid >= 0:
 			selected_villager = vid
-			villager_view.selected_id = vid
+			depth_view.selected_id = vid
 			hud.set_message("V%d selected — faith %.2f" % [vid, sim.villagers[vid].faith])
 		return
 	# Targeting a god act.
@@ -338,14 +338,14 @@ func _handle_map_press(pos_px: Vector2, is_touch: bool) -> void:
 		return
 	if is_touch and pending_tile != tile:
 		pending_tile = tile
-		villager_view.pending_tile = tile
+		depth_view.pending_tile = tile
 		hud.set_message("tap again to confirm")
 		return
 	pending_tile = Vector2i(-99, -99)
-	villager_view.pending_tile = pending_tile
+	depth_view.pending_tile = pending_tile
 	var act: int = targeting_act
 	targeting_act = -1
-	villager_view.targeting_act = -1
+	depth_view.targeting_act = -1
 	var ok: bool = sim.cast_act(act, vid, tile)
 	if ok:
 		hud.set_message("")
@@ -367,9 +367,9 @@ func _on_act_selected(act: int) -> void:
 		hud.set_message(sim.last_cast_error if sim.last_cast_error.length() > 0 else "need %d more Presence" % int(ceil(cost - sim.god.presence)))
 		return
 	targeting_act = act
-	villager_view.targeting_act = act
+	depth_view.targeting_act = act
 	pending_tile = Vector2i(-99, -99)
-	villager_view.pending_tile = pending_tile
+	depth_view.pending_tile = pending_tile
 	hud.set_message("aim %s — click a target (Esc cancels)" % ["omen", "dream", "small miracle", "great miracle", "punish", "silence"][act])
 	_play_sfx("ui_click")
 
@@ -393,7 +393,7 @@ func _run_screenshot(path: String) -> void:
 			sim.cast_act(Sim.GOD_OMEN, 1)
 		sim.step()
 	selected_villager = 2
-	villager_view.selected_id = 2
+	depth_view.selected_id = 2
 	hud.set_perf_visible(true)
 	for i in range(40):
 		await get_tree().process_frame

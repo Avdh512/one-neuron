@@ -90,6 +90,17 @@ before); the 50-seed battery was not rerun — the same-seed hash and the
 12-seed breakdown were identical, indicating unchanged trajectories on the
 tested seeds, but the 28/50 figure strictly belongs to the pre-alias binary.
 
+## 2.5D view addendum
+
+At the owner's request the view was converted to a 2.5D depth presentation
+(view layer only; sim and balance unchanged): `view/depth_view.gd` is a
+Y-sorted node holding every standing sprite (villagers, wolves, fire,
+trees, rocks, bushes, well, altar, shelter) anchored at its feet, so
+characters pass behind northern trees and in front of southern ones;
+ground-contact shadows are drawn under characters, wolves and objects.
+Measured draw calls rose to 334 (nodes 325) — the <100 budget miss grows,
+traded deliberately for the requested depth look.
+
 ## Assumptions and deviations (full list)
 
 1. **Eat location:** the spec gives eat no location (unlike drink/warm/pray), so eating uses the shared store from anywhere. Sending starving villagers to the fire first made them bleed health at satiety 0 on every trip.

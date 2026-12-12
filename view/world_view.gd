@@ -38,28 +38,17 @@ func build(sim_ref: Sim) -> void:
 			var g: int = w.ground[i]
 			var cell: Vector2i = Vector2i(x, y)
 			if g in [World.TILE_TREE_A, World.TILE_TREE_B, World.TILE_ROCK_A, World.TILE_ROCK_B, World.TILE_BERRY_FULL]:
-				# Object tiles are transparent-heavy sprites meant to overlay ground:
-				# static layer draws the grass base, dynamic layer draws the object.
+				# 2.5D objects (depth_view sprites) overlay a grass base here.
 				static_layer.set_cell(cell, 0, _coord(World.TILE_GRASS_A))
-				_dynamic_cells.append(cell)
-			elif g == World.TILE_WELL:
+			elif g == World.TILE_WELL or g == World.TILE_ALTAR_IDLE:
 				static_layer.set_cell(cell, 0, _coord(World.TILE_DIRT_A))
-				_dynamic_cells.append(cell)
-			elif g == World.TILE_ALTAR_IDLE:
-				static_layer.set_cell(cell, 0, _coord(World.TILE_DIRT_A))
-				_dynamic_cells.append(cell)
 			elif cell == w.shelter_tile:
 				static_layer.set_cell(cell, 0, _coord(World.TILE_DIRT_B))
-				_dynamic_cells.append(cell)
 			elif g in [World.TILE_WATER_A, World.TILE_WATER_B]:
 				static_layer.set_cell(cell, 0, _coord(World.TILE_WATER_A))
 				_water_cells.append(cell)
 			else:
 				static_layer.set_cell(cell, 0, _coord(g))
-	_dynamic_cells.append(w.altar_tile)
-	_dynamic_cells.append(w.shelter_tile)
-	if not _dynamic_cells.has(w.shelter_tile):
-		_dynamic_cells.append(w.shelter_tile)
 	refresh_dynamic(true)
 
 static func _coord(idx: int) -> Vector2i:
