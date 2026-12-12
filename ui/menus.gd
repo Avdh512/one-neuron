@@ -29,9 +29,13 @@ func _clear() -> void:
 
 func _build_title() -> void:
 	_clear()
-	var bg := ColorRect.new()
-	bg.color = Pal.OUTLINE
+	var bg := TextureRect.new()
+	bg.texture = load("res://assets/title_bg.png")
+	bg.position = Vector2.ZERO
 	bg.size = Vector2(480, 270)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(bg)
 
 	var logo := TextureRect.new()

@@ -5,6 +5,14 @@ extends RefCounted
 
 const DT := 1.0 / 60.0
 const HASH_MUL := 16777619
+const MAX_VILLAGERS := 8
+const NAMES := [
+	"Mara", "Joss", "Tovin", "Ilsa", "Bram", "Sena",
+	"Oren", "Pell", "Rill", "Hask", "Neve", "Dorn",
+	"Alya", "Cael", "Fen", "Mira", "Wren", "Tamsin", "Osric", "Lark",
+	"Bryn", "Etta", "Rook", "Sibley", "Vale", "Nell", "Corin", "Ash",
+]
+
 
 var cfg: Config
 var world: World
@@ -27,6 +35,7 @@ var mean_faith: float = 0.5
 var seed_value: int = 0
 
 var commands: Array[Vector3i] = []
+var _used_names: Dictionary = {}
 var chat_cd: float = 6.0
 var last_wolf_day: int = -1
 
@@ -63,10 +72,25 @@ func reset(seed: int) -> void:
 		Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
 		Vector2i(1, 1), Vector2i(0, -2), Vector2i(0, 2),
 	]
-	for i in 6:
+	var pool: Array[int] = []
+	for i in NAMES.size():
+		pool.append(i)
+	_used_names.clear()
+	for i in MAX_VILLAGERS:
 		var v := Villager.new()
-		var cell: Vector2i = world.nearest_open(world.fire_cell + offsets[i])
-		v.setup(i, i, cell, rng, cfg)
+		var cell: Vector2i = world.nearest_open(world.fire_cell + offsets[i % 6])
+		var chosen := ""
+		if i < 6:
+			var pick := rng.range_i(0, pool.size() - 1)
+			chosen = NAMES[pool[pick]]
+			pool.remove_at(pick)
+			_used_names[chosen] = true
+		v.setup(i, i, cell, rng, cfg, chosen)
+		if i >= 6:
+			v.alive = false
+			v.unborn = true
+			v.health = 0.0
+			v.gen = 0
 		villagers.append(v)
 	for i in 3:
 		wolves.append(Wolf.new())
@@ -294,6 +318,7 @@ func _rollover() -> void:
 			var pick: int = candidates[rng.range_i(0, candidates.size() - 1)]
 			villagers[pick].fever = true
 			events.push(Defs.Ev.FEVER, pick)
+	_try_births()
 	events.push(Defs.Ev.DAY, day)
 	if day > cfg.days_to_survive:
 		_finish(_win_now())
@@ -303,8 +328,11 @@ func _rollover() -> void:
 func _update_needs(v: Villager) -> void:
 	var fire_pos := world.centre(world.fire_cell)
 	var near_fire: bool = world.fire_lit and v.pos.distance_to(fire_pos) <= 2.2
-	var sheltered: bool = world.shelter_stage >= cfg.shelter_stages \
-		and v.pos.distance_to(world.centre(world.shelter_cell)) <= cfg.shelter_protect_radius
+	var sheltered: bool = false
+	if v.has_home and v.home_cell.x >= 0:
+		sheltered = v.pos.distance_to(world.centre(v.home_cell)) <= cfg.home_protect_radius
+	if not sheltered and world.shelter_stage >= cfg.shelter_stages:
+		sheltered = v.pos.distance_to(world.centre(world.shelter_cell)) <= cfg.shelter_protect_radius
 
 	v.satiety = maxf(0.0, v.satiety - cfg.satiety_rate * DT)
 	v.energy = maxf(0.0, v.energy - cfg.energy_rate * DT)
@@ -405,6 +433,8 @@ func _choose_action(v: Villager) -> void:
 				target_cell = world.adjacent_open(bush, v.pos)
 		Defs.Action.BUILD:
 			target_cell = world.adjacent_open(world.shelter_cell, v.pos)
+		Defs.Action.HOME:
+			target_cell = _home_site(v)
 		Defs.Action.PRAY, Defs.Action.OFFER:
 			target_cell = world.adjacent_open(world.altar_cell, v.pos)
 		Defs.Action.FOLLOW:
@@ -440,6 +470,35 @@ func _choose_action(v: Villager) -> void:
 	v.praying = false
 	v.sleeping = false
 	v.clear_path()
+
+
+func _home_site(v: Villager) -> Vector2i:
+	if v.home_cell.x >= 0:
+		return v.home_cell
+	# claim the nearest free ring cell around the plaza, deterministically
+	for r in range(2, 8):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c := world.fire_cell + Vector2i(dx, dy)
+				if not world.is_walkable(c):
+					continue
+				if c == world.altar_cell or c == world.well_cell or c == world.shelter_cell:
+					continue
+				if world.home_index(c) >= 0:
+					continue
+				var too_close := false
+				for o in villagers:
+					if o != v and o.alive and o.home_cell == c:
+						too_close = true
+						break
+				if too_close:
+					continue
+				world.add_home(c, v.id)
+				v.home_cell = c
+				return c
+	return v.cell
 
 
 func _free_bush(v: Villager) -> Vector2i:
@@ -522,6 +581,17 @@ func _do_action(v: Villager) -> void:
 					world.store_wood -= cfg.build_wood_cost
 					world.shelter_stage += 1
 					events.push(Defs.Ev.BUILD, v.id, world.shelter_stage)
+				v.work_time = 1.0
+				v.action = Defs.Action.IDLE
+				v.action_cd = 1.2
+		Defs.Action.HOME:
+			if v.work_time == 0.0:
+				if v.home_stage < cfg.home_stages and world.store_wood >= cfg.home_wood_cost:
+					world.store_wood -= cfg.home_wood_cost
+					v.home_stage += 1
+					world.set_home_stage(v.home_cell, v.home_stage)
+					v.has_home = v.home_stage >= cfg.home_stages
+					events.push(Defs.Ev.HOME, v.id, v.home_stage)
 				v.work_time = 1.0
 				v.action = Defs.Action.IDLE
 				v.action_cd = 1.2
@@ -723,6 +793,9 @@ func _wolf_within(pos: Vector2, radius: float) -> bool:
 
 
 func _is_protected(v: Villager) -> bool:
+	if v.has_home and v.home_cell.x >= 0:
+		if v.pos.distance_to(world.centre(v.home_cell)) <= cfg.home_protect_radius:
+			return true
 	if world.shelter_stage < cfg.shelter_stages:
 		return false
 	return v.pos.distance_to(world.centre(world.shelter_cell)) <= cfg.shelter_protect_radius
@@ -768,6 +841,96 @@ func _update_presence() -> void:
 		god.regen -= cfg.presence_regen_period
 		god.presence = minf(cfg.presence_max, god.presence + 1.0)
 	god.presence = clampf(god.presence, 0.0, cfg.presence_max)
+
+
+# ------------------------------------------------------------------- births ---
+func _next_name() -> String:
+	var start := rng.range_i(0, NAMES.size() - 1)
+	for k in NAMES.size():
+		var candidate: String = NAMES[(start + k) % NAMES.size()]
+		if not _used_names.has(candidate):
+			_used_names[candidate] = true
+			return candidate
+	var n := 2
+	while true:
+		var candidate := "Child %d" % n
+		if not _used_names.has(candidate):
+			_used_names[candidate] = true
+			return candidate
+		n += 1
+	return "Child"
+
+
+func _free_villager_slot() -> Villager:
+	for v in villagers:
+		if v.unborn:
+			return v
+	for v in villagers:
+		if not v.alive:
+			return v
+	return null
+
+
+func _try_births() -> void:
+	if alive_count >= MAX_VILLAGERS:
+		return
+	for i in world.home_cells.size():
+		if world.home_stages[i] < cfg.home_stages:
+			continue
+		if day - world.home_last_birth[i] < 2:
+			continue
+		var owner: Villager = villagers[world.home_owner[i]]
+		if not owner.alive or owner.satiety < 55.0 or owner.fear > 35.0:
+			continue
+		var partner: Villager = null
+		for o in villagers:
+			if o == owner or not o.alive:
+				continue
+			if o.satiety < 55.0 or o.fear > 35.0:
+				continue
+			if o.pos.distance_to(owner.pos) <= 2.5:
+				partner = o
+				break
+		if partner == null:
+			continue
+		if world.store_berries < 2:
+			continue
+		if not rng.chance(0.35):
+			continue
+		_birth(owner, partner, world.home_cells[i], i)
+		break
+
+
+func _birth(a: Villager, b: Villager, cell: Vector2i, home_i: int) -> void:
+	var child := _free_villager_slot()
+	if child == null:
+		return
+	var slot := child.id
+	child.setup(slot, rng.range_i(0, 5), cell, rng, cfg, _next_name())
+	child.alive = true
+	child.unborn = false
+	child.gen = maxi(a.gen, b.gen) + 1
+	child.pos = world.centre(cell) + Vector2(rng.range_f(-0.2, 0.2), rng.range_f(-0.2, 0.2))
+	child.cell = world.cell_of(child.pos)
+	child.satiety = 60.0
+	child.warmth = 75.0
+	child.energy = 80.0
+	child.fear = 20.0
+	child.health = 100.0
+	child.action_cd = 0.5
+	for i in 8:
+		child.neuron.w[i] = clampf((a.neuron.w[i] + b.neuron.w[i]) * 0.5 + rng.range_f(-0.15, 0.15),
+			-cfg.weight_clamp, cfg.weight_clamp)
+	child.neuron.b = (a.neuron.b + b.neuron.b) * 0.5 + rng.range_f(-0.1, 0.1)
+	child.charisma = clampf((a.base_charisma + b.base_charisma) * 0.5, 0.0, 1.0)
+	child.base_charisma = child.charisma
+	child.home_cell = cell
+	child.home_stage = cfg.home_stages
+	child.has_home = true
+	world.store_berries -= 2
+	world.home_last_birth[home_i] = day
+	_update_features(child)
+	events.push(Defs.Ev.BIRTH, child.id, a.id, b.id)
 
 
 # ------------------------------------------------------------------- stats ---
@@ -842,6 +1005,8 @@ func state_hash() -> int:
 		for i in v.neuron.n:
 			h = _mix(h, int(v.neuron.w[i] * 10000.0))
 		h = _mix(h, v.action)
+		h = _mix(h, v.home_stage)
+		h = _mix(h, 1 if v.has_home else 0)
 		h = _mix(h, int(v.pending_target * 100.0))
 	for w in wolves:
 		h = _mix(h, 1 if w.alive else 0)

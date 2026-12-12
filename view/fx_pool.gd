@@ -22,7 +22,7 @@ var _font: Font
 
 
 func _ready() -> void:
-	z_index = 5
+	z_index = 6
 	_omen_tex = load("res://assets/omen.png")
 	_miracle_tex = load("res://assets/miracle.png")
 	_punish_tex = load("res://assets/punish.png")

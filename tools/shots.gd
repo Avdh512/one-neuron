@@ -39,6 +39,11 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	frames += 1
+	if frames == 20 and _game_node != null and OS.get_environment("SHOT_FAST").is_valid_int():
+		var gs0 = _game_node.get("sim")
+		if gs0 != null:
+			for i in int(OS.get_environment("SHOT_FAST")):
+				gs0.step()
 	if frames == 20 and _game_node != null and OS.get_environment("SHOT_NIGHT") == "1":
 		var gs = _game_node.get("sim")
 		if gs != null:

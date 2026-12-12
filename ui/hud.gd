@@ -183,6 +183,12 @@ func _consume_events() -> void:
 	last_seq = total
 
 
+func _name(id: int) -> String:
+	if id >= 0 and id < sim.villagers.size():
+		return sim.villagers[id].vname
+	return "V%d" % id
+
+
 func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 	var day := sim.day
 	var line := ""
@@ -193,7 +199,7 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 			line = "Night falls."
 			_sfx_play("res://assets/audio/howl.wav")
 		Defs.Ev.OMEN:
-			line = "V%d hears: %s" % [a, Defs.phrase(b)]
+			line = "%s hears: %s" % [_name(a), Defs.phrase(b)]
 			if world_view != null and a >= 0 and a < sim.villagers.size():
 				world_view.fx.play_omen(sim.villagers[a].pos * 8.0, sim.cfg.omen_duration)
 		Defs.Ev.OMEN_TRUE:
@@ -201,7 +207,7 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 		Defs.Ev.OMEN_FALSE:
 			line = "%s. Nothing happens." % Defs.phrase(b).capitalize()
 		Defs.Ev.DREAM:
-			line = "V%d is sent a dream." % a
+			line = "%s is sent a dream." % _name(a)
 		Defs.Ev.MIRACLE_SMALL:
 			line = "Small miracle: %s." % Defs.SMALL_TEXT[clampi(b, 0, 2)]
 			_sfx_play("res://assets/audio/bell.wav")
@@ -221,10 +227,10 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 			line = "Not enough presence (%d short)." % a
 		Defs.Ev.DEATH:
 			var cause: String = ["", "a wolf", "a wolf", "hunger and cold"][clampi(b, 0, 3)]
-			line = "V%d died to %s." % [a, cause]
+			line = "%s died to %s." % [_name(a), cause]
 			_sfx_play("res://assets/audio/death.wav")
 		Defs.Ev.WOLF_BITE:
-			line = "A wolf bites V%d." % a
+			line = "A wolf bites %s." % _name(a)
 		Defs.Ev.WOLF_DIED:
 			line = "The wolf dies."
 		Defs.Ev.LEARN:
@@ -242,14 +248,21 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 			return
 		Defs.Ev.BUILD:
 			line = "The shelter reaches stage %d." % b
+		Defs.Ev.BIRTH:
+			line = "%s and %s have a child, %s." % [_name(b), _name(c), _name(a)]
+		Defs.Ev.HOME:
+			if b >= 3:
+				line = "%s finishes a home." % _name(a)
+			else:
+				line = "%s raises a home (%d/3)." % [_name(a), b]
 		Defs.Ev.OFFER:
-			line = "V%d leaves an offering." % a
+			line = "%s leaves an offering." % _name(a)
 		Defs.Ev.RAIN:
 			line = "Rain." if a == 1 else "The rain passes."
 		Defs.Ev.FEVER:
-			line = "V%d has a fever." % a
+			line = "%s has a fever." % _name(a)
 		Defs.Ev.CURE:
-			line = "V%d's fever breaks." % a
+			line = "%s's fever breaks." % _name(a)
 		Defs.Ev.END:
 			return
 	if line.is_empty():
@@ -267,7 +280,7 @@ func _burst(kind: int, great: bool) -> void:
 
 
 func _learn_text(id: int, source: int) -> String:
-	var v := "V%d" % id
+	var v := _name(id)
 	match source:
 		Defs.LearnSource.OMEN_TRUE: return v + " believed the omen."
 		Defs.LearnSource.OMEN_FALSE: return v + " doubted the omen."
@@ -413,7 +426,10 @@ func _cancel_targeting() -> void:
 
 
 func _cycle_villager(dir: int) -> void:
-	selected = (selected + dir + 6) % 6
+	for k in 8:
+		selected = (selected + dir + sim.villagers.size()) % sim.villagers.size()
+		if not sim.villagers[selected].unborn:
+			break
 	panel.selected = selected
 	_touch_target = -1
 

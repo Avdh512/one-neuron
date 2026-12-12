@@ -134,6 +134,10 @@ static func score(cfg: Config, v: Villager, world: World, is_night: bool, wolf_n
 			if not wolf_near:
 				return 0.0
 			return 2.0 * fear * (1.0 - 0.6 * y) + 0.3
+		Defs.Action.HOME:
+			if v.home_stage >= cfg.home_stages or world.store_wood < cfg.home_wood_cost:
+				return 0.0
+			return (0.55 * fear + 0.45 * cold + 0.15) * (1.1 if is_night else 1.0) * (1.0 - 0.4 * y)
 		Defs.Action.IDLE:
 			return 0.05
 	return 0.0
@@ -143,7 +147,7 @@ static func best_action(cfg: Config, v: Villager, world: World, is_night: bool,
 		wolf_near: bool, shelter_stage: int, rng: Rng) -> int:
 	var best := Defs.Action.IDLE
 	var best_score := 0.05
-	for a in range(1, 14):
+	for a in range(1, 15):
 		v.action_candidate = a
 		var sc := score(cfg, v, world, is_night, wolf_near, shelter_stage)
 		if sc > 0.0:

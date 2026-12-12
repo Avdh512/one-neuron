@@ -136,16 +136,24 @@ def paste_cell(img, cell, cols, fw, fh, index):
 
 
 # ------------------------------------------------------------- tiles (8x8) ---
+# ------------------------------------------------------------ ground polish ---
+# 8x8 ground with soft, ragged transitions. The lower rows of tiles.png hold
+# one variant per 4-bit neighbour mask so grass, dirt and water never meet in a
+# hard 90 degree seam.
+
 def grass_tile(rng, flowers=False):
     c = Canvas(8, 8)
     c.rect(0, 0, 8, 8, GRASS)
-    for _ in range(7):
+    # sparse, clustered detail reads as texture, not static
+    for _ in range(3):
         x, y = rng.randrange(8), rng.randrange(8)
-        c.px(x, y, GRASS_D if rng.random() < 0.6 else GRASS_L)
-    if rng.random() < 0.7:
-        x, y = rng.randrange(1, 7), rng.randrange(1, 7)
         c.px(x, y, GRASS_D)
-        c.px(x, y - 1, GRASS_L)
+    if rng.random() < 0.6:
+        x, y = rng.randrange(1, 7), rng.randrange(2, 7)
+        c.px(x, y, GRASS_L)
+        c.px(x, y - 1, GRASS_D)
+        if rng.random() < 0.5:
+            c.px(x + 1, y - 1, GRASS_L)
     if flowers:
         for _ in range(2):
             x, y = rng.randrange(1, 7), rng.randrange(1, 7)
@@ -157,12 +165,62 @@ def grass_tile(rng, flowers=False):
 def dirt_tile(rng):
     c = Canvas(8, 8)
     c.rect(0, 0, 8, 8, DIRT)
-    for _ in range(10):
+    for _ in range(6):
         x, y = rng.randrange(8), rng.randrange(8)
-        c.px(x, y, WOOD if rng.random() < 0.5 else SKIN)
-    for _ in range(3):
-        x, y = rng.randrange(8), rng.randrange(8)
-        c.px(x, y, SHADOW)
+        c.px(x, y, WOOD if rng.random() < 0.6 else SKIN)
+    for _ in range(2):
+        c.px(rng.randrange(8), rng.randrange(8), SHADOW)
+    return c
+
+
+SIDES = ((0, -1), (1, 0), (0, 1), (-1, 0))  # N E S W
+
+
+def _edge_pixels(side, depth, i):
+    if side == 0:
+        return i, depth - 1
+    if side == 1:
+        return 7 - (depth - 1), i
+    if side == 2:
+        return i, 7 - (depth - 1)
+    return depth - 1, i
+
+
+def ground_edge(rng, mask, kind):
+    """kind 0: dirt tile with grass creeping in. kind 1: water with a bank."""
+    c = Canvas(8, 8)
+    if kind == 0:
+        c.rect(0, 0, 8, 8, DIRT)
+        for _ in range(5):
+            c.px(rng.randrange(8), rng.randrange(8), WOOD)
+        for side in range(4):
+            if not (mask & (1 << side)):
+                continue
+            for i in range(8):
+                if rng.random() < 0.22:
+                    continue
+                x, y = _edge_pixels(side, 1, i)
+                c.px(x, y, GRASS_D)
+                if rng.random() < 0.45:
+                    x, y = _edge_pixels(side, 2, i)
+                    c.px(x, y, GRASS)
+    else:
+        c.rect(0, 0, 8, 8, WATER)
+        c.rect(0, 0, 8, 1, WATER_D)
+        for x, y, w in ((1, 2, 3), (5, 4, 2), (2, 6, 2)):
+            for i in range(w):
+                c.px((x + i) % 8, y, WATER_D)
+        for side in range(4):
+            if not (mask & (1 << side)):
+                continue
+            for i in range(8):
+                x, y = _edge_pixels(side, 1, i)
+                c.px(x, y, WATER_D)
+                if rng.random() < 0.55:
+                    c.px(x, y, SHADOW if kind else WATER_D)
+                if rng.random() < 0.35:
+                    x2, y2 = _edge_pixels(side, 2, i)
+                    c.px(x2, y2, WATER)
     return c
 
 
@@ -171,7 +229,6 @@ def water_tile(phase):
     c.rect(0, 0, 8, 8, WATER)
     c.rect(0, 0, 8, 1, WATER_D)
     c.rect(0, 7, 8, 1, WATER_D)
-    # fixed wave crests, shifted by phase
     crests = [(1, 2, 3), (5, 4, 2), (2, 6, 2), (6, 1, 2)]
     for x, y, w in crests:
         x = (x + phase) % 8
@@ -354,9 +411,158 @@ def build_tiles():
     cells += [shelter_tile(0), shelter_tile(1), shelter_tile(2)]
     cells += [corpse_tile(rng)]
     cells += [grass_tile(rng, True), Canvas(8, 8)]
-    img = sheet(8, 3, 8, 8)
+    for m in range(16):
+        cells.append(ground_edge(random.Random(SEED + 300 + m), m, 0))
+    for m in range(16):
+        cells.append(ground_edge(random.Random(SEED + 400 + m), m, 1))
+    img = sheet(8, 7, 8, 8)
     for i, cell in enumerate(cells):
         paste_cell(img, cell, 8, 8, 8, i)
+    return img
+
+
+# --------------------------------------------------------------- decoration ---
+def build_decor():
+    """16x16 cells, flat ground detail with no outline."""
+    cell = 16
+    items = []
+
+    def base():
+        return Canvas(cell, cell)
+
+    c = base()
+    c.rect(6, 10, 4, 1, GRASS_D)
+    for x, y in ((6, 8), (8, 7), (9, 9), (7, 9)):
+        c.px(x, y, GRASS_L)
+    items.append(c)
+
+    c = base()
+    c.rect(7, 10, 1, 3, GRASS_D)
+    c.px(7, 9, BONE)
+    c.px(6, 9, BONE)
+    c.px(8, 9, BONE)
+    c.px(7, 8, BONE)
+    c.px(10, 11, GRASS_L)
+    items.append(c)
+
+    c = base()
+    for x, y in ((4, 11), (5, 11), (4, 12), (9, 9), (10, 10)):
+        c.px(x, y, STONE_L if (x + y) % 3 else STONE_D)
+    items.append(c)
+
+    c = base()
+    c.rect(6, 9, 3, 1, BLOOD)
+    c.rect(7, 7, 1, 2, BONE)
+    c.px(6, 10, BONE)
+    c.px(8, 10, BONE)
+    items.append(c)
+
+    c = base()
+    c.px(5, 9, WOOD)
+    c.px(6, 9, WOOD)
+    c.px(5, 10, WOOD)
+    c.rect(5, 11, 3, 2, WOOD)
+    c.px(8, 12, SHADOW)
+    items.append(c)
+
+    c = base()
+    for x, y in ((4, 8), (10, 12), (6, 13), (11, 7)):
+        c.px(x, y, GRASS_L if (x + y) % 2 else GRASS_D)
+    items.append(c)
+
+    c = base()
+    c.rect(5, 10, 5, 1, BONE)
+    c.px(5, 9, BONE)
+    c.px(9, 9, BONE)
+    c.px(7, 11, SHADOW)
+    items.append(c)
+
+    c = base()
+    c.rect(6, 9, 2, 4, WATER_D)
+    c.px(6, 8, WATER)
+    c.px(7, 8, WATER)
+    items.append(c)
+
+    return items
+
+
+def build_decor_sheet(items):
+    img = sheet(4, 2, 16, 16)
+    for i, cell in enumerate(items):
+        paste_cell(img, cell, 4, 16, 16, i)
+    return img
+
+
+# ---------------------------------------------------------------- overlays ---
+BAYER = [
+    [0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5],
+]
+
+
+def build_vignette(w, h, strength=0.42, tint=OUTLINE):
+    img = Image.new("RGBA", (w, h), CLEAR)
+    cx, cy = (w - 1) * 0.5, (h - 1) * 0.5
+    max_d = (cx * cx + cy * cy) ** 0.5
+    for y in range(h):
+        for x in range(w):
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 / max_d
+            v = (d - 0.42) / 0.58
+            if v <= 0.0:
+                continue
+            v = min(1.0, v) ** 1.35 * strength + strength * 0.25
+            if v * 16.0 > BAYER[x % 4][y % 4]:
+                img.putpixel((x, y), tint)
+    return img
+
+
+def build_title_bg(w=480, h=270):
+    img = Image.new("RGBA", (w, h), SHADOW)
+    rng = random.Random(SEED + 808)
+    # a faint neural web
+    nodes = []
+    for _ in range(7):
+        nodes.append((rng.randrange(30, w - 30), rng.randrange(30, h - 30)))
+    for i, (x0, y0) in enumerate(nodes):
+        for j in range(i + 1, len(nodes)):
+            x1, y1 = nodes[j]
+            if (x0 - x1) ** 2 + (y0 - y1) ** 2 > 150 ** 2:
+                continue
+            steps = max(abs(x1 - x0), abs(y1 - y0))
+            for k in range(steps):
+                if (k + i + j) % 3 == 0:
+                    continue
+                x = x0 + int((x1 - x0) * k / max(1, steps))
+                y = y0 + int((y1 - y0) * k / max(1, steps))
+                if 0 <= x < w and 0 <= y < h:
+                    img.putpixel((x, y), OUTLINE)
+    for (x, y) in nodes:
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                if 0 <= x + dx < w and 0 <= y + dy < h:
+                    img.putpixel((x + dx, y + dy), STONE_D if (dx + dy) % 2 else OUTLINE)
+    # a horizon line and stars
+    for x in range(w):
+        img.putpixel((x, 205), OUTLINE)
+    for _ in range(24):
+        x, y = rng.randrange(w), rng.randrange(10, 190)
+        img.putpixel((x, y), STONE_D if rng.random() < 0.5 else OUTLINE)
+    vig = build_vignette(w, h, 0.5)
+    img.alpha_composite(vig)
+    return img
+
+
+def build_canopy_shadow():
+    img = Image.new("RGBA", (32, 16), CLEAR)
+    cx, cy = 15.5, 7.5
+    for y in range(16):
+        for x in range(32):
+            d = ((x - cx) / 15.0) ** 2 + ((y - cy) / 7.0) ** 2
+            if d <= 1.0 and (x * 3 + y) % 4 == 0:
+                img.putpixel((x, y), SHADOW)
+    for y in range(6, 10):
+        for x in range(11, 21):
+            if (x + y) % 4 == 0:
+                img.putpixel((x, y), SHADOW)
     return img
 
 
@@ -1253,6 +1459,49 @@ def prop_fire(frame, lit=True):
     return c
 
 
+def prop_home(stage):
+    c = Canvas(PROP_W, PROP_H)
+    if stage == 0:
+        c.rect(6, 14, 2, 12, WOOD)
+        c.rect(16, 14, 2, 12, WOOD)
+        c.rect(6, 14, 12, 2, WOOD)
+        c.rect(5, 24, 14, 2, DIRT)
+        c.px(5, 26, SHADOW)
+        c.px(18, 26, SHADOW)
+        c.outline()
+    elif stage == 1:
+        c.rect(5, 12, 2, 14, WOOD)
+        c.rect(17, 12, 2, 14, WOOD)
+        c.rect(5, 12, 14, 2, WOOD)
+        c.rect(7, 14, 10, 12, DIRT)
+        for y in (16, 19, 22):
+            c.rect(7, y, 10, 1, WOOD)
+        c.rect(9, 20, 6, 6, SHADOW)
+        c.rect(11, 21, 2, 5, WOOD)
+        c.px(5, 12, DIRT)
+        c.outline()
+    else:
+        c.rect(4, 13, 16, 2, WOOD)
+        c.rect(6, 10, 12, 3, WOOD)
+        c.rect(8, 8, 8, 2, WOOD)
+        c.rect(5, 15, 14, 9, SHADOW)
+        c.rect(6, 15, 12, 1, STONE_D)
+        c.rect(8, 18, 8, 6, WOOD)
+        c.rect(10, 19, 1, 5, OUTLINE)
+        c.rect(13, 19, 1, 5, OUTLINE)
+        c.rect(7, 16, 2, 2, BONE)
+        c.rect(15, 16, 2, 2, BONE)
+        c.rect(16, 6, 2, 4, STONE_D)
+        c.px(17, 6, SHADOW)
+        c.px(17, 5, SHADOW)
+        c.px(17, 4, SHADOW)
+        c.px(4, 13, DIRT)
+        c.px(19, 13, DIRT)
+        c.outline()
+    _shadow(c, 12, 26, 10, 2)
+    return c
+
+
 def build_props():
     cells = [
         prop_tree(SEED + 60, 0), prop_tree(SEED + 61, 1),
@@ -1265,7 +1514,7 @@ def build_props():
         Canvas(PROP_W, PROP_H), Canvas(PROP_W, PROP_H), Canvas(PROP_W, PROP_H),
         Canvas(PROP_W, PROP_H), Canvas(PROP_W, PROP_H),
     ]
-    img = sheet(8, 3, PROP_W, PROP_H)
+    img = sheet(8, 4, PROP_W, PROP_H)
     for i, cell in enumerate(cells):
         paste_cell(img, cell, 8, PROP_W, PROP_H, i)
     return img
@@ -1485,7 +1734,12 @@ asserted by the generator.
 | `light.png` | 64x64 | 1 | dithered stepped circle for the night mask |
 | `logo.png` | 160x32 | 1 | title wordmark |
 | `icon_512.png` | 512x512 | 1 | app icon (divine asset) |
-| `props.png` | 24x28 | 24 (8x3) | 2.5D upright props: tree a/b, rock a/b, bush full/empty, well, altar idle/active, shelter 0-2, corpse, fire lit 0-3, fire unlit |
+| `props.png` | 24x28 | 32 (8x4) | 2.5D upright props: tree a/b, rock a/b, bush full/empty, well, altar idle/active, shelter 0-2, corpse, fire lit 0-3, fire unlit, personal home 0-2 |
+| `tiles.png` rows 3-6 | 8x8 | 32 | ground transitions, one per 4-bit neighbour mask: 16 dirt-with-grass, 16 water-with-bank |
+| `decor.png` | 16x16 | 8 (4x2) | flat ground detail: tuft, flower, pebbles, mushroom, stump, leaves, bones, puddle |
+| `canopy_shadow.png` | 32x16 | 1 | soft dithered shadow under tree canopies |
+| `vignette.png` | 320x240 | 1 | dithered corner darkening for the valley |
+| `title_bg.png` | 480x270 | 1 | title screen background (neural web, horizon, stars) |
 | `shadow.png` | 12x5 | 1 | baked ground shadow under characters |
 
 Villager rows are variants V0..V5, told apart by hood/hair silhouette as well
@@ -1913,6 +2167,10 @@ def main():
         "icon_512.png": app_icon,
         "props.png": build_props(),
         "shadow.png": build_shadow(),
+        "decor.png": build_decor_sheet(build_decor()),
+        "vignette.png": build_vignette(320, 240, 0.30),
+        "title_bg.png": build_title_bg(),
+        "canopy_shadow.png": build_canopy_shadow(),
     }
     for name, img in files.items():
         assert_palette_and_divine(name, img)

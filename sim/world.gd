@@ -24,6 +24,10 @@ var store_berries: int = 6
 var store_wood: int = 3
 var rain: bool = false
 var corpses: Array[Vector3] = []   # x, y, tick
+var home_cells: Array[Vector2i] = []
+var home_stages: PackedByteArray = PackedByteArray()
+var home_owner: PackedInt32Array = PackedInt32Array()
+var home_last_birth: PackedInt32Array = PackedInt32Array()
 
 var cfg: Config
 
@@ -334,6 +338,26 @@ func harvest_bush(cell: Vector2i) -> bool:
 	bush_ready[i] = 0
 	bush_timer[i] = cfg.bush_regrow
 	return true
+
+
+func add_home(cell: Vector2i, owner: int) -> void:
+	home_cells.append(cell)
+	home_stages.append(0)
+	home_owner.append(owner)
+	home_last_birth.append(-10)
+
+
+func home_index(cell: Vector2i) -> int:
+	for i in home_cells.size():
+		if home_cells[i] == cell:
+			return i
+	return -1
+
+
+func set_home_stage(cell: Vector2i, stage: int) -> void:
+	var i := home_index(cell)
+	if i >= 0:
+		home_stages[i] = clampi(stage, 0, 3)
 
 
 func add_corpse(pos: Vector2, tick: int) -> void:

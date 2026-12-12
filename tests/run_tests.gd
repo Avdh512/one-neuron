@@ -17,6 +17,7 @@ func _init() -> void:
 	_test_starving_believer_prays()
 	_test_world_invariants(cfg)
 	_test_day_rollover(cfg)
+	_test_homes(cfg)
 	print("checks: %d, failures: %d" % [checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -128,6 +129,19 @@ func _test_world_invariants(cfg: Config) -> void:
 		if is_nan(v.faith) or is_nan(v.pos.x) or is_inf(v.faith):
 			finite = false
 	ok(finite, "no NaN or infinity after 50 seconds")
+
+
+func _test_homes(cfg: Config) -> void:
+	var sim := Sim.new(cfg, 8)
+	var ticks := int(cfg.day_seconds * 60.0) * 3
+	for i in ticks:
+		sim.step()
+	ok(sim.world.home_cells.size() > 0, "villagers claim their own homes (%d claimed)" % sim.world.home_cells.size())
+	var named := true
+	for v in sim.villagers:
+		if v.alive and v.vname.length() < 2:
+			named = false
+	ok(named, "every villager has a name")
 
 
 func _test_day_rollover(cfg: Config) -> void:

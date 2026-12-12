@@ -7,6 +7,7 @@ extends Node2D
 const TILE := 8
 const TILES_PER_ROW := 8
 const PROP_CELL := Vector2i(24, 28)
+const DIR4 := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 var sim: Sim
 var ground: TileMapLayer
@@ -14,6 +15,9 @@ var tileset: TileSet
 var props: Node2D
 var shadows: Node2D
 var props_tex: Texture2D
+var decor_node: Node2D
+var vignette: Sprite2D
+var fire_glow: Sprite2D
 var shadow_tex: Texture2D
 
 var villager_view: VillagerView
@@ -27,6 +31,7 @@ var bush_props: Array[Sprite2D] = []
 var wolf_sprites: Array[Sprite2D] = []
 var wolf_shadows: Array[Sprite2D] = []
 var corpse_props: Array[Sprite2D] = []
+var home_props: Array[Sprite2D] = []
 
 var _bush_ready_cache := PackedByteArray()
 var _altar_active := false
@@ -48,6 +53,10 @@ func build(sim_ref: Sim) -> void:
 	ground.y_sort_enabled = false
 	add_child(ground)
 
+	decor_node = Node2D.new()
+	decor_node.z_index = 0
+	add_child(decor_node)
+
 	shadows = Node2D.new()
 	shadows.z_index = 0
 	add_child(shadows)
@@ -59,6 +68,9 @@ func build(sim_ref: Sim) -> void:
 
 	_build_ground()
 	_build_props()
+	_build_decor()
+	_build_canopy_shadows()
+	_build_atmosphere()
 
 	villager_view = VillagerView.new()
 	add_child(villager_view)
@@ -81,11 +93,23 @@ func build(sim_ref: Sim) -> void:
 		shadows.add_child(ws)
 		wolf_shadows.append(ws)
 
+	for i in 8:
+		var hs := Sprite2D.new()
+		hs.texture = props_tex
+		hs.hframes = 8
+		hs.vframes = 4
+		hs.frame_coords = _prop_frame(26)
+		hs.centered = true
+		hs.offset = Vector2(0, -14)
+		hs.visible = false
+		props.add_child(hs)
+		home_props.append(hs)
+
 	for i in 6:
 		var c := Sprite2D.new()
 		c.texture = props_tex
 		c.hframes = 8
-		c.vframes = 3
+		c.vframes = 4
 		c.frame_coords = Vector2i(4, 1)
 		c.centered = true
 		c.offset = Vector2(0, -14)
@@ -115,7 +139,7 @@ func _make_tileset() -> TileSet:
 	var src := TileSetAtlasSource.new()
 	src.texture = load("res://assets/tiles.png")
 	src.texture_region_size = Vector2i(TILE, TILE)
-	for i in 24:
+	for i in 56:
 		src.create_tile(Vector2i(i % TILES_PER_ROW, i / TILES_PER_ROW))
 	ts.add_source(src, 0)
 	return ts
@@ -132,17 +156,79 @@ func _ground_atlas(cell: Vector2i) -> Vector2i:
 	var t := sim.world.tile_at(cell)
 	var idx := 0
 	match t:
-		Defs.Tile.DIRT:
-			idx = 3 + (cell.x * 3 + cell.y) % 2
 		Defs.Tile.WATER:
-			idx = 5
+			var mask := 0
+			for side in 4:
+				var n: Vector2i = cell + DIR4[side]
+				if sim.world.tile_at(n) != Defs.Tile.WATER:
+					mask |= 1 << side
+			idx = 40 + mask
 		Defs.Tile.FOG:
 			idx = 16 + (cell.y % 2)
-		Defs.Tile.WELL, Defs.Tile.ALTAR, Defs.Tile.SHELTER, Defs.Tile.FIRE:
-			idx = 3 + (cell.x * 3 + cell.y) % 2
+		Defs.Tile.WELL, Defs.Tile.ALTAR, Defs.Tile.SHELTER, Defs.Tile.FIRE, Defs.Tile.DIRT:
+			var mask := 0
+			for side in 4:
+				var n: Vector2i = cell + DIR4[side]
+				var nt := sim.world.tile_at(n)
+				if nt == Defs.Tile.GRASS or nt == Defs.Tile.TREE or nt == Defs.Tile.BUSH or nt == Defs.Tile.ROCK:
+					mask |= 1 << side
+			idx = 24 + mask
 		_:
 			idx = (cell.x + cell.y * 2) % 3
 	return Vector2i(idx % TILES_PER_ROW, idx / TILES_PER_ROW)
+
+
+func _build_decor() -> void:
+	var tex: Texture2D = load("res://assets/decor.png")
+	var w := sim.world
+	for y in range(1, w.h - 1):
+		for x in range(w.w):
+			if w.tile_at(Vector2i(x, y)) != Defs.Tile.GRASS:
+				continue
+			var h := (x * 73856093) ^ (y * 19349663)
+			if h % 100 >= 4:
+				continue
+			var d := Sprite2D.new()
+			d.texture = tex
+			d.hframes = 4
+			d.vframes = 2
+			d.frame = absi(h / 7) % 8
+			d.centered = true
+			d.offset = Vector2(0, -6)
+			d.position = Vector2(x * TILE + 4 + (h % 3) - 1, y * TILE + 7 + (h % 2))
+			decor_node.add_child(d)
+
+
+func _build_canopy_shadows() -> void:
+	var tex: Texture2D = load("res://assets/canopy_shadow.png")
+	for t in sim.world.trees:
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.centered = true
+		s.offset = Vector2(0, -6)
+		s.position = Vector2(t.x * TILE + 4, t.y * TILE + 8)
+		shadows.add_child(s)
+
+
+func _build_atmosphere() -> void:
+	fire_glow = Sprite2D.new()
+	fire_glow.texture = load("res://assets/light.png")
+	fire_glow.centered = true
+	fire_glow.scale = Vector2(1.6, 1.4)
+	fire_glow.modulate = Color(1.0, 0.62, 0.32, 0.55)
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	fire_glow.material = mat
+	fire_glow.z_index = 0
+	fire_glow.position = sim.world.centre(sim.world.fire_cell) * TILE + Vector2(0, 3)
+	add_child(fire_glow)
+
+	vignette = Sprite2D.new()
+	vignette.texture = load("res://assets/vignette.png")
+	vignette.centered = true
+	vignette.position = Vector2(160, 120)
+	vignette.z_index = 3
+	add_child(vignette)
 
 
 func _prop_frame(index: int) -> Vector2i:
@@ -153,7 +239,7 @@ func _new_prop(index: int, cell: Vector2i) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = props_tex
 	s.hframes = 8
-	s.vframes = 3
+	s.vframes = 4
 	s.frame_coords = _prop_frame(index)
 	s.centered = true
 	s.offset = Vector2(0, -14)
@@ -198,6 +284,7 @@ func refresh(dt: float) -> void:
 	_refresh_fire(dt)
 	_refresh_wolves()
 	_refresh_corpses()
+	_refresh_homes()
 	_refresh_night()
 	fx.tick(dt)
 
@@ -236,6 +323,8 @@ func _refresh_fire(dt: float) -> void:
 		_fire_t += dt
 		var f := int(_fire_t * 8.0) % 4
 		fire_prop.frame_coords = _prop_frame(16 + f)
+		if fire_glow != null:
+			fire_glow.modulate.a = 0.45 + 0.12 * sin(_fire_t * 9.0)
 	else:
 		fire_prop.frame_coords = _prop_frame(20)
 
@@ -270,6 +359,20 @@ func _refresh_corpses() -> void:
 		var c := sim.world.corpses[i]
 		s.visible = true
 		s.position = Vector2(c.x * 8.0 + 4.0, c.y * 8.0 + 7.0)
+
+
+func _refresh_homes() -> void:
+	var homes := sim.world.home_cells
+	for i in home_props.size():
+		var s := home_props[i]
+		if i >= homes.size():
+			s.visible = false
+			continue
+		var c: Vector2i = homes[i]
+		var stage: int = sim.world.home_stages[i]
+		s.visible = true
+		s.position = Vector2(c.x * 8 + 4, c.y * 8 + 7)
+		s.frame_coords = _prop_frame(23 + clampi(stage, 1, 3))
 
 
 func _refresh_night() -> void:

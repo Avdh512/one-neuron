@@ -9,7 +9,7 @@ Play: **https://avdh512.github.io/one-neuron/**
 | | |
 |---|---|
 | ![Title](docs/title.png) | ![Pause](docs/pause.png) |
-| ![End](docs/end.png) | ![1920](docs/screenshot_1920.png) |
+| ![Night](docs/night.png) | ![1920](docs/screenshot_1920.png) |
 
 Survive twenty days in a cold valley at the edge of dusk. Faith makes your
 villagers obedient and useless; survival makes them capable and skeptical.
@@ -37,6 +37,12 @@ state is signalled by colour alone (disabled acts are hatched and say why).
 - A day is 45 s (dawn, dusk, night). Survive 20 days — about 15 minutes.
 - **Win** on day 20 with at least 4 living villagers above 0.5 faith.
 - **Lose** with fewer than 2 alive, or mean faith under 0.05 after day 1.
+- Every villager has a name, a face and a home of their own. They pick a free
+  plot near the fire and raise it themselves, three stages, two wood at a time.
+  A finished home shelters its owner and is where the next generation starts.
+- Children are born at dawn when a finished home has two fed, calm adults. The
+  child takes a new random name, inherits both parents' weights with a small
+  mutation, and carries the next generation number.
 - Wolves hunt at night (1–3, more after day 10). The fire keeps them back.
 - The shelter has three build stages and protects whoever is inside.
 - Rain and fever arrive on seeded rolls. Miracles pick whichever effect is useful.
@@ -174,9 +180,14 @@ try next. This is the main unfinished item in the project.
   `Config` records the spec value.
 - The shelter is one tile and protects within 1.6 tiles. A 3×3 building does
   not fit the 320×240 map layout.
-- The selected villager shows their **last event line**, not three; the panel
-  is 160×270 and three lines would push the log off the bottom. The log
-  expands to 7 lines instead of 8 for the same reason.
+- The panel shows the selected villager's portrait, action, faith, home and
+  generation instead of three event lines; the log shows 5 lines (6 expanded)
+  rather than 5→8, because the portrait and generation row live in the same
+  160×270 panel.
+- **Named villagers, personal homes and births** override Prompt 2's "no named
+  characters, no scripted drama". The owner asked for names, autonomous homes
+  and future generations after the first build; they are still emergent, not
+  scripted — the sim only offers the actions, villagers choose them.
 - Needs drain at 0.7 satiety/s and 0.5 energy/s (the spec says 0.9/0.6) and a
   wolf bite is 18 (the spec says 25). These three numbers were the difference
   between a 4 % and a 35 % win rate for a competent player; they are the first

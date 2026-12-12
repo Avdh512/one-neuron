@@ -22,7 +22,7 @@ func bind(sim_ref: Sim, prop_parent: Node2D, shadow_parent: Node2D) -> void:
 	sim = sim_ref
 	var tex: Texture2D = load("res://assets/villagers.png")
 	var sh: Texture2D = load("res://assets/shadow.png")
-	for i in 6:
+	for i in 8:
 		var s := Sprite2D.new()
 		s.texture = tex
 		s.hframes = COLS

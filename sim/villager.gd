@@ -3,6 +3,7 @@ extends RefCounted
 ## A villager and their mind. Plain data plus one neuron.
 
 var id: int = 0
+var vname: String = ""
 var variant: int = 0
 var pos: Vector2 = Vector2.ZERO          # tile coordinates, cell centres
 var cell: Vector2i = Vector2i.ZERO
@@ -62,12 +63,18 @@ var fever: bool = false
 var dream_pending: bool = false
 var dream_active: bool = false
 var dream_day: int = -1
+var home_cell: Vector2i = Vector2i(-1, -1)
+var home_stage: int = 0
+var has_home: bool = false
+var gen: int = 1
+var unborn: bool = false
 var comforted: bool = false
 var speak_cd: float = 0.0
 
 
-func setup(index: int, variant_index: int, start_cell: Vector2i, rng: Rng, cfg: Config) -> void:
+func setup(index: int, variant_index: int, start_cell: Vector2i, rng: Rng, cfg: Config, display_name: String = "") -> void:
 	id = index
+	vname = display_name
 	variant = variant_index
 	cell = start_cell
 	pos = Vector2(start_cell) + Vector2(0.5, 0.5)

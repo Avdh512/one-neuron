@@ -59,10 +59,14 @@ for x, y in ((2, 12), (3, 12), (2, 13), (3, 13), (4, 14), (2, 14),
              (3, 17), (5, 16), (6, 17)):
     put(x, y, "#")
 
-# central plaza
-for y in range(12, 19):
-    for x in range(14, 27):
-        put(x, y, ",")
+# central plaza: a ragged oval, not a rectangle
+for y in range(10, 22):
+    for x in range(11, 30):
+        dx = (x - 20) / 5.9
+        dy = (y - 15.5) / 3.2
+        edge = 1.0 + (rng.random() - 0.5) * 0.18
+        if dx * dx + dy * dy <= edge:
+            put(x, y, ",")
 
 # paths out of the plaza
 for y in range(9, 12):
