@@ -1,6 +1,6 @@
 class_name ActionBar
 extends HBoxContainer
-## Six god-act buttons with icon, key, cost. Disabled buttons say why.
+## Six god-act buttons with icon, key and cost. Disabled buttons say why.
 
 signal act_selected(act: int)
 
@@ -10,26 +10,22 @@ const KEYS: Array[String] = ["1", "2", "3", "4", "5", "6"]
 var buttons: Array[Button] = []
 var selected_act: int = -1
 
-func _init() -> void:
-	alignment = BoxContainer.ALIGNMENT_BEGIN
-	add_theme_constant_override("separation", 1)
-
 func _ready() -> void:
+	add_theme_constant_override("separation", 8)
 	var tex: Texture2D = load("res://assets/icons.png")
 	for i in range(6):
 		var b: Button = Button.new()
-		b.custom_minimum_size = Vector2(52, 28)
+		b.custom_minimum_size = Vector2(150, 64)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.tooltip_text = ACT_NAMES[i]
 		var at: AtlasTexture = AtlasTexture.new()
 		at.atlas = tex
 		at.region = Rect2(i * 16, 0, 16, 16)
 		b.icon = at
-		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.add_theme_font_size_override("font_size", 8)
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.add_theme_font_size_override("font_size", 18)
 		var act: int = i
 		b.pressed.connect(func() -> void: act_selected.emit(act))
 		add_child(b)
@@ -47,7 +43,10 @@ func refresh(presence: float, costs: Array) -> void:
 		var b: Button = buttons[i]
 		if presence < cost:
 			b.disabled = true
-			b.text = "%s %s\nneed%d" % [KEYS[i], ACT_NAMES[i], int(ceil(cost - presence))]
+			b.text = "%s  %s\nneed %d more" % [KEYS[i], ACT_NAMES[i], int(ceil(cost - presence))]
 		else:
 			b.disabled = false
-			b.text = "%s %s\n%d" % [KEYS[i], ACT_NAMES[i], int(cost)]
+			if cost <= 0.0:
+				b.text = "%s  %s\nfree" % [KEYS[i], ACT_NAMES[i]]
+			else:
+				b.text = "%s  %s\n%d presence" % [KEYS[i], ACT_NAMES[i], int(cost)]

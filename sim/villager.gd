@@ -20,9 +20,15 @@ const ACTION_NAMES: Array[String] = ["eat", "drink", "sleep", "warm", "gather", 
 	"pray", "offer", "follow", "comfort", "mourn", "flee", "idle"]
 
 var id: int = 0
+var name: String = ""
 var alive: bool = true
 var pos: Vector2 = Vector2.ZERO  # tile-space float position
 var home_tile: Vector2i = Vector2i.ZERO
+var home_stage: int = 0          # their own house: 0 none, 1 posts, 2 walls, 3 roofed
+var home_progress: float = 0.0
+var generation: int = 0          # 0 = founders, 1 = their children, ...
+var age_days: float = 18.0       # adults start grown; children start at 0
+var child_of: int = -1           # parent id (-1 for founders)
 
 var satiety: float = 70.0
 var warmth: float = 70.0
@@ -75,6 +81,9 @@ var last_events: Array[String] = []
 
 func tile() -> Vector2i:
 	return World.tile_of(pos)
+
+func is_child() -> bool:
+	return age_days < 4.0
 
 func add_event(line: String) -> void:
 	last_events.append(line)

@@ -1,100 +1,79 @@
-# One Neuron
+# One Neuron 3D
 
-A fake god with a miracle budget. Six villagers, one artificial neuron each — its output is their faith in you. Keep at least 4 of them alive and believing for 20 days.
+A fake god with a miracle budget. Six named villagers, one artificial neuron each — its output is their faith in you. They gather, build their own houses, marry, have named children, and the children grow up and build too. Keep at least 4 believers alive on day 20.
 
-![Gameplay](screenshots/game_960.png)
-
-![Asset sheet](screenshots/assets_preview.png)
-
-**Play:** after the first push to `main` with GitHub Pages enabled, the Web build deploys automatically (see `.github/workflows/deploy.yml`): `https://<your-github-name>.github.io/<repo-name>/` — replace with the real Pages URL after the first deploy.
+![Gameplay](screenshots/game_1080.png)
 
 ## Controls
 
 | Input | Action |
 |---|---|
-| `1`–`6` | Select a god act: Omen (2), Dream (3), Small miracle (5), Great miracle (12), Punish (8), Silence (0) |
-| Click / tap | Aim the selected act at a villager or tile (touch: tap once to mark, tap again to confirm) |
+| `1`–`6` | Omen (2), Dream (3), Small miracle (5), Great miracle (12), Punish (8), Silence (0) |
+| Click / tap | Aim the chosen act at a villager or tile (touch: tap once to mark, tap again to confirm) |
 | `Esc` / right-click | Cancel aiming |
-| `Tab` | Cycle the selected villager |
+| `Tab` | Cycle villagers |
 | `Space` | Pause |
-| `P` | Performance HUD |
+| `P` | Perf HUD |
 
-Win: on day 20, at least 4 living villagers have faith > 0.5. Lose: fewer than 2 alive, or mean faith < 0.05 after day 1. A day is 45 seconds; a full run is about 15 minutes.
+A day is 45 s; 20 days ≈ 15 minutes.
+
+## The valley
+
+- **Fire** in the centre, **well** west of it, **altar** east. Forest and berries north, river east, rocks west, impassable fog south.
+- Every villager has a name (Mira, Tomas, Ilsa, Bram, Sena, Corin) and raises **their own house** in three stages — frame, walls, roof — from wood they gather. A roofed house is shelter at night.
+- **Generations:** two healthy adults who stay close may have a child. Children are named from a pool (Ada, Pell, Rune…), start small and slow, grow up, and then build homes of their own. Population is capped at 12.
+- Night brings wolves (more after day 10). A lit fire within 3 m keeps them back; a roofed house protects its owner.
 
 ## How the neuron works
 
-Each villager's faith is the output `y` of a single artificial neuron:
+Each villager's faith is the output of exactly one neuron:
 
 ```
-z = b + sum(w[i] * x[i])     # i = 0..7
-y = 1 / (1 + exp(-z))        # faith
+z = b + sum(w[i]*x[i]);  y = 1/(1+exp(-z))     # y = faith
+error = target - y;      w[i] += 0.06*error*x[i];  b += 0.06*error
 ```
 
-| i | feature | value |
-|---|---|---|
-| 0 | fear | fear / 100 |
-| 1 | hunger | (100 − satiety) / 100 |
-| 2 | recent_miracle | 1 for 20 s after a witnessed miracle |
-| 3 | omen_fulfilled | 1 true / 0 false / 0.5 pending or none |
-| 4 | peer_faith | mean faith of others within 12 tiles |
-| 5 | trust | faith of the current highest-faith other |
-| 6 | loneliness | clamp(1 − neighbours within 15 tiles / 3) |
-| 7 | charisma | charisma of the last villager who spoke about you |
+Features (0..1): fear/100, (100−satiety)/100, recent miracle, last omen (true 1 / false 0 / pending 0.5), mean faith of others within 12 m, trust in the highest-faith other, loneliness, charisma of the last villager who spoke of you.
 
-Weights start in [−0.5, 0.5] with `BIAS_OFFSET = −0.8` added to the bias, so faith must be earned. Learning (at most once per villager per 2 s, queued strongest event, learning from the feature snapshot stored at the moment of the act):
+Weights start in [−0.5, 0.5] with `b −= 0.8` so faith must be earned, and are clamped to [−3, 3]. At most one update per villager per 2 s, learned from the feature snapshot taken when the act happened. Targets: true omen 1, false omen 0, dream 1 (half rate), small miracle 1, great miracle 1 (double rate), punish 0, death after praying 0, surviving a wolf while praying 1. Silence teaches nothing.
 
-```
-error = target − y
-w[i] += LR * error * x[i]    # LR = 0.06, weights clamped to [-3, 3]
-b    += LR * error
-```
-
-Targets: omen true 1 / false 0, dream 1 (half LR), small miracle 1, great miracle 1 (double LR), punish 0, seeing a death after praying 0, surviving a wolf attack while praying 1. Silence teaches nothing — often the best move.
-
-Villagers choose among eat/drink/sleep/warm/gather/build/pray/offer/follow/comfort/mourn/flee every 1.5 s by scoring the acts with their needs and faith `y` (faithful villagers pray instead of building or fleeing; a starving terrified believer can choose prayer over food). Nothing is scripted per-villager: converts, cascades, skeptics and accidental prophets all emerge from the same rule.
+Nothing is scripted: converts, cascades, skeptics and accidental prophets are the arithmetic.
 
 ## Build / run
 
-Requires Godot **4.7.2 stable** (standard build, not .NET), Compatibility renderer.
+Godot **4.7.2 stable** (standard, not .NET), Compatibility renderer.
 
 ```sh
-# regenerate all art/audio deterministically (Python 3 + Pillow)
-python tools/make_assets.py
-python tools/make_map.py
-
-# import, then run the tests headless
 godot --headless --path . --import
-godot --headless --path . -s tests/run_tests.gd          # unit + determinism tests
-godot --headless --path . -s tests/run_tests.gd -- --battery   # 50-seed bot battery (slow)
-godot --headless --path . -s tools/perf.gd               # sim timing
-
-# play
-godot --path .
-
-# web export (Thread Support off; see export_presets.cfg)
+godot --headless --path . -s tests/run_tests.gd                  # unit + determinism
+godot --headless --path . -s tests/run_tests.gd -- --battery      # 50-seed bot battery
+godot --headless --path . -s tools/perf.gd                        # sim timing
+godot --path .                                                    # play
 godot --headless --path . --export-release "Web" build/index.html
+python tools/make_assets.py      # rebuild tiles/villagers/wolf from committed CC0 sources
+python tools/trim_glb.py in.glb out.glb   # strip unused clips from a character GLB
 ```
 
-## Difficulty values (shipped `data/config.tres` → `sim/config.gd`)
+## Measured numbers
 
-Tuned with the headless bot battery until the mixed strategy landed in the 40–60% win band while "always silent" and "spam miracles" rarely win (see `PERF.md` for the measured rates). Spec-fixed rules (neuron, LR, costs, win/lose, scores) were kept; the values below are the difficulty knobs that were tuned:
+See `PERF.md`. Summary: sim 0.190 ms avg / 0.381 ms p95, 68.7k triangles,
+285 draw calls (over the 150 budget), mixed bot strategy wins 8/20.
 
-- satiety decay 0.45/s, energy decay 0.75/s awake, warmth decay 0.9/s at night, fear decay 1.2/s when safe
-- starve/freeze health loss 2/s per unmet need; wolf damage 8/bite, 1.5 s cooldown, wolf speed 1.8 tiles/s
-- walk 2.4 tiles/s, flee 3.8 tiles/s; berry regrow 20 s; rain 25%/day (15 s), fever 15%/day (20 s)
-- praying believer (faith > 0.5) grants +1 Presence every 2.5 s; offer +1 (per spec)
-- wolves: 1/night, +1 chance at day ≥5 (25%), another at day >10 (30%), max 3
+## Layout
 
-## Project layout
-
-- `sim/` — deterministic simulation (plain `RefCounted`, runs headless): `rng` (mulberry32), `neuron`, `world`, `villager`, `god`, `systems`, `sim`, `config`
-- `view/` — `world_view` (static + dynamic TileMapLayers), `villager_view` (pooled sprites), `fx_pool`, `night` (one light-texture pass)
-- `ui/` — `hud`, `panel` (the neuron panel), `action_bar`, `menus`, `theme_factory`, `weight_bar`
-- `data/` — `config.tres`, `map.txt` (40×30), `theme.tres`
-- `assets/` — generated art/audio/font + `MANIFEST.md` + `preview.png` (excluded from export)
-- `tests/run_tests.gd` — headless tests and the bot battery
-- `PERF.md` — measured performance, budgets and honest misses
+- `sim/` — deterministic core (rng, neuron, world, villager, god, systems, sim, config); runs headless
+- `view/world_3d.gd` — 3D presentation: KayKit characters with animation clips, procedural low-poly forest, homes, fire light, divine FX
+- `ui/` — top status bar, right neuron panel, bottom act bar, event log, menus (one Theme)
+- `assets/models/` — KayKit characters + Kenney props (CC0), `assets/font/` Silkscreen (OFL)
+- `tests/run_tests.gd` — unit tests + bot battery
+- `tools/` — asset generation, GLB trimmer, model copy, perf
 
 ## Assumptions and deviations
 
-See the final section of `PERF.md` and the commit history. Highlights: eat uses the shared store from anywhere (the spec gives eat no location, unlike drink/warm/pray); pathfinding is A* capped at 400 expansions rather than plain BFS (plain BFS expands >1000 nodes on cross-map trips and silently failed them); a fresh corpse frightens for 10 s, an old one settles fear at 35; the two `npx` design-skill installers were not run in the project root (their principles were applied to critique instead — see `CREDITS.md`).
+- **Wolf is a primitive placeholder**: Quaternius' animated animals need a manual browser download; see `CREDITS.md` for the exact folder to drop it in.
+- **KayKit Forest** was not on GitHub and its itch download needs a click, so trees are procedural low-poly and props come from Kenney (allowed by the brief for props).
+- Trees/rocks/bushes are procedural rather than Kenney models: their GLB materials rendered washed-out under this palette, and procedural MultiMeshes give exact colours in 2 draw calls.
+- KayKit ships 5 base characters; the sixth villager reuses the mage silhouette with a muted tint.
+- Simulation difficulty values (decay, wolf damage, birth chance) were tuned with the battery until the mixed strategy sat in the 40–60% band; score formulas, the neuron, learning rule and costs are unchanged from the brief.
+- Web loading page: stock Godot shell (progress bar included), no custom WebGL 2 error screen yet.
+- `world_3d.gd` interpolates villager positions toward the last sim tick; other actors snap.

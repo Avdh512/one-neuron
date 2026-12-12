@@ -71,6 +71,19 @@ var mean_faith: float = 0.0
 var alive_count: int = 6
 var night_spawned_day: int = -1
 var hurt_totals: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]  # wolf, starved, froze, fever, wounded
+var home_built_total: int = 0
+
+## Named villagers (deterministic order) and their home plots in the clearing.
+const NAMES: Array[String] = ["Mira", "Tomas", "Ilsa", "Bram", "Sena", "Corin"]
+const HOME_PLOTS: Array[Vector2i] = [Vector2i(16, 13), Vector2i(18, 12), Vector2i(22, 12),
+	Vector2i(24, 13), Vector2i(16, 18), Vector2i(24, 18)]
+## Children draw from a wider pool; the flag keeps names unique.
+const CHILD_NAMES: Array[String] = ["Ada", "Pell", "Rune", "Wren", "Odo", "Maeve", "Silas",
+	"Nell", "Orin", "Tess", "Hale", "Ivo", "Juno", "Kell", "Lark", "Moss", "Nia", "Pike",
+	"Rook", "Sage", "Thorn", "Vale", "Wick", "Yara", "Zeph", "Bree", "Cael", "Dara", "Enid", "Finn"]
+const MAX_VILLAGERS: int = 12
+var births_total: int = 0
+var child_name_idx: int = 0
 var altar_active_until_tick: int = -1
 
 # Spatial grid over villagers: 8x6 cells of 5 tiles, rebuilt each tick (6 agents).
@@ -108,6 +121,8 @@ func _init(seed_in: int = 1, cfg_in: Config = null) -> void:
 	for i in range(6):
 		var v: Villager = Villager.new()
 		v.id = i
+		v.name = NAMES[i % NAMES.size()]
+		v.home_tile = world.adjacent_passable(HOME_PLOTS[i % HOME_PLOTS.size()])
 		v.neuron.init_random(rng, cfg)
 		v.charisma = rng.randf_range(0.2, 0.7)
 		v.last_speaker_charisma = v.charisma
@@ -194,7 +209,7 @@ func _apply_command(c: Command) -> bool:
 			god.dream_villager = c.target
 			god.dream_resolve_tick = tick + maxi(ticks_to_dawn, 60)
 			_push_event(EV_OMEN, c.target, -1, villagers[c.target].pos.x, villagers[c.target].pos.y,
-				"Day %d - V%d dreams of you." % [day, c.target])
+				"Day %d - %s dreams of you." % [day, villagers[c.target].name])
 			return true
 		GOD_SMALL:
 			god.presence -= cost
@@ -238,7 +253,7 @@ func _cast_omen(target_id: int) -> void:
 		v.copy_features_into(v.omen_snapshot)
 	target.add_event("heard: \"%s\"" % phrase)
 	_push_event(EV_OMEN, target_id, 1 if will_fail else 0, target.pos.x, target.pos.y,
-		"Day %d - V%d heard an omen: \"%s\"" % [day, target_id, phrase])
+		"Day %d - %s heard an omen: \"%s\"" % [day, target.name, phrase])
 
 func _small_miracle(c: Command) -> void:
 	var centre: Vector2 = _centre_for(c)
@@ -265,7 +280,7 @@ func _great_miracle(c: Command) -> void:
 		var fv: Villager = villagers[god.fever_villager]
 		fv.feverish = false
 		god.fever_villager = -1; god.fever_until_tick = -1
-		what = "V%d's fever breaks" % fv.id
+		what = "%s's fever breaks" % fv.name
 	elif not wolves.is_empty():
 		var w: Wolf = wolves[0]
 		wolves.remove_at(0)
@@ -297,7 +312,7 @@ func _punish(c: Command) -> void:
 		hurt_totals[4] += 15.0
 		tv.last_hurt_code = 4
 		tv.fear = clampf(tv.fear + 25.0, 0.0, 100.0)
-		what = "V%d is wounded" % tv.id
+		what = "%s is wounded" % tv.name
 	else:
 		food_store = maxi(0, food_store - 2)
 		what = "stored food spoils"
@@ -374,7 +389,7 @@ func _resolve_pending_omen_flags() -> void:
 			_queue_learn_with_snapshot(v, 0.0 if failed else 1.0, 1.0,
 				"an omen failed" if failed else "an omen came true", v.omen_snapshot)
 			_push_event(EV_OMEN, v.id, 0 if failed else 1, v.pos.x, v.pos.y,
-				"Day %d - V%d's omen %s." % [day, v.id, "failed" if failed else "came true"])
+				"Day %d - %s's omen %s." % [day, v.name, "failed" if failed else "came true"])
 
 var _omen_outcome_by_tick: Dictionary = {}
 
@@ -392,9 +407,62 @@ func _queue_learn_with_snapshot(v: Villager, target: float, strength: float, lab
 	for i in range(8):
 		v.pending_x[i] = snapshot[i]
 
+## Once a day, two nearby healthy adults may have a child. Deterministic:
+## the roll comes from the sim Rng and the name from the seeded pool order.
+func _maybe_birth() -> void:
+	if villagers.size() >= MAX_VILLAGERS:
+		return
+	var adults: Array[Villager] = []
+	for v in villagers:
+		if v.alive and not v.is_child() and v.health > 55.0 and v.satiety > 40.0:
+			adults.append(v)
+	if adults.size() < 2:
+		return
+	for i in range(adults.size()):
+		for j in range(i + 1, adults.size()):
+			var a: Villager = adults[i]
+			var b: Villager = adults[j]
+			if a.pos.distance_to(b.pos) > 3.0:
+				continue
+			if not rng.chance(0.19):
+				continue
+			_spawn_child(a, b)
+			return
+
+func _spawn_child(a: Villager, b: Villager) -> void:
+	var c: Villager = Villager.new()
+	c.id = villagers.size()
+	c.name = CHILD_NAMES[child_name_idx % CHILD_NAMES.size()]
+	child_name_idx += 1
+	c.generation = maxi(a.generation, b.generation) + 1
+	c.child_of = a.id
+	c.age_days = 0.0
+	c.neuron.init_random(rng, cfg)
+	c.charisma = rng.randf_range(0.2, 0.6)
+	c.last_speaker_charisma = c.charisma
+	c.satiety = 80.0
+	c.warmth = 75.0
+	c.energy = 90.0
+	c.fear = clampf((a.fear + b.fear) * 0.25, 0.0, 40.0)
+	var spot: Vector2i = world.adjacent_passable(Vector2(a.pos + b.pos) * 0.5)
+	c.pos = Vector2(spot) + Vector2(0.5, 0.5)
+	c.home_tile = world.adjacent_passable(HOME_PLOTS[(c.id) % HOME_PLOTS.size()])
+	c.next_decide_tick = tick + 30
+	Systems.compute_features(c, villagers, tick, grid_head, grid_next, 8)
+	c.faith = c.neuron.forward(c.features)
+	villagers.append(c)
+	grid_next.resize(villagers.size())
+	alive_count += 1
+	births_total += 1
+	_push_event(EV_LOG, c.id, -1, c.pos.x, c.pos.y,
+		"Day %d - %s and %s have a child: %s." % [day, a.name, b.name, c.name])
+
 func _on_new_day() -> void:
 	wolves.clear()
 	night_spawned_day = -1
+	for v in villagers:
+		v.age_days += 1.0
+	_maybe_birth()
 	# Seeded dawn rolls: rain, then fever.
 	if rng.chance(cfg.rain_chance_per_day):
 		god.rain_until_tick = tick + int(cfg.rain_seconds * 60.0)
@@ -410,7 +478,7 @@ func _on_new_day() -> void:
 			fv.feverish = true
 			god.fever_villager = fv.id
 			god.fever_until_tick = tick + int(cfg.fever_seconds * 60.0)
-			_push_event(EV_LOG, fv.id, -1, fv.pos.x, fv.pos.y, "Day %d - V%d burns with fever." % [day, fv.id])
+			_push_event(EV_LOG, fv.id, -1, fv.pos.x, fv.pos.y, "Day %d - %s burns with fever." % [day, fv.name])
 
 func _resolve_dream() -> void:
 	if god.dream_villager >= 0 and tick >= god.dream_resolve_tick:
@@ -425,6 +493,8 @@ func _resolve_dream() -> void:
 func _build_grid() -> void:
 	for i in range(48):
 		grid_head[i] = -1
+	if grid_next.size() != villagers.size():
+		grid_next.resize(villagers.size())
 	for v in villagers:
 		var cx: int = clampi(int(v.pos.x) / 5, 0, 7)
 		var cy: int = clampi(int(v.pos.y) / 5, 0, 5)
@@ -505,6 +575,9 @@ func _corpse_near(v: Villager, radius: float) -> Villager:
 	return null
 
 func _is_protected(v: Villager) -> bool:
+	# A roofed house of one's own is shelter.
+	if v.home_stage >= 3 and v.pos.distance_to(Vector2(v.home_tile) + Vector2(0.5, 0.5)) <= 1.6:
+		return true
 	if shelter_stage >= 3 and v.pos.distance_to(Vector2(world.shelter_tile) + Vector2(0.5, 0.5)) <= 1.5:
 		return true
 	if fire_lit and v.pos.distance_to(Vector2(world.fire_tile) + Vector2(0.5, 0.5)) <= 3.0:
@@ -572,7 +645,7 @@ func _update_villager(v: Villager) -> void:
 		v.next_learn_tick = tick + int(cfg.learn_cooldown_seconds * 60.0)
 		v.add_event("%s (faith %.2f)" % [v.pending_label, v.neuron.y])
 		_push_event(EV_LEARN, v.id, -1, v.pos.x, v.pos.y,
-			"Day %d - V%d learned from %s. Faith %+.2f" % [day, v.id, v.pending_label, v.neuron.last_delta])
+			"Day %d - %s learned from %s. Faith %+.2f" % [day, v.name, v.pending_label, v.neuron.last_delta])
 		v.has_pending_learn = false
 		v.pending_strength = 0.0
 		v.faith = v.neuron.forward(v.features)
@@ -592,10 +665,10 @@ func _kill_villager(v: Villager) -> void:
 	for o in villagers:
 		if o.alive and o.pos.distance_to(v.pos) <= 10.0:
 			o.fear = clampf(o.fear + 20.0, 0.0, 100.0)
-			o.add_event("saw V%d die" % v.id)
+			o.add_event("saw %s die" % v.name)
 			if o.action == Villager.ACT_PRAY:
 				_queue_learn(o, 0.0, 1.0, "a death after praying")
-	_push_event(EV_DEATH, v.id, -1, v.pos.x, v.pos.y, "Day %d - V%d has died." % [day, v.id])
+	_push_event(EV_DEATH, v.id, -1, v.pos.x, v.pos.y, "Day %d - %s has died." % [day, v.name])
 	alive_count = maxi(0, alive_count - 1)
 
 func choose_action(v: Villager) -> int:
@@ -620,14 +693,18 @@ func choose_action(v: Villager) -> int:
 	scores[Villager.ACT_DRINK] = 0.4 * hunger + 0.2 * cold
 	target_tiles[Villager.ACT_DRINK] = drink_target
 	scores[Villager.ACT_SLEEP] = tired * (1.2 if night else 0.3)
-	target_tiles[Villager.ACT_SLEEP] = world.adjacent_passable(world.shelter_tile) if shelter_stage > 0 else world.adjacent_passable(world.fire_tile)
+	# Sleep at home once it has a roof; otherwise beside the fire.
+	target_tiles[Villager.ACT_SLEEP] = v.home_tile if v.home_stage >= 2 else world.adjacent_passable(world.fire_tile)
 	scores[Villager.ACT_WARM] = cold if fire_lit else -1.0
 	target_tiles[Villager.ACT_WARM] = world.adjacent_passable(world.fire_tile)
 	var gather_tile: Vector2i = _nearest_gather_tile(v, hunger)
 	scores[Villager.ACT_GATHER] = (0.8 * hunger + 0.2) if gather_tile.x >= 0 else -1.0
 	target_tiles[Villager.ACT_GATHER] = gather_tile
-	scores[Villager.ACT_BUILD] = (0.6 * fear_n + 0.4 * cold) * (1.0 - y) if (shelter_stage < 3 and wood_store >= cfg.shelter_wood_per_stage) else -1.0
-	target_tiles[Villager.ACT_BUILD] = world.adjacent_passable(world.shelter_tile)
+	# Each villager raises their OWN home, in three stages, from stored wood.
+	# Children stay with their parents instead of building.
+	scores[Villager.ACT_BUILD] = (0.6 * fear_n + 0.4 * cold + 0.38) * (1.0 - y) \
+		if (not v.is_child() and v.home_stage < 3 and wood_store >= cfg.shelter_wood_per_stage) else -1.0
+	target_tiles[Villager.ACT_BUILD] = v.home_tile
 	scores[Villager.ACT_PRAY] = 1.6 * y * y + 0.5 * y * fear_n
 	target_tiles[Villager.ACT_PRAY] = world.adjacent_passable(world.altar_tile)
 	scores[Villager.ACT_OFFER] = y * y * (1.0 - 0.5 * hunger) if food_store > 0 else -1.0
@@ -750,6 +827,8 @@ func _move_along(v: Villager, dt: float, speed: float) -> void:
 
 func _execute_action(v: Villager, dt: float, _wolf_d: float, corpse: Villager) -> void:
 	var speed: float = cfg.flee_speed if v.action == Villager.ACT_FLEE else cfg.walk_speed
+	if v.is_child():
+		speed *= 0.55
 	# Dynamic follow/comfort targets track their villager.
 	if v.action == Villager.ACT_FOLLOW and _valid_villager(v.target_villager):
 		var tv: Villager = villagers[v.target_villager]
@@ -788,14 +867,17 @@ func _execute_action(v: Villager, dt: float, _wolf_d: float, corpse: Villager) -
 					_gather_yield(v)
 					v.next_decide_tick = tick
 		Villager.ACT_BUILD:
-			if at and shelter_stage < 3 and wood_store >= cfg.shelter_wood_per_stage:
+			if at and v.home_stage < 3 and wood_store >= cfg.shelter_wood_per_stage:
 				v.build_accum += dt
 				if v.build_accum >= 2.0:
 					v.build_accum = 0.0
 					wood_store -= cfg.shelter_wood_per_stage
-					shelter_stage += 1
-					_push_event(EV_LOG, v.id, -1, v.pos.x, v.pos.y,
-						"Day %d - V%d finishes shelter stage %d." % [day, v.id, shelter_stage])
+					v.home_stage += 1
+					home_built_total += 1
+					var what: String = ["", "frame", "walls", "roof"][v.home_stage]
+					_push_event(EV_LOG, v.id, v.home_stage, float(v.home_tile.x), float(v.home_tile.y),
+						"Day %d - %s raises the %s of their house." % [day, v.name, what])
+					v.add_event("raised the %s" % what)
 					v.next_decide_tick = tick
 		Villager.ACT_PRAY:
 			if _at_tile(v, world.adjacent_passable(world.altar_tile), 1.6):
@@ -880,7 +962,7 @@ func _update_wolves() -> void:
 			if target.action == Villager.ACT_PRAY:
 				_queue_learn(target, 1.0, 1.0, "surviving an attack while praying")
 			_push_event(EV_BITE, target.id, -1, target.pos.x, target.pos.y,
-				"Day %d - A wolf bites V%d!" % [day, target.id])
+				"Day %d - A wolf bites %s!" % [day, target.name])
 			if target.health <= 0.0 and target.alive:
 				_kill_villager(target)
 

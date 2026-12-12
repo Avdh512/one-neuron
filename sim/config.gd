@@ -28,7 +28,7 @@ extends Resource
 @export var miracle_witness_seconds: float = 20.0
 @export var witness_radius: float = 10.0
 
-@export var satiety_decay: float = 0.45
+@export var satiety_decay: float = 0.48
 @export var energy_decay_awake: float = 0.75
 @export var warmth_decay_night: float = 0.9
 @export var fear_decay_safe: float = 1.2
@@ -48,7 +48,7 @@ extends Resource
 @export var walk_speed: float = 2.4  # tiles / second
 @export var flee_speed: float = 3.8
 @export var wolf_speed: float = 1.8
-@export var wolf_damage: float = 8.0
+@export var wolf_damage: float = 10.5
 @export var wolf_bite_cooldown_seconds: float = 1.5
 @export var pray_presence_seconds: float = 2.5  # praying believer (y>0.5) grants +1 Presence this often
 @export var decision_seconds: float = 1.5

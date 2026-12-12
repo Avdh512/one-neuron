@@ -8,6 +8,7 @@ var sim: Sim
 var world3d: World3DView
 var hud: Hud
 var menus: Menus
+var ui_layer: CanvasLayer
 
 var started: bool = false
 var paused_flag: bool = false
@@ -30,12 +31,16 @@ var _ev_seen: int = 0
 var _ev_synced: bool = false
 var _size_accum: float = 0.0
 var _world_accum: float = 0.0
+var low_quality: bool = false
 
 func _ready() -> void:
 	cfg = load("res://data/config.tres") as Config
 	if cfg == null:
 		cfg = Config.new()
 	_load_settings()
+	# Low quality on phones: no shadows, fewer particles (High elsewhere).
+	if OS.has_feature("mobile") or DisplayServer.window_get_size().x < 900:
+		low_quality = true
 	_build_world()
 	_build_ui()
 	_build_audio()
@@ -54,15 +59,24 @@ func _arg_value(prefix: String) -> String:
 func _build_world() -> void:
 	world3d = World3DView.new()
 	add_child(world3d)
+	world3d.low_quality = low_quality
 
 func _build_ui() -> void:
 	var font: Font = load("res://assets/font/Silkscreen-Regular.ttf")
 	var theme: Theme = load("res://data/theme.tres") as Theme
 	if theme == null:
 		theme = ThemeFactory.make_theme(font)
+	# Controls must live under a CanvasLayer to render over the 3D world.
+	ui_layer = CanvasLayer.new()
+	ui_layer.layer = 5
+	add_child(ui_layer)
 	hud = load("res://ui/hud.tscn").instantiate()
 	hud.theme = theme
-	add_child(hud)
+	ui_layer.add_child(hud)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.size = get_viewport().get_visible_rect().size
+	get_viewport().size_changed.connect(func() -> void:
+		hud.size = get_viewport().get_visible_rect().size)
 	hud.act_selected.connect(_on_act_selected)
 	hud.mute_toggled.connect(_on_mute_toggled)
 	hud.flashing_toggled.connect(_on_flashing_toggled)
@@ -382,6 +396,9 @@ func _run_screenshot(path: String) -> void:
 	hud.set_perf_visible(true)
 	for i in range(40):
 		await get_tree().process_frame
+	print("PERF triangles=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		" draw_calls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
 	print("PERFMON draw_calls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		" nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		" objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)))

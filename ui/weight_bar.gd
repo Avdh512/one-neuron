@@ -14,7 +14,7 @@ var flash_until_msec: int = 0
 var reduce_flashing: bool = false
 
 func _init() -> void:
-	custom_minimum_size = Vector2(44, 9)
+	custom_minimum_size = Vector2(96, 16)
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 func _process(_dt: float) -> void:

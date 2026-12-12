@@ -25,7 +25,7 @@ static func _flat(bg: Color, border: Color = C_OUTLINE) -> StyleBoxFlat:
 static func make_theme(font: Font) -> Theme:
 	var th: Theme = Theme.new()
 	th.default_font = font
-	th.default_font_size = 8
+	th.default_font_size = 16
 	th.set_color("font_color", "Label", C_BONE)
 	th.set_color("font_shadow_color", "Label", C_OUTLINE)
 	th.set_constant("shadow_offset_x", "Label", 1)
