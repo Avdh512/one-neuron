@@ -103,9 +103,9 @@ func _place(x: int, y: int, ch: String) -> void:
 	match ch:
 		",": ground[i] = TILE_GRASS_B
 		"d": ground[i] = TILE_DIRT_A if variant != 1 else TILE_DIRT_B
-		"w":
+		"w", "~":
 			ground[i] = TILE_WATER_A if (y % 2 == 0) else TILE_WATER_B
-		"r": ground[i] = TILE_ROCK_A if variant != 2 else TILE_ROCK_B
+		"r", "#": ground[i] = TILE_ROCK_A if variant != 2 else TILE_ROCK_B
 		"T":
 			ground[i] = TILE_TREE_A if variant != 1 else TILE_TREE_B
 			tree_tiles.append(Vector2i(x, y))
@@ -126,9 +126,9 @@ func _place(x: int, y: int, ch: String) -> void:
 			ground[i] = TILE_GRASS_A
 			wolf_spawns.append(Vector2i(x, y))
 		_: ground[i] = [TILE_GRASS_A, TILE_GRASS_B, TILE_GRASS_C][variant]
-	passable[i] = 0 if ch in ["w", "r", "T", "f", "F", "W", "A"] else 1
-	passable_wolf[i] = 0 if ch in ["w", "r", "f"] else 1
-	if ch == "w":
+	passable[i] = 0 if ch in ["w", "~", "r", "#", "T", "f", "F", "W", "A"] else 1
+	passable_wolf[i] = 0 if ch in ["w", "~", "r", "#", "f"] else 1
+	if ch in ["w", "~"]:
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var n: Vector2i = Vector2i(x, y) + d
 			if in_bounds(n) and passable[idx_of(n.x, n.y)] == 1 and not river_bank_tiles.has(n):

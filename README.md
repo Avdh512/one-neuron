@@ -4,6 +4,8 @@ A fake god with a miracle budget. Six villagers, one artificial neuron each — 
 
 ![Gameplay](screenshots/game_960.png)
 
+![Asset sheet](screenshots/assets_preview.png)
+
 **Play:** after the first push to `main` with GitHub Pages enabled, the Web build deploys automatically (see `.github/workflows/deploy.yml`): `https://<your-github-name>.github.io/<repo-name>/` — replace with the real Pages URL after the first deploy.
 
 ## Controls

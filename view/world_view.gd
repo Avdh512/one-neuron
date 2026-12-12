@@ -37,9 +37,13 @@ func build(sim_ref: Sim) -> void:
 			var i: int = World.idx_of(x, y)
 			var g: int = w.ground[i]
 			var cell: Vector2i = Vector2i(x, y)
-			if g == World.TILE_BERRY_FULL:
-				# Static base is grass; the dynamic layer draws the bush.
+			if g in [World.TILE_TREE_A, World.TILE_TREE_B, World.TILE_ROCK_A, World.TILE_ROCK_B, World.TILE_BERRY_FULL]:
+				# Object tiles are transparent-heavy sprites meant to overlay ground:
+				# static layer draws the grass base, dynamic layer draws the object.
 				static_layer.set_cell(cell, 0, _coord(World.TILE_GRASS_A))
+				_dynamic_cells.append(cell)
+			elif g == World.TILE_WELL:
+				static_layer.set_cell(cell, 0, _coord(World.TILE_DIRT_A))
 				_dynamic_cells.append(cell)
 			elif g == World.TILE_ALTAR_IDLE:
 				static_layer.set_cell(cell, 0, _coord(World.TILE_DIRT_A))
@@ -72,6 +76,8 @@ func _desired(cell: Vector2i) -> int:
 	var i: int = World.idx_of(cell.x, cell.y)
 	if w.berry_tiles.has(cell):
 		return World.TILE_BERRY_FULL if w.berry_full[i] == 1 else World.TILE_BERRY_EMPTY
+	if w.ground[i] in [World.TILE_TREE_A, World.TILE_TREE_B, World.TILE_ROCK_A, World.TILE_ROCK_B, World.TILE_WELL]:
+		return w.ground[i]
 	return -1
 
 func refresh_dynamic(force: bool = false) -> void:

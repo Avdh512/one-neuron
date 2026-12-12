@@ -76,6 +76,20 @@ Remaining known issues (stopped after two rounds, per instructions):
 - The title logo's neuron glyph renders small at the title's scale.
 - Touch targets: action-bar buttons are 52×30 at base resolution (53×44 in the small-window layout); on a phone in landscape with fractional scaling they may still be under 44 CSS px — verify on a real device.
 
+## Art adoption addendum (post-battery)
+
+After the battery above, the detailed asset sheet supplied by the owner was
+adopted: their PNG sheets + generator replaced the first procedural set
+(the first set remains in git history at commit `73c06c9`). Their map uses
+`~` for river and `#` for rock; `sim/world.gd` gained those two aliases
+(otherwise they'd parse as grass). Their object tiles are transparent-heavy
+sprites meant to overlay ground, so `view/world_view.gd` now draws
+tree/rock/well objects on the dynamic layer over a grass/dirt base.
+Balance re-check after the alias change: mixed 7/12 (same breakdown as
+before); the 50-seed battery was not rerun — the same-seed hash and the
+12-seed breakdown were identical, indicating unchanged trajectories on the
+tested seeds, but the 28/50 figure strictly belongs to the pre-alias binary.
+
 ## Assumptions and deviations (full list)
 
 1. **Eat location:** the spec gives eat no location (unlike drink/warm/pray), so eating uses the shared store from anywhere. Sending starving villagers to the fire first made them bleed health at satiety 0 on every trip.

@@ -1,374 +1,1376 @@
 ﻿#!/usr/bin/env python3
-"""Generate every PNG/WAV asset for One Neuron. Deterministic (fixed seed)."""
-import math, os, random, struct, urllib.request, wave
-from PIL import Image, ImageDraw
+"""One Neuron -- deterministic asset generator.
+
+Everything in assets/ is produced by this file. Fixed seeds everywhere:
+re-running produces byte-identical PNGs and WAVs.
+
+    python tools/make_assets.py
+
+Style: cold valley at dusk. Hard pixels, no AA, no gradients, alpha is 0 or 255.
+Palette is exactly the 16 colours below. #39d0d8 is DIVINE and only allowed in
+omen / miracle / altar-active / divine-icon assets (asserted at the end).
+"""
+from __future__ import annotations
+
+import math
+import os
+import random
+import struct
+import sys
+import wave
+from array import array
+
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-A = os.path.join(ROOT, "assets"); os.makedirs(os.path.join(A, "audio"), exist_ok=True)
-os.makedirs(os.path.join(A, "font"), exist_ok=True)
-rng = random.Random(12345)
+ASSETS = os.path.join(ROOT, "assets")
+AUDIO = os.path.join(ASSETS, "audio")
 
-P = {
- "outline":(13,11,20), "shadow":(42,36,56), "stone_d":(74,68,88), "stone_l":(125,122,134),
- "bone":(217,212,199), "grass_d":(47,74,50), "grass":(79,112,66), "grass_l":(138,154,82),
- "wood_d":(90,61,43), "dirt":(140,98,64), "skin":(197,154,106), "water_d":(36,64,92),
- "water":(63,111,143), "red":(168,58,50), "fire":(232,145,58), "cyan":(57,208,216),
-}
-PALETTE = set(P.values())
-CYAN_OK = {"omen.png","miracle.png","icons.png","tiles.png","icon_512.png","logo.png"}
-made = {}  # name -> (image, frames_desc)
+SEED = 20261212
 
-def canvas(w,h): return Image.new("RGBA",(w,h),(0,0,0,0))
-def px(img, xy, c): img.putpixel(xy, (*P[c],255))
-def rect(d, box, c):
-    if isinstance(c,str): c=P[c]
-    x0,y0,x1,y1=box; box=[min(x0,x1),min(y0,y1),max(x0,x1),max(y0,y1)]
-    d.rectangle(box, fill=(*c,255))
-def speckle(d, box, cols, n, r):
-    x0,y0,x1,y1=box
-    for _ in range(n):
-        rect(d,[r.randint(x0,x1), r.randint(y0,y1), r.randint(x0,x1),0], cols[0]) if False else None
-        x,y=r.randint(x0,x1), r.randint(y0,y1); rect(d,[x,y,x,y], r.choice(cols))
-def outline_rect(d, box, c, oc="outline"):
-    rect(d,box,oc); x0,y0,x1,y1=box; rect(d,[x0+1,y0+1,x1-1,y1-1],c)
-
-def save(img, name, desc):
-    # palette + cyan assertion
-    colors = set()
-    for p in img.getdata():
-        if p[3]==255:
-            assert p[3] in (0,255)
-            colors.add(p[:3])
-    bad = colors - PALETTE
-    assert not bad, f"{name} off-palette {bad}"
-    if P["cyan"] in colors:
-        assert name in CYAN_OK, f"cyan leaked into {name}"
-    img.save(os.path.join(A,name), optimize=False)
-    made[name]=(img,desc)
-    print(name, img.size, desc)
-
-# ---------------- tiles: 8x3 grid of 8x8 (64x24) ----------------
-TILE_ORDER = ["grass1","grass2","grass3","dirt1","dirt2","water1","water2","rock1",
- "rock2","tree1","tree2","berry_full","berry_empty","well","altar_idle","altar_active",
- "fog1","fog2","shelter1","shelter2","shelter3","corpse","grass_dark","dirt_dark"]
-tiles = canvas(64,24); d = ImageDraw.Draw(tiles)
-for i,name in enumerate(TILE_ORDER):
-    ox,oy=(i%8)*8,(i//8)*8; r=random.Random(1000+i)
-    def R(box,c): rect(d,[box[0]+ox,box[1]+oy,box[2]+ox,box[3]+oy],c)
-    if name.startswith("grass"):
-        base = {"grass1":"grass","grass2":"grass","grass3":"grass_l","grass_dark":"grass_d"}[name]; R([0,0,7,7],base)
-        for _ in range(7): x,y=r.randint(0,7),r.randint(0,7); R([x,y,x,y], r.choice(["grass_d","grass_l","grass"]))
-        R([r.randint(0,6),2,r.randint(0,6)+1,3],"grass_l")
-    elif name.startswith("dirt"):
-        R([0,0,7,7], "dirt" if name=="dirt1" else ("wood_d" if name=="dirt_dark" else "dirt"))
-        for _ in range(6): x,y=r.randint(0,7),r.randint(0,7); R([x,y,x,y], r.choice(["wood_d","stone_l","skin"]))
-    elif name.startswith("water"):
-        R([0,0,7,7],"water" if name=="water1" else "water_d")
-        off = 1 if name=="water1" else 4
-        R([off,2,off+2,2],"bone"); R([off+3,5,off+5,5],"bone")
-    elif name.startswith("rock"):
-        R([0,0,7,7],"grass_d"); outline_rect(d,[ox+0,oy+2,ox+7,oy+7], "stone_d" if name=="rock1" else "stone_l")
-        R([1,3,3,3],"stone_l"); R([4,4,6,4],"stone_d"); R([2,6,5,6],"outline")
-    elif name.startswith("tree"):
-        R([0,0,7,7],"grass"); R([3,5,4,7],"wood_d"); R([2,3,2,5],"wood_d")
-        c1 = "grass_d" if name=="tree1" else "grass_l"
-        outline_rect(d,[ox+1,oy+0,ox+6,oy+4],c1); R([2,1,3,1],"grass_l"); R([5,2,5,2],"grass_d")
-    elif name.startswith("berry"):
-        R([0,0,7,7],"grass"); outline_rect(d,[ox+1,oy+2,ox+6,oy+7],"grass_d"); R([2,3,3,3],"grass_l")
-        if name=="berry_full":
-            for x,y in [(2,4),(5,3),(3,6),(6,6)]: R([x,y,x,y],"red")
-    elif name=="well":
-        R([0,0,7,7],"dirt"); outline_rect(d,[ox+1,oy+3,ox+6,oy+7],"stone_d"); R([2,4,5,4],"water_d"); R([3,2,4,3],"wood_d")
-    elif name.startswith("altar"):
-        R([0,0,7,7],"dirt"); outline_rect(d,[ox+1,oy+3,ox+6,oy+7],"stone_l"); R([3,1,4,3],"stone_d")
-        if name=="altar_active": R([3,1,3,1],"cyan"); R([4,2,4,2],"cyan")
-    elif name.startswith("fog"):
-        R([0,0,7,7],"shadow" if name=="fog1" else "stone_d")
-        for _ in range(8): x,y=r.randint(0,7),r.randint(0,7); R([x,y,x,y], r.choice(["stone_d","shadow","stone_l"]))
-    elif name.startswith("shelter"):
-        stage=int(name[-1]); R([0,0,7,7],"grass_d")
-        if stage>=1: R([3,6,4,7],"wood_d")
-        if stage>=2: outline_rect(d,[ox+2,oy+4,ox+5,oy+7],"wood_d")
-        if stage>=3: R([1,3,6,4],"dirt"); R([2,2,5,2],"wood_d"); R([3,5,4,6],"shadow")
-    elif name=="corpse":
-        R([0,0,7,7],"dirt"); outline_rect(d,[ox+1,oy+4,ox+6,oy+6],"stone_d"); R([1,4,2,5],"skin"); R([5,6,6,6],"wood_d")
-save(tiles,"tiles.png","8x3 grid of 8x8: "+",".join(TILE_ORDER))
-
-# ---------------- villagers: 6 rows x 13 cols of 8x12 ----------------
-HOODS=["bone","red","grass_l","water","dirt","stone_l"]
-def villager(d, ox, oy, row, col):
-    hood=HOODS[row]; skin="skin"
-    def R(box,c): rect(d,[box[0]+ox,box[1]+oy,box[2]+ox,box[3]+oy],c)
-    if col==12: # dead, lying, feet baseline y=11
-        outline_rect(d,[ox+0,oy+7,ox+7,oy+10],hood); R([0,8,1,9],skin); R([6,10,7,10],"wood_d"); return
-    if col==8: # sleep lying
-        outline_rect(d,[ox+0,oy+7,ox+7,oy+10],hood); R([0,8,1,9],skin); R([2,7,5,7],"bone"); return
-    # head with variant silhouette
-    if row==1: R([2,0,5,1],"shadow"); R([2,0,2,2],"shadow"); R([5,0,5,2],"shadow")  # tall hair spikes
-    elif row==2: R([1,1,6,1],hood); R([1,1,1,3],hood); R([6,1,6,3],hood)             # wide hood
-    elif row==3: R([2,0,5,0],hood); R([3,0,3,1],hood)                                # crest
-    elif row==4: R([2,0,4,0],"wood_d"); R([4,0,5,1],hood)                           # side knot
-    elif row==5: R([2,0,5,2],hood); R([2,2,5,2],hood)                               # flat cap
-    else: outline_rect(d,[ox+2,oy+0,ox+5,oy+2],hood)
-    R([2,2,5,3],skin); R([3,2,3,2],"outline")
-    # body robe (outline, hood color filled so silhouette reads at 1x)
-    outline_rect(d,[ox+2,oy+3,ox+5,oy+9],hood); R([3,5,4,5],"skin" if col in (6,7) else "bone")
-    if col in (6,7): R([1,2,2,4],hood); R([5,2,6,4],hood)  # pray arms up
-    if col==9: R([5,3,6,4],skin)                          # eat arm
-    if col in (10,11): R([1,5,2,6],hood); R([5,4,6,5],hood) # flee arms back/front
-    # legs by frame
-    walk=[0,1,0,-1]
-    if col<4:
-        s=walk[col]; R([2,10,2,11],"outline"); R([ (5+s) if s>=0 else 3,10,(5+s) if s>=0 else 3,11],"outline")
-        if col==1: R([3,11,4,11],"wood_d")
-        if col==3: R([2,11,3,11],"wood_d")
-    elif col in (4,5): R([2,10,2,11],"outline"); R([5,10,5,11],"outline")
-    elif col in (6,7): R([2,10,3,11],"outline"); R([4,10,5,11],"outline"); R([3,11,4,11],"wood_d")
-    elif col==9: R([2,10,2,11],"outline"); R([5,10,5,11],"outline")
-    elif col in (10,11):
-        s=1 if col==10 else -1; R([2+s,10,2+s,11],"outline"); R([5-s,10,5-s,11],"outline")
-vill = canvas(8*13,12*6); dv=ImageDraw.Draw(vill)
-for row in range(6):
-    for col in range(13): villager(dv, col*8, row*12, row, col)
-save(vill,"villagers.png","6 rows (V0..V5 variants) x 13 cols 8x12: walk0-3,idle0-1,pray0-1,sleep,eat,flee0-1,dead")
-
-# ---------------- wolf: 7 cols of 12x8 ----------------
-wolf=canvas(12*7,8); dw=ImageDraw.Draw(wolf)
-def draw_wolf(col):
-    ox=col*12
-    def R(box,c): rect(dw,[box[0]+ox,box[1],box[2]+ox,box[3]],c)
-    if col==6: outline_rect(dw,[ox+1,1,ox+10,6],"stone_d"); R([2,1,3,2],"bone"); R([8,2,9,2],"red"); return
-    outline_rect(dw,[ox+2,2,ox+9,5],"stone_d"); R([3,2,5,2],"stone_l")
-    R([9,1,11,4],"stone_l"); R([10,1,10,1],"stone_d"); R([10,4,11,3],"bone")
-    if col==4: R([10,4,11,5],"red"); R([9,5,9,5],"bone")
-    R([1,1,2,2],"stone_d"); R([0,0,1,0],"outline")  # tail
-    legs=[[(2,6),(4,7),(7,6),(9,7)],[(2,7),(4,6),(7,7),(9,6)],[(2,6),(4,7),(7,6),(9,7)],[(3,7),(5,6),(8,7),(10,6)],[(2,6),(9,6)],[(4,6),(7,6)]][col]
-    for x,y in legs: R([x,y,x,y],"outline")
-for c in range(7): draw_wolf(c)
-save(wolf,"wolf.png","7 cols 12x8: walk0-3,attack0-1,dead")
-
-# ---------------- fire: 5 cols 8x12 ----------------
-fire=canvas(8*5,12); df=ImageDraw.Draw(fire)
-for f in range(5):
-    ox=f*8
-    def R(box,c,ox=ox): rect(df,[box[0]+ox,box[1],box[2]+ox,box[3]],c)
-    R([1,10,6,11],"wood_d"); R([2,9,5,10],"wood_d")
-    if f<4:
-        h=[5,7,6,8][f]
-        R([3,11-h,4,9],"fire"); R([2,11-h+2,5,9],"fire"); R([3,11-h+3,4,8],"bone")
-        R([4,11-h,4,11-h],"red") if f%2 else None
-        R([2,11-h+1,2,11-h+1],"fire") if f==3 else None
-save(fire,"fire.png","5 cols 8x12: lit0-3,unlit")
-
-# ---------------- omen / miracle / punish ----------------
-omen=canvas(8*6,8); do=ImageDraw.Draw(omen)
-for f in range(6):
-    ox=f*8
-    for i,(x,y) in enumerate([(3,1),(5,2),(5,5),(3,6),(1,4),(4,3)]):
-        j=(i+f)%6; x,y=[(3,1),(5,2),(5,5),(3,6),(1,4),(4,3)][j]
-        rect(do,[x+ox,y,x+ox,y],"cyan")
-    rect(do,[3+ox,3,4+ox,4],"bone")
-save(omen,"omen.png","6 cols 8x8 rotating cyan glyph")
-
-mir=canvas(16*8,16); dm=ImageDraw.Draw(mir)
-for f in range(8):
-    ox=f*16; cx,cy=ox+8,8; n=4+f
-    rect(dm,[cx-2,cy-2,cx+1,cy+1],"bone"); rect(dm,[cx-3,cy-1,cx+2,cy],"cyan")
-    for k in range(n):
-        ang=k*2*math.pi/max(n,1)+f*0.4; r=3+f%3
-        x,y=int(cx+math.cos(ang)*r),int(cy+math.sin(ang)*r); rect(dm,[x-1,y,x,y],"cyan"); rect(dm,[x,y-1,x,y],"cyan")
-    rect(dm,[cx-6,cy,cx+6,cy],"cyan") if f in (3,7) else None
-    rect(dm,[cx,cy-6,cx,cy+6],"cyan") if f in (2,6) else None
-save(mir,"miracle.png","8 cols 16x16 cyan burst")
-
-pun=canvas(16*6,16); dp=ImageDraw.Draw(pun)
-for f in range(6):
-    ox=f*16; r=random.Random(50+f)
-    outline_rect(dp,[ox+4,4,ox+11,11],"red")
-    for _ in range(6+f): x,y=ox+r.randint(3,12),r.randint(3,12); rect(dp,[x,y,x,y],"red")
-    rect(dp,[ox+7,7,ox+8,8],"outline")
-save(pun,"punish.png","6 cols 16x16 red blight")
-
-# ---------------- icons: 12 cols 16x16 ----------------
-icons=canvas(16*12,16); di=ImageDraw.Draw(icons)
-def icon(idx, dis):
-    ox=(idx+6)*16 if dis else idx*16; main="stone_d" if dis else None
-    def R(box,c): rect(di,[box[0]+ox,box[1],box[2]+ox,box[3]], "stone_l" if dis else c)
-    if idx==0: R([7,2,8,13],"cyan"); R([4,6,11,7],"cyan"); R([7,2,7,2],"bone")
-    elif idx==1: R([3,3,12,4],"bone"); R([5,5,10,10],"water"); R([7,7,8,8],"cyan")
-    elif idx==2: R([3,10,12,12],"dirt"); R([5,5,7,7],"red"); R([9,4,11,6],"fire")
-    elif idx==3: R([7,2,8,13],"cyan"); R([2,7,13,8],"cyan"); R([5,4,6,5],"bone"); R([10,10,11,11],"bone")
-    elif idx==4: R([4,4,11,11],"red"); R([7,7,8,8],"outline"); R([2,2,3,3],"red"); R([12,12,13,13],"red")
-    else: R([3,7,12,8],"stone_l"); R([7,5,8,10],"stone_d")
-    if dis: R([3,12,12,3],"red") if False else rect(di,[ox+3,12,ox+13,12],"red"); rect(di,[ox+3,3,ox+3,12],"red"); rect(di,[ox+13,3,ox+13,12],"red"); rect(di,[ox+3,3,ox+13,3],"red")
-for i in range(6): icon(i,False)
-for i in range(6): icon(i,True)
-save(icons,"icons.png","12 cols 16x16: omen,dream,small,great,punish,silence + disabled x6")
-
-# ---------------- ui_panel + buttons + light ----------------
-ui=canvas(96,36); du=ImageDraw.Draw(ui)
-outline_rect(du,[0,0,23,23],"shadow"); rect(du,[1,1,22,22],"stone_d"); rect(du,[1,1,22,1],"stone_l")
-for i,state in enumerate(["normal","hover","pressed","disabled"]):
-    ox,oy=i*24,24; c={"normal":"shadow","hover":"stone_d","pressed":"outline","disabled":"stone_d"}[state]
-    outline_rect(du,[ox,oy,ox+23,oy+11],c); rect(du,[ox+1,oy+1,ox+22,oy+1],"stone_l" if state!="pressed" else "stone_d")
-    if state=="disabled": rect(du,[ox+4,oy+8,ox+20,oy+8],"red")
-save(ui,"ui_panel.png","24x24 nine-patch at (0,0); buttons 24x12 at y=24 x=0,24,48,72: normal,hover,pressed,disabled")
-
-light=canvas(64,64); dl=ImageDraw.Draw(light)
-for y in range(64):
-    for x in range(64):
-        dx,dy=x-32,y-32; dist=max(abs(dx),abs(dy))
-        solid = dist<=10 or (dist<=18 and (x+y)%2==0) or (dist<=26 and (x*3+y)%5==0) or (dist<=31 and (x+y)%4==0)
-        if solid: light.putpixel((x,y),(217,212,199,255))
-save(light,"light.png","64x64 hard-edged stepped dithered circle for night mask")
-
-# ---------------- logo: 5x7 mini font, 160x32 ----------------
-FONT5={
- 'O':["01110","10001","10001","10001","10001","10001","01110"],'N':["10001","11001","10101","10011","10001","10001","10001"],
- 'E':["11111","10000","10000","11110","10000","10000","11111"],'U':["10001","10001","10001","10001","10001","10001","01110"],
- 'R':["11110","10001","10001","11110","10100","10010","10001"],' ':["00000"]*7,
-}
-logo=canvas(160,32); dl2=ImageDraw.Draw(logo)
-txt="ONE NEURON"
-# small hard-pixel neuron glyph at right (no AA ellipse), clear of text (text ends x~128)
-for (x,y) in [(136,16),(146,6),(146,26),(154,16)]:
-    rect(dl2,[x-2,y-2,x+2,y+2],"cyan"); rect(dl2,[x-1,y-1,x+1,y+1],"bone") if (x,y)==(136,16) else None
-rect(dl2,[138,15,144,16],"cyan"); rect(dl2,[138,10,145,11],"cyan"); rect(dl2,[138,21,145,22],"cyan"); rect(dl2,[148,15,152,16],"cyan")
-x0=8; y0=4
-for ch in txt:
-    g=FONT5[ch]
-    for ry,row in enumerate(g):
-        for rx,bit in enumerate(row):
-            if bit=='1': rect(dl2,[x0+rx*2,y0+ry*2,x0+rx*2+1,y0+ry*2+1],"bone")
-    x0+=12
-save(logo,"logo.png","160x32 ONE NEURON hand pixel text + cyan neuron glyph")
-
-# ---------------- icon 512 ----------------
-ic=canvas(512,512); di2=ImageDraw.Draw(ic)
-rect(di2,[0,0,511,511],"outline"); rect(di2,[0,300,511,511],"shadow")
-# valley hills
-for x in range(512):
-    h=int(320+60*math.sin(x/90.0)+30*math.sin(x/37.0))
-    rect(di2,[x,h,x,511],"grass_d") if h>300 else None
-for x in range(0,512,64): rect(di2,[x,430,x,511],"grass_d")
-rect(di2,[0,470,511,511],"grass_d")
-# fire dot
-rect(di2,[240,430,260,450],"fire"); rect(di2,[246,420,254,435],"bone")
-# neuron: soma + dendrites + axon, cyan (divine app icon)
-nodes=[(256,170),(170,110),(340,100),(150,230),(360,220),(256,300)]
-for a,b in [(0,1),(0,2),(0,3),(0,4),(0,5)]:
-    x0,y0=nodes[a]; x1,y1=nodes[b]
-    for t in range(61):
-        x,y=int(x0+(x1-x0)*t/60),int(y0+(y1-y0)*t/60); rect(di2,[x,y,x+3,y+3],"cyan")
-for x,y in nodes: di2.ellipse([x-16,y-16,x+16,y+16],fill=P["cyan"]+(255,),outline=P["bone"]+(255,),width=3)
-di2.ellipse([244,158,268,182],fill=P["bone"]+(255,))
-save(ic,"icon_512.png","512x512 glowing cyan neuron over dark valley")
-
-# ---------------- audio: 16-bit mono 22050 Hz ----------------
-SR=22050
-def wav(name, samples):
-    samples=[max(-1,min(1,s)) for s in samples]
-    path=os.path.join(A,"audio",name+".wav")
-    with wave.open(path,"wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes(b"".join(struct.pack("<h", int(s*32767)) for s in samples))
-    print("audio/"+name+".wav", os.path.getsize(path))
-def loopify(s):
-    n=len(s); out=list(s)
-    fade=n//10
-    for i in range(fade):
-        t=i/fade; out[i]=s[i]*t + s[n-fade+i]*(1-t) if False else out[i]  # keep below simple crossfade
-    # crossfade tail into head for seamlessness
-    for i in range(fade):
-        t=i/fade; out[i]=s[i]*(1-t)+s[n-fade+i]*t*0  # placeholder overwritten next
-    # proper: blend end into start
-    res=list(s)
-    for i in range(fade):
-        t=i/fade; res[i]=s[i]*t + s[n-fade+i]*(1-t)
-    return res[:n-fade] if False else res
-# wind: pink-ish noise loop 4s
-r=random.Random(7); wind=[]; lp=0.0
-for i in range(SR*4):
-    white=r.uniform(-1,1); lp=lp*0.98+white*0.02; wind.append(lp*6*0.6)
-wind=loopify(wind); wav("wind_loop", wind)
-# fire: crackle noise 3s
-r=random.Random(11); fire_s=[]
-for i in range(SR*3):
-    v=r.uniform(-0.25,0.25) if r.random()<0.02 else r.uniform(-0.05,0.05); fire_s.append(v)
-wav("fire_loop", loopify(fire_s))
-def tone(freq,dur,decay=3.0,harm=0.3):
-    return [math.sin(2*math.pi*freq*t/SR)*(1-harm)+math.sin(2*math.pi*freq*2*t/SR)*harm for t in range(int(SR*dur))]
-bell=[]
-for i in range(int(SR*1.2)):
-    t=i/SR; bell.append((math.sin(2*math.pi*660*t)+0.4*math.sin(2*math.pi*1320*t)+0.15*math.sin(2*math.pi*1980*t))*math.exp(-3*t)*0.5)
-wav("bell", bell)
-howl=[]
-for i in range(int(SR*1.8)):
-    t=i/SR; f=400+250*math.sin(math.pi*t/1.8); howl.append(math.sin(2*math.pi*f*t/SR)*0.3*math.sin(math.pi*t/1.8)**0.5)
-wav("howl", howl)
-death=[math.sin(2*math.pi*110*t/SR)*math.exp(-4*t/SR)*0.6 for t in range(int(SR*0.8))]
-wav("death", death)
-wav("ui_click", [ (0.5 if t<200 else -0.5 if t<400 else 0) for t in range(600)])
-
-# ---------------- font (Silkscreen, OFL 1.1) ----------------
-font_url="https://github.com/google/fonts/raw/main/ofl/silkscreen/Silkscreen-Regular.ttf"
-lic_url="https://github.com/google/fonts/raw/main/ofl/silkscreen/OFL.txt"
-try:
-    urllib.request.urlretrieve(font_url, os.path.join(A,"font","Silkscreen-Regular.ttf"))
-    urllib.request.urlretrieve(lic_url, os.path.join(A,"font","OFL.txt"))
-    print("font downloaded (OFL Silkscreen)")
-except Exception as e:
-    print("FONT DOWNLOAD FAILED:", e); raise
-
-# ---------------- preview: every sprite 6x on grass + night ----------------
-prev_parts=[]
-def cell(img, sx,sy,w,h):
-    c=img.crop((sx,sy,sx+w,sy+h)).resize((w*6,h*6), Image.NEAREST); return c
-rows=[]
-labels=[]
-for name,img in made.items():
-    if name in ("light.png","icon_512.png","logo.png","ui_panel.png"): continue
-    desc=made[name][1]
-    rows.append((name,img))
-# build rows manually per known layout
-def strip(img, frames, fw, fh):
-    w=sum(fw*6+8 for _ in frames)+8; h=fh*6+16
-    canvas_p=Image.new("RGBA",(w,h),(32,32,32,255)); dp=ImageDraw.Draw(canvas_p)
-    x=8
-    for (sx,sy) in frames:
-        f=cell(img,sx,sy,fw,fh); canvas_p.paste(f,(x,8),f); x+=fw*6+8
-    return canvas_p
-def strip2(img, frames, fw, fh):
-    a=strip(img,frames,fw,fh)
-    # night variant: second copy darkened bg
-    b=Image.new("RGBA",a.size,(13,11,20,255)); db=ImageDraw.Draw(b); x=8
-    for (sx,sy) in frames:
-        f=cell(img,sx,sy,fw,fh); b.paste(f,(x,8),f); x+=fw*6+8
-    out=Image.new("RGBA",(a.width,a.height*2+4),(60,60,60,255)); out.paste(a,(0,0)); out.paste(b,(0,a.height+4)); return out
-parts=[
- strip2(logo,[(0,0)],160,32),
- strip2(tiles,[((i%8)*8,(i//8)*8) for i in range(24)],8,8),
- strip2(vill,[(c*8,r*12) for r in range(6) for c in (0,4,6,8,9,10,12)],8,12),
- strip2(wolf,[(i*12,0) for i in range(7)],12,8),
- strip2(fire,[(i*8,0) for i in range(5)],8,12),
- strip2(omen,[(i*8,0) for i in range(6)],8,8),
- strip2(mir,[(i*16,0) for i in range(8)],16,16),
- strip2(pun,[(i*16,0) for i in range(6)],16,16),
- strip2(icons,[(i*16,0) for i in range(12)],16,16),
- strip2(ui,[(0,0),(0,24),(24,24),(48,24),(72,24)],24,12),
+# ---------------------------------------------------------------- palette ---
+PAL = [
+    "#0d0b14",  # 0  outline / night
+    "#2a2438",  # 1  deep shadow
+    "#4a4458",  # 2  stone dark
+    "#7d7a86",  # 3  stone light
+    "#d9d4c7",  # 4  bone / UI text
+    "#2f4a32",  # 5  grass dark
+    "#4f7042",  # 6  grass
+    "#8a9a52",  # 7  grass light
+    "#5a3d2b",  # 8  wood / dirt dark
+    "#8c6240",  # 9  dirt
+    "#c59a6a",  # 10 skin / rope
+    "#24405c",  # 11 water deep
+    "#3f6f8f",  # 12 water
+    "#a83a32",  # 13 blood / berries / punish
+    "#e8913a",  # 14 fire
+    "#39d0d8",  # 15 DIVINE ONLY
 ]
-W=max(p.width for p in parts); H=sum(p.height+6 for p in parts)
-prev=Image.new("RGBA",(W,H),(40,40,40,255)); y=0
-for p in parts: prev.paste(p,(0,y)); y+=p.height+6
-prev.save(os.path.join(A,"preview.png"))
-print("preview.png", prev.size)
 
-with open(os.path.join(A,"MANIFEST.md"),"w",newline="\n") as f:
-    f.write("# Asset manifest (generated by tools/make_assets.py)\n\n")
-    f.write("Palette: 16 colors only (see 1_ASSET_PROMPT.md). Cyan #39d0d8 only in omen, miracle, icons, tiles(altar_active), icon_512.\n\n")
-    for name in sorted(made):
-        img,desc=made[name]; f.write(f"- `{name}` {img.width}x{img.height} — {desc}\n")
-    f.write("- `preview.png` — every sprite at 6x on grass and night backgrounds.\n")
-    f.write("- `audio/wind_loop.wav` `fire_loop.wav` `bell.wav` `howl.wav` `death.wav` `ui_click.wav` — 16-bit mono 22050 Hz.\n")
-    f.write("- `font/Silkscreen-Regular.ttf` + `font/OFL.txt` — Silkscreen (SIL OFL 1.1), readable at 12px.\n")
-print("MANIFEST done")
+
+def rgba(h: str):
+    return (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255)
+
+
+C = [rgba(h) for h in PAL]
+(
+    OUTLINE, SHADOW, STONE_D, STONE_L, BONE,
+    GRASS_D, GRASS, GRASS_L, WOOD, DIRT,
+    SKIN, WATER_D, WATER, BLOOD, FIRE, DIVINE,
+) = C
+CLEAR = (0, 0, 0, 0)
+DIVINE_RGB = DIVINE[:3]
+
+
+# ----------------------------------------------------------------- canvas ---
+class Canvas:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.img = Image.new("RGBA", (w, h), CLEAR)
+
+    def px(self, x, y, col):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.img.putpixel((int(x), int(y)), col)
+
+    def rect(self, x, y, w, h, col):
+        for yy in range(int(y), int(y + h)):
+            for xx in range(int(x), int(x + w)):
+                self.px(xx, yy, col)
+
+    def line(self, x0, y0, x1, y1, col):
+        dx, dy = abs(x1 - x0), abs(y1 - y0)
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        err = dx - dy
+        while True:
+            self.px(x0, y0, col)
+            if x0 == x1 and y0 == y1:
+                break
+            e2 = 2 * err
+            if e2 > -dy:
+                err -= dy
+                x0 += sx
+            if e2 < dx:
+                err += dx
+                y0 += sy
+
+    def blit(self, other, ox=0, oy=0):
+        for y in range(other.h):
+            for x in range(other.w):
+                p = other.img.getpixel((x, y))
+                if p[3]:
+                    self.px(ox + x, oy + y, p)
+
+    def outline(self, col=OUTLINE):
+        """1 px dark outline around every opaque pixel, inside canvas."""
+        src = self.img.load()
+        add = []
+        for y in range(self.h):
+            for x in range(self.w):
+                if src[x, y][3]:
+                    continue
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < self.w and 0 <= ny < self.h and src[nx, ny][3]:
+                        add.append((x, y))
+                        break
+        for x, y in add:
+            self.img.putpixel((x, y), col)
+
+    def crop_alpha(self):
+        return self.img
+
+
+def sheet(cols, rows, fw, fh):
+    return Image.new("RGBA", (cols * fw, rows * fh), CLEAR)
+
+
+def paste_cell(img, cell, cols, fw, fh, index):
+    cx, cy = index % cols, index // cols
+    for y in range(fh):
+        for x in range(fw):
+            p = cell.img.getpixel((x, y))
+            if p[3]:
+                img.putpixel((cx * fw + x, cy * fh + y), p)
+
+
+# ------------------------------------------------------------- tiles (8x8) ---
+def grass_tile(rng, flowers=False):
+    c = Canvas(8, 8)
+    c.rect(0, 0, 8, 8, GRASS)
+    for _ in range(7):
+        x, y = rng.randrange(8), rng.randrange(8)
+        c.px(x, y, GRASS_D if rng.random() < 0.6 else GRASS_L)
+    if rng.random() < 0.7:
+        x, y = rng.randrange(1, 7), rng.randrange(1, 7)
+        c.px(x, y, GRASS_D)
+        c.px(x, y - 1, GRASS_L)
+    if flowers:
+        for _ in range(2):
+            x, y = rng.randrange(1, 7), rng.randrange(1, 7)
+            c.px(x, y, BONE)
+            c.px(x, y + 1, GRASS_D)
+    return c
+
+
+def dirt_tile(rng):
+    c = Canvas(8, 8)
+    c.rect(0, 0, 8, 8, DIRT)
+    for _ in range(10):
+        x, y = rng.randrange(8), rng.randrange(8)
+        c.px(x, y, WOOD if rng.random() < 0.5 else SKIN)
+    for _ in range(3):
+        x, y = rng.randrange(8), rng.randrange(8)
+        c.px(x, y, SHADOW)
+    return c
+
+
+def water_tile(phase):
+    c = Canvas(8, 8)
+    c.rect(0, 0, 8, 8, WATER)
+    c.rect(0, 0, 8, 1, WATER_D)
+    c.rect(0, 7, 8, 1, WATER_D)
+    # fixed wave crests, shifted by phase
+    crests = [(1, 2, 3), (5, 4, 2), (2, 6, 2), (6, 1, 2)]
+    for x, y, w in crests:
+        x = (x + phase) % 8
+        for i in range(w):
+            c.px((x + i) % 8, y, WATER_D)
+            c.px((x + i) % 8, y + 1, WATER_D if i else WATER)
+    return c
+
+
+def rock_tile(rng, big):
+    c = Canvas(8, 8)
+    if big:
+        c.rect(1, 3, 6, 5, STONE_D)
+        c.rect(2, 2, 4, 2, STONE_L)
+        c.rect(2, 2, 2, 1, BONE if rng.random() < 0.5 else STONE_L)
+        c.rect(1, 7, 6, 1, SHADOW)
+        c.px(6, 4, STONE_L)
+        c.px(3, 5, SHADOW)
+        c.px(5, 6, SHADOW)
+    else:
+        c.rect(2, 4, 4, 4, STONE_D)
+        c.rect(3, 3, 3, 1, STONE_L)
+        c.rect(2, 7, 4, 1, SHADOW)
+        c.px(4, 5, STONE_L)
+    c.outline()
+    return c
+
+
+def tree_tile(rng, variant):
+    c = Canvas(8, 8)
+    c.rect(3, 6, 2, 2, WOOD)
+    c.px(3, 7, SHADOW)
+    if variant == 0:
+        c.rect(1, 1, 6, 5, GRASS_D)
+        c.rect(1, 2, 2, 3, GRASS)
+        c.rect(2, 1, 3, 2, GRASS)
+        c.rect(5, 3, 2, 2, SHADOW)
+        c.px(3, 3, GRASS_L)
+        c.px(5, 2, GRASS_L)
+    else:
+        c.rect(0, 2, 5, 4, GRASS_D)
+        c.rect(2, 0, 5, 4, GRASS_D)
+        c.rect(2, 2, 2, 2, GRASS)
+        c.px(4, 1, GRASS_L)
+        c.rect(5, 4, 2, 2, SHADOW)
+        c.px(1, 4, GRASS)
+    c.outline()
+    return c
+
+
+def bush_tile(berries):
+    c = Canvas(8, 8)
+    c.rect(1, 3, 6, 4, GRASS_D)
+    c.rect(2, 2, 4, 1, GRASS_D)
+    c.px(2, 3, GRASS)
+    c.px(4, 2, GRASS)
+    c.px(6, 5, SHADOW)
+    c.px(1, 5, GRASS)
+    if berries:
+        for x, y in ((2, 3), (5, 3), (3, 5), (5, 6), (6, 4)):
+            c.px(x, y, BLOOD)
+            c.px(x, y - 1, BLOOD)
+    c.outline()
+    return c
+
+
+def well_tile():
+    c = Canvas(8, 8)
+    c.rect(1, 3, 6, 4, STONE_L)
+    c.rect(1, 6, 6, 1, STONE_D)
+    c.rect(2, 4, 4, 2, WATER_D)
+    c.px(3, 4, WATER)
+    c.rect(2, 2, 4, 1, WOOD)
+    c.rect(2, 1, 1, 1, WOOD)
+    c.rect(5, 1, 1, 1, WOOD)
+    c.px(3, 7, SHADOW)
+    c.outline()
+    return c
+
+
+def altar_tile(active):
+    c = Canvas(8, 8)
+    c.rect(1, 4, 6, 3, STONE_L)
+    c.rect(1, 6, 6, 1, STONE_D)
+    c.rect(2, 3, 4, 1, BONE)
+    c.rect(2, 2, 1, 1, STONE_L)
+    c.rect(5, 2, 1, 1, STONE_L)
+    if active:
+        c.px(3, 1, DIVINE)
+        c.px(4, 1, DIVINE)
+        c.px(2, 2, DIVINE)
+        c.px(5, 2, DIVINE)
+        c.px(3, 2, DIVINE)
+        c.px(4, 2, DIVINE)
+        c.px(3, 3, DIVINE)
+        c.px(4, 3, DIVINE)
+    else:
+        c.rect(3, 2, 1, 1, STONE_D)
+        c.rect(4, 2, 1, 1, STONE_D)
+        c.px(3, 3, STONE_L)
+        c.px(4, 3, STONE_L)
+    c.outline()
+    return c
+
+
+def fog_tile(phase):
+    c = Canvas(8, 8)
+    c.rect(0, 0, 8, 8, SHADOW)
+    for y in range(8):
+        for x in range(8):
+            if ((x + phase * 2 + (y % 3) * 2) % 7) in (0, 1) and y % 2 == 0:
+                c.px(x, y, STONE_D)
+    for x, y in ((1, 1), (5, 3), (3, 6), (6, 6)):
+        c.px(x, y, STONE_D)
+    c.px(2, 4, STONE_L)
+    c.px(7, 2, STONE_D)
+    return c
+
+
+def shelter_tile(stage):
+    c = Canvas(8, 8)
+    if stage == 0:
+        c.rect(1, 4, 1, 4, WOOD)
+        c.rect(6, 4, 1, 4, WOOD)
+        c.rect(1, 4, 6, 1, WOOD)
+        c.px(2, 7, DIRT)
+        c.px(5, 7, DIRT)
+    elif stage == 1:
+        c.rect(1, 3, 1, 5, WOOD)
+        c.rect(6, 3, 1, 5, WOOD)
+        c.rect(1, 3, 6, 1, WOOD)
+        c.rect(2, 5, 4, 1, DIRT)
+        c.rect(2, 6, 4, 2, SHADOW)
+        c.px(2, 4, SKIN)
+        c.px(5, 4, SKIN)
+    else:
+        c.rect(0, 4, 8, 1, WOOD)
+        c.rect(1, 3, 6, 1, WOOD)
+        c.rect(2, 2, 4, 1, WOOD)
+        c.rect(1, 5, 6, 3, SHADOW)
+        c.rect(2, 5, 1, 2, WOOD)
+        c.rect(5, 5, 1, 2, WOOD)
+        c.rect(3, 5, 2, 3, WOOD)
+        c.px(3, 6, OUTLINE)
+        c.px(4, 6, OUTLINE)
+        c.px(3, 7, OUTLINE)
+        c.px(4, 7, OUTLINE)
+        c.px(2, 4, SKIN)
+        c.px(5, 4, SKIN)
+    c.outline()
+    return c
+
+
+def corpse_tile(rng):
+    c = Canvas(8, 8)
+    c.rect(1, 5, 6, 2, SHADOW)
+    c.rect(1, 4, 6, 1, BONE)
+    c.px(1, 5, BONE)
+    c.px(6, 5, BONE)
+    c.px(2, 6, BONE)
+    c.px(5, 6, BONE)
+    for _ in range(4):
+        c.px(rng.randrange(1, 7), 6 + rng.randrange(2), BLOOD)
+    c.outline()
+    return c
+
+
+def build_tiles():
+    rng = random.Random(SEED + 1)
+    cells = []
+    cells += [grass_tile(rng), grass_tile(rng), grass_tile(rng)]
+    cells += [dirt_tile(rng), dirt_tile(rng)]
+    cells += [water_tile(0), water_tile(3)]
+    cells += [rock_tile(rng, True), rock_tile(rng, False)]
+    cells += [tree_tile(rng, 0), tree_tile(rng, 1)]
+    cells += [bush_tile(True), bush_tile(False)]
+    cells += [well_tile()]
+    cells += [altar_tile(False), altar_tile(True)]
+    cells += [fog_tile(0), fog_tile(1)]
+    cells += [shelter_tile(0), shelter_tile(1), shelter_tile(2)]
+    cells += [corpse_tile(rng)]
+    cells += [grass_tile(rng, True), Canvas(8, 8)]
+    img = sheet(8, 3, 8, 8)
+    for i, cell in enumerate(cells):
+        paste_cell(img, cell, 8, 8, 8, i)
+    return img
+
+
+# ----------------------------------------------------------- villagers 8x12 ---
+ROBES = [GRASS, DIRT, STONE_D, BONE, WATER, BLOOD]
+POSES = ["walk0", "walk1", "walk2", "walk3", "idle0", "idle1",
+         "pray0", "pray1", "sleep", "eat", "flee0", "flee1", "dead"]
+
+
+def villager(seed, variant, pose):
+    """8x12, 3/4 top-down. Standing poses keep their feet on row 11."""
+    rng = random.Random(SEED * 131 + seed * 17 + variant * 7 + POSES.index(pose))
+    robe = ROBES[variant]
+    robe_light = [GRASS_L, SKIN, STONE_L, BONE, WATER, BLOOD][variant]
+    robe_dark = SHADOW
+    hair = WOOD
+    skin = SKIN
+    c = Canvas(8, 12)
+
+    # ---------------------------------------------------------- lying poses
+    if pose in ("dead", "sleep"):
+        c.rect(0, 8, 5, 3, robe)
+        c.rect(0, 10, 5, 1, robe_dark)
+        c.px(0, 8, robe_light)
+        c.rect(5, 7, 2, 3, skin)          # head on the ground
+        c.px(5, 7, hair)
+        c.px(6, 7, hair)
+        if pose == "dead":
+            c.px(5, 8, OUTLINE)
+            c.px(6, 8, OUTLINE)
+            c.px(1, 11, BLOOD)
+            c.px(2, 11, BLOOD)
+            c.px(1, 6, BONE)
+        else:
+            c.px(6, 9, OUTLINE)           # closed eye
+        c.outline()
+        return c
+
+    kneeling = pose.startswith("pray")
+    f = 0
+    if pose.startswith("walk") or pose.startswith("flee") or kneeling:
+        f = int(pose[-1])
+
+    head_y = 2 if kneeling else 1
+    body_y = 7 if kneeling else 6
+
+    # legs -- standing only, feet always on row 11
+    if not kneeling:
+        legs = [(2, 4), (1, 4), (2, 5), (2, 4)]
+        if pose.startswith("flee"):
+            legs = [(0, 5), (0, 6)]
+        ll, lr = legs[min(f, len(legs) - 1)]
+        c.rect(ll, 10, 1, 2, robe_dark)
+        c.rect(lr, 10, 1, 2, robe_dark)
+        c.px(ll, 11, WOOD)
+        c.px(lr, 11, WOOD)
+
+    # robe
+    c.rect(2, body_y, 4, 3, robe)
+    c.rect(2, body_y, 1, 3, robe_light)
+    c.rect(5, body_y, 1, 3, robe_dark)
+    c.rect(1, body_y + 3, 6, 1, robe)
+    c.px(1, body_y + 3, robe_light)
+    c.px(5, body_y + 3, robe_dark)
+    c.px(6, body_y + 3, robe_dark)
+    if kneeling:
+        c.rect(1, body_y + 4, 6, 1, robe_dark)   # knees on the ground
+
+    # arms
+    swing = [0, -1, 0, 1][f] if pose.startswith("walk") else 0
+    if pose == "eat":
+        c.rect(1, body_y + 1, 1, 3, robe)
+        c.rect(6, body_y + 1, 1, 2, robe)
+        c.px(6, 5, skin)                  # forearm to the chin
+        c.px(5, 5, skin)                  # hand
+        c.px(6, 6, BLOOD)                 # berry
+    elif kneeling:
+        c.rect(1, body_y, 1, 3, robe)
+        c.rect(6, body_y, 1, 3, robe)
+        c.px(2, body_y, skin)
+        c.px(3, body_y + (1 if f else 0), skin)   # clasped hands
+        c.px(4, body_y + (1 if f else 0), skin)
+        c.px(5, body_y, skin)
+    elif pose.startswith("flee"):
+        c.rect(0, body_y + 1, 1, 2, robe)  # arms swept back
+        c.rect(7, body_y + 1, 1, 2, robe)
+        c.px(0, body_y + 3, skin)
+        c.px(7, body_y + 3, skin)
+    else:
+        c.rect(1 + swing, body_y + 1, 1, 3, robe)
+        c.rect(6 - swing, body_y + 1, 1, 3, robe)
+        c.px(1 + swing, body_y + 3, skin)
+        c.px(6 - swing, body_y + 3, skin)
+
+    # head: 6 wide, 5 tall
+    c.rect(1, head_y, 6, 5, skin)
+
+    # headwear per variant -- silhouette is the tell
+    if variant == 0:      # round hood with a hanging front flap
+        c.rect(1, head_y, 6, 2, robe)
+        c.rect(1, head_y + 2, 1, 4, robe)
+        c.rect(6, head_y + 2, 1, 4, robe)
+        c.px(1, head_y + 6, robe)
+        c.px(2, head_y, robe_light)
+        c.px(3, head_y, robe_light)
+        c.px(2, head_y + 1, robe_light)
+    elif variant == 1:    # tall pointed hood
+        c.px(3, head_y - 1, robe)
+        c.px(4, head_y - 1, robe)
+        c.rect(2, head_y, 4, 1, robe)
+        c.px(1, head_y + 1, robe)
+        c.px(6, head_y + 1, robe)
+        c.px(1, head_y + 2, robe)
+        c.px(6, head_y + 2, robe)
+        c.px(6, head_y + 4, robe)
+        c.px(2, head_y, robe_light)
+        c.px(5, head_y, robe_light)
+    elif variant == 2:    # long hair
+        c.rect(1, head_y, 6, 2, hair)
+        c.rect(1, head_y + 2, 1, 5, hair)
+        c.rect(6, head_y + 2, 1, 5, hair)
+        c.px(1, head_y + 7, hair)
+        c.px(6, head_y + 7, hair)
+        c.px(2, head_y + 1, WOOD)
+        c.px(3, head_y, WOOD)
+    elif variant == 3:    # bald with a beard
+        c.px(2, head_y, BONE)
+        c.px(3, head_y, BONE)
+        c.px(2, head_y + 1, BONE)
+        c.rect(2, head_y + 4, 4, 1, BONE)          # beard
+        c.px(1, head_y + 4, BONE)
+        c.px(6, head_y + 4, BONE)
+        c.px(1, head_y + 1, hair)
+        c.px(6, head_y + 1, hair)
+    elif variant == 4:    # wide brim hat
+        c.rect(1, head_y + 1, 6, 1, WOOD)          # brim
+        c.rect(2, head_y, 4, 1, WOOD)              # crown
+        c.rect(2, head_y - 1, 4, 1, WOOD)          # tall crown
+        c.rect(3, head_y - 1, 2, 1, GRASS_D)
+        c.px(1, head_y + 1, GRASS)
+        c.px(1, head_y + 3, hair)
+        c.px(6, head_y + 3, hair)
+        c.px(2, head_y + 2, skin)
+    else:                 # cap with a side brim
+        c.rect(2, head_y, 4, 1, GRASS_D)
+        c.px(5, head_y + 1, GRASS_D)
+        c.px(6, head_y + 1, GRASS_D)
+        c.px(1, head_y + 1, hair)
+        c.px(1, head_y + 2, hair)
+        c.px(2, head_y, GRASS)
+
+    # face: eyes on row +3, mouth on row +4
+    if kneeling:
+        c.px(3, head_y + 4, OUTLINE)               # eyes lowered
+        c.px(5, head_y + 4, OUTLINE)
+    elif pose.startswith("flee"):
+        c.px(3, head_y + 3, OUTLINE)
+        c.px(5, head_y + 3, OUTLINE)
+        c.px(4, head_y + 4, BONE)                  # open mouth
+    else:
+        c.px(3, head_y + 3, OUTLINE)
+        c.px(5, head_y + 3, OUTLINE)
+        c.px(4, head_y + 4, OUTLINE if variant == 3 else SHADOW)
+    c.outline()
+    return c
+
+
+def build_villagers():
+    img = sheet(len(POSES), 6, 8, 12)
+    for v in range(6):
+        for f, pose in enumerate(POSES):
+            cell = villager(0, v, pose)
+            cx, cy = f * 8, v * 12
+            for y in range(12):
+                for x in range(8):
+                    p = cell.img.getpixel((x, y))
+                    if p[3]:
+                        img.putpixel((cx + x, cy + y), p)
+    return img
+
+
+# ------------------------------------------------------------------- wolf ---
+def wolf(pose):
+    c = Canvas(12, 8)
+    body_y = 2
+    if pose == "dead":
+        c.rect(2, 4, 7, 2, STONE_D)      # body on its side
+        c.rect(8, 3, 2, 3, STONE_D)      # head
+        c.px(10, 3, STONE_D)
+        c.px(9, 4, BLOOD)                # x eye
+        c.px(9, 5, BLOOD)
+        c.rect(2, 6, 1, 2, STONE_D)      # stiff legs up
+        c.rect(5, 6, 1, 2, STONE_D)
+        c.px(3, 7, BLOOD)
+        c.px(6, 7, BLOOD)
+        c.px(4, 2, STONE_D)              # tail
+        c.outline()
+        return c
+
+    legs = [(2, 5, 3), (1, 6, 3), (3, 4, 3), (2, 5, 3)]
+    if pose.startswith("walk"):
+        f = int(pose[-1])
+        lf, rf, body_y = legs[f]
+        body_y = 2 + (1 if f in (1, 3) else 0)
+        c.rect(lf, 6, 1, 1, SHADOW)
+        c.rect(rf, 6, 1, 1, SHADOW)
+        c.rect(lf + 2, 6, 1, 1, SHADOW)
+        c.rect(rf + 2, 6, 1, 1, SHADOW)
+    else:
+        c.rect(2, 6, 1, 1, SHADOW)
+        c.rect(5, 6, 1, 1, SHADOW)
+        c.rect(9, 6, 1, 1, SHADOW)
+        c.rect(7, 6, 1, 1, SHADOW)
+    # tail
+    c.px(1, body_y + 1, STONE_D)
+    c.px(2, body_y + 1, STONE_D)
+    c.px(1, body_y, STONE_D)
+    # body
+    c.rect(3, body_y, 6, 3, STONE_D)
+    c.rect(3, body_y, 1, 3, STONE_D)
+    c.px(4, body_y - 1, STONE_L)         # shoulder highlight
+    c.rect(3, body_y + 2, 6, 1, SHADOW)
+    # head
+    c.rect(8, body_y - 1, 3, 3, STONE_D)
+    c.px(10, body_y, STONE_D)            # snout
+    c.px(8, body_y - 2, STONE_D)         # ear
+    c.px(10, body_y - 2, STONE_D)        # ear
+    c.px(8, body_y - 1, STONE_L)         # brow light
+    if pose.startswith("attack"):
+        f = int(pose[-1])
+        c.rect(7, body_y, 1, 3, STONE_D)
+        c.rect(5, body_y + 3, 1, 2, STONE_D)   # lunging foreleg
+        c.rect(9, body_y + 3, 1, 2, STONE_D)
+        if f == 1:
+            c.px(11, body_y + 1, BLOOD)        # open mouth
+            c.px(11, body_y + 2, BONE)
+            c.px(5, body_y + 4, BLOOD)
+        c.px(9, body_y, BLOOD)                 # eye
+    else:
+        c.px(9, body_y - 1, BLOOD)             # eye
+        c.px(10, body_y + 1, BONE)             # tooth
+    c.outline()
+    return c
+
+
+def build_wolf():
+    poses = ["walk0", "walk1", "walk2", "walk3", "attack0", "attack1", "dead"]
+    img = sheet(len(poses), 1, 12, 8)
+    for i, p in enumerate(poses):
+        paste_cell(img, wolf(p), len(poses), 12, 8, i)
+    return img
+
+
+# ------------------------------------------------------------------- fire ---
+def fire_frame(f, lit=True):
+    c = Canvas(8, 12)
+    c.rect(1, 9, 6, 2, WOOD)
+    c.rect(1, 11, 6, 1, WOOD)
+    c.px(2, 9, DIRT)
+    c.px(4, 9, DIRT)
+    if lit:
+        c.px(2, 10, BLOOD)
+        c.px(6, 10, BLOOD)
+        tips = [(4, 2), (3, 1), (5, 1), (4, 2)]
+        tx = tips[f][0]
+        ty = tips[f][1]
+        c.rect(2, 6, 4, 3, FIRE)
+        c.rect(3, 4, 2, 4, FIRE)
+        c.px(tx, ty, FIRE)
+        c.px(3, 5, FIRE)
+        c.rect(3, 7, 2, 2, BONE)
+        c.px(4, 8, BONE)
+        c.px(2, 8, FIRE)
+        c.px(5, 7, FIRE)
+        c.px(6, 8, BLOOD)
+        if f % 2 == 0:
+            c.px(1, 7, FIRE)
+        else:
+            c.px(6, 6, FIRE)
+    else:
+        c.rect(2, 8, 4, 1, SHADOW)
+        c.px(3, 7, SHADOW)
+        c.px(4, 6, SHADOW)
+        c.px(4, 5, STONE_D)
+        c.px(3, 10, SHADOW)
+    c.outline()
+    return c
+
+
+def build_fire():
+    img = sheet(5, 1, 8, 12)
+    for i in range(4):
+        paste_cell(img, fire_frame(i, True), 5, 8, 12, i)
+    paste_cell(img, fire_frame(0, False), 5, 8, 12, 4)
+    return img
+
+
+# ------------------------------------------------------------ omen / fx ---
+def omen_frame(f):
+    c = Canvas(8, 8)
+    cx = cy = 3.5
+    ring = [(3, 0), (5, 0), (6, 2), (6, 5), (5, 7), (3, 7), (1, 5), (0, 2)]
+    for i, (x, y) in enumerate(ring):
+        if (i + f) % 2 == 0:
+            c.px(x, y, DIVINE)
+    # three arms rotating around the pupil
+    a0 = f * math.pi / 3
+    for arm in range(3):
+        a = a0 + arm * math.tau / 3
+        for r in (1, 2, 3):
+            c.px(round(cx + math.cos(a) * r), round(cy + math.sin(a) * r), DIVINE)
+    c.px(3, 3, BONE)
+    c.px(4, 4, BONE)
+    return c
+
+
+def build_omen():
+    img = sheet(6, 1, 8, 8)
+    for i in range(6):
+        paste_cell(img, omen_frame(i), 6, 8, 8, i)
+    return img
+
+
+def miracle_frame(f):
+    c = Canvas(16, 16)
+    cx = cy = 7.5
+    if f < 6:
+        r = 1.2 + f * 1.0
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x - cx, y - cy)
+                if abs(d - r) < 0.55:
+                    c.px(x, y, DIVINE)
+                elif abs(d - r) < 1.2 and (x + y + f) % 2 == 0:
+                    c.px(x, y, DIVINE)
+        for k in range(1, f + 2):
+            for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+                x = round(cx + dx * k)
+                y = round(cy + dy * k)
+                if f >= 2 and (x + y) % 2 == 0:
+                    c.px(x, y, DIVINE)
+        if f >= 1:
+            c.px(7, 7, BONE)
+            c.px(8, 8, BONE)
+        if f >= 3:
+            c.px(7, 8, DIVINE)
+            c.px(8, 7, DIVINE)
+    else:
+        rng = random.Random(SEED + 300 + f)
+        for _ in range(10):
+            a = rng.random() * math.tau
+            rr = 3 + rng.random() * 5
+            c.px(round(cx + math.cos(a) * rr), round(cy + math.sin(a) * rr),
+                 DIVINE if rng.random() < 0.8 else BONE)
+    return c
+
+
+def build_miracle():
+    img = sheet(8, 1, 16, 16)
+    for i in range(8):
+        paste_cell(img, miracle_frame(i), 8, 16, 16, i)
+    return img
+
+
+def punish_frame(f):
+    c = Canvas(16, 16)
+    cx, cy = 8, 8
+    if f < 4:
+        rng = random.Random(SEED + 40 + f)
+        for _ in range(14 + f * 8):
+            a = rng.random() * math.tau
+            rr = rng.random() * (2 + f * 1.7)
+            x = round(cx - 0.5 + math.cos(a) * rr)
+            y = round(cy - 0.5 + math.sin(a) * rr)
+            c.px(x, y, BLOOD if (x + y) % 4 else OUTLINE)
+        # hard dark core with a red rim
+        c.rect(6, 6, 4, 4, OUTLINE)
+        c.rect(7, 7, 2, 2, BLOOD)
+        for _ in range(3 + f):
+            x = rng.randrange(1, 15)
+            y = rng.randrange(1, 15)
+            c.px(x, y, BLOOD)
+            c.px(x, y + 1, BLOOD if (x % 2) else OUTLINE)
+    else:
+        rng = random.Random(SEED + 55 + f)
+        for _ in range(9):
+            c.px(rng.randrange(1, 15), rng.randrange(1, 15), BLOOD)
+        c.px(7, 8, BLOOD)
+        c.px(8, 7, BLOOD)
+    return c
+
+
+def build_punish():
+    img = sheet(6, 1, 16, 16)
+    for i in range(6):
+        paste_cell(img, punish_frame(i), 6, 16, 16, i)
+    return img
+
+
+# ------------------------------------------------------------------ icons ---
+def icon_omen():
+    c = Canvas(16, 16)
+    for i in range(6):
+        x = (3, 8, 12, 8, 4, 8)[i]
+    c.rect(4, 2, 8, 1, DIVINE)
+    c.rect(2, 4, 1, 8, DIVINE)
+    c.rect(13, 4, 1, 8, DIVINE)
+    c.rect(4, 13, 8, 1, DIVINE)
+    c.rect(5, 5, 6, 1, DIVINE)
+    c.rect(5, 10, 6, 1, DIVINE)
+    c.rect(5, 5, 1, 6, DIVINE)
+    c.rect(10, 5, 1, 6, DIVINE)
+    c.px(5, 5, BONE)
+    c.px(10, 5, BONE)
+    return c
+
+
+def icon_dream():
+    c = Canvas(16, 16)
+    # crescent moon
+    c.rect(4, 2, 5, 1, BONE)
+    c.rect(3, 3, 2, 4, BONE)
+    c.rect(3, 7, 3, 3, BONE)
+    c.rect(4, 10, 3, 1, BONE)
+    c.rect(7, 9, 3, 1, BONE)
+    c.px(11, 3, BONE)
+    c.px(12, 2, BONE)
+    c.px(12, 4, BONE)
+    c.px(13, 3, BONE)
+    c.px(10, 6, BONE)
+    c.rect(9, 11, 1, 2, GRASS_L)
+    c.px(8, 12, GRASS_L)
+    return c
+
+
+def icon_small():
+    c = Canvas(16, 16)
+    c.rect(6, 2, 4, 12, DIVINE)
+    c.rect(2, 6, 12, 4, DIVINE)
+    c.rect(6, 6, 4, 4, BONE)
+    c.px(6, 2, BONE)
+    c.px(9, 13, BONE)
+    return c
+
+
+def icon_great():
+    c = Canvas(16, 16)
+    c.rect(5, 1, 6, 14, DIVINE)
+    c.rect(1, 5, 14, 6, DIVINE)
+    c.rect(4, 4, 8, 8, DIVINE)
+    c.rect(5, 5, 6, 6, BONE)
+    c.rect(6, 6, 4, 4, DIVINE)
+    c.px(1, 1, DIVINE)
+    c.px(14, 1, DIVINE)
+    c.px(1, 14, DIVINE)
+    c.px(14, 14, DIVINE)
+    return c
+
+
+def icon_punish():
+    c = Canvas(16, 16)
+    c.rect(7, 2, 2, 5, BLOOD)
+    c.rect(3, 5, 3, 2, BLOOD)
+    c.rect(10, 5, 3, 2, BLOOD)
+    c.rect(7, 7, 2, 7, BLOOD)
+    c.rect(3, 9, 3, 2, BLOOD)
+    c.rect(10, 9, 3, 2, BLOOD)
+    c.px(6, 8, OUTLINE)
+    c.px(9, 8, OUTLINE)
+    return c
+
+
+def icon_silence():
+    c = Canvas(16, 16)
+    # a mouth with a line through it, drawn in bone
+    c.rect(3, 5, 1, 6, BONE)
+    c.rect(4, 4, 1, 1, BONE)
+    c.rect(4, 11, 1, 1, BONE)
+    c.rect(5, 3, 6, 1, BONE)
+    c.rect(5, 12, 6, 1, BONE)
+    c.rect(11, 4, 1, 1, BONE)
+    c.rect(11, 11, 1, 1, BONE)
+    c.rect(12, 5, 1, 6, BONE)
+    c.rect(2, 7, 12, 2, BLOOD)
+    return c
+
+
+def build_icons():
+    makers = [icon_omen, icon_dream, icon_small, icon_great, icon_punish, icon_silence]
+    img = sheet(len(makers), 2, 16, 16)
+    for i, mk in enumerate(makers):
+        normal = mk()
+        paste_cell(img, normal, len(makers), 16, 16, i)
+        # disabled: same silhouette, flat stone on a dark plate
+        dis = Canvas(16, 16)
+        dis.rect(1, 1, 14, 14, SHADOW)
+        for y in range(16):
+            for x in range(16):
+                p = normal.img.getpixel((x, y))
+                if p[3] and not (x in (0, 15) or y in (0, 15)):
+                    dis.px(x, y, STONE_D)
+        paste_cell(img, dis, len(makers), 16, 16, len(makers) + i)
+    return img
+
+
+# --------------------------------------------------------------- ui panel ---
+def build_ui_panel():
+    """24x120: panel bg, then button normal/hover/pressed/disabled."""
+    img = Image.new("RGBA", (24, 120), CLEAR)
+    rng = random.Random(SEED + 7)
+
+    def plate(y, fill, top, bot, border, inner=True):
+        for yy in range(24):
+            for xx in range(24):
+                col = fill
+                if xx in (0, 23) or yy in (0, 23):
+                    col = border
+                elif yy == 1 or xx == 1:
+                    col = top
+                elif yy == 22 or xx == 22:
+                    col = bot
+                img.putpixel((xx, y + yy), col)
+        if inner:
+            for yy in range(2, 22):
+                for xx in range(2, 22):
+                    if (xx * 7 + yy * 13 + y) % 29 == 0:
+                        img.putpixel((xx, y + yy), bot)
+
+    plate(0, SHADOW, STONE_D, OUTLINE, OUTLINE)
+    plate(24, STONE_D, STONE_L, SHADOW, OUTLINE, inner=False)     # normal
+    plate(48, STONE_L, BONE, STONE_D, OUTLINE)                    # hover
+    plate(72, SHADOW, STONE_D, OUTLINE, OUTLINE)                  # pressed
+    plate(96, SHADOW, SHADOW, SHADOW, STONE_D, inner=False)       # disabled
+    # disabled hatch
+    for yy in range(98, 118, 2):
+        for xx in range(2, 22):
+            img.putpixel((xx, yy), SHADOW)
+    return img
+
+
+# -------------------------------------------------------------- light.png ---
+def build_light():
+    img = Image.new("RGBA", (64, 64), CLEAR)
+    cx = cy = 31.5
+    for y in range(64):
+        for x in range(64):
+            dx, dy = x - cx, y - cy
+            d = math.hypot(dx, dy) / 31.5
+            if d <= 0.18:
+                img.putpixel((x, y), BONE)
+            elif d <= 0.38:
+                img.putpixel((x, y), BONE)
+            elif d <= 0.58:
+                if (x % 2 == 0 and y % 2 == 0):
+                    img.putpixel((x, y), BONE)
+            elif d <= 0.76:
+                if (x % 2 == 0 and y % 2 == 0) and (x + y) % 4 == 0:
+                    img.putpixel((x, y), BONE)
+            elif d <= 0.92:
+                if (x % 4 == 0 and y % 4 == 0) and ((x // 4 + y // 4) % 2 == 0):
+                    img.putpixel((x, y), BONE)
+    return img
+
+
+# ---------------------------------------------------------------- lettering ---
+FONT5 = {
+    "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "N": ["10001", "11001", "11001", "10101", "10011", "10011", "10001"],
+    "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+    "U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+    " ": ["00000"] * 7,
+    "_": ["00000", "00000", "00000", "00000", "00000", "00000", "11111"],
+}
+
+
+def draw_text_img(img, text, x, y, col=BONE, shadow=True):
+    cx = x
+    for ch in text:
+        rows = FONT5.get(ch, FONT5[" "])
+        for ry, row in enumerate(rows):
+            for rx, bit in enumerate(row):
+                if bit == "1":
+                    if shadow and 0 <= cx + rx < img.width and 0 <= y + ry + 1 < img.height:
+                        img.putpixel((cx + rx, y + ry + 1), OUTLINE)
+                    if 0 <= cx + rx < img.width and 0 <= y + ry < img.height:
+                        img.putpixel((cx + rx, y + ry), col)
+        cx += len(rows[0]) + 1
+
+
+def draw_text(c, text, x, y, scale, col, shadow=True):
+    cx = x
+    for ch in text:
+        rows = FONT5.get(ch, FONT5[" "])
+        for ry, row in enumerate(rows):
+            for rx, bit in enumerate(row):
+                if bit == "1":
+                    if shadow:
+                        c.rect(cx + rx * scale, y + (ry + 1) * scale, scale, scale, OUTLINE)
+                    c.rect(cx + rx * scale, y + ry * scale, scale, scale, col)
+        cx += (len(rows[0]) + 1) * scale
+
+
+def build_logo():
+    c = Canvas(160, 32)
+    # neuron at the left: soma + dendrites (kept non-divine: this is a wordmark)
+    c.rect(9, 13, 7, 7, STONE_L)
+    c.rect(11, 15, 3, 3, BONE)
+    for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0), (-1, -1), (1, -1), (-1, 1), (1, 1)):
+        c.line(12, 16, 12 + dx * 9, 16 + dy * 9, STONE_L)
+    c.px(3, 7, BONE)
+    c.px(21, 7, BONE)
+    c.px(3, 25, BONE)
+    c.px(21, 25, BONE)
+    c.rect(9, 13, 7, 1, BONE)
+    draw_text(c, "ONE", 34, 2, 2, BONE)
+    draw_text(c, "NEURON", 34, 17, 2, GRASS_L)
+    return c.img
+
+
+def build_app_icon():
+    img = Image.new("RGBA", (512, 512), OUTLINE)
+    # sky bands
+    for i, col in enumerate((OUTLINE, SHADOW)):
+        img.paste(col, (0, i * 40, 512, (i + 1) * 40))
+    # stars
+    rng = random.Random(SEED + 99)
+    for _ in range(40):
+        x, y = rng.randrange(8, 504), rng.randrange(8, 300)
+        img.putpixel((x, y), BONE if rng.random() < 0.5 else STONE_D)
+    # hills
+    for y in range(300, 512):
+        for x in range(512):
+            h = 300 + int(46 * math.sin(x / 96.0) + 22 * math.sin(x / 41.0))
+            if y > h:
+                img.putpixel((x, y), STONE_D if y < h + 40 else SHADOW)
+    # valley floor
+    for y in range(400, 512):
+        for x in range(512):
+            if img.getpixel((x, y))[3] and y > 410:
+                img.putpixel((x, y), GRASS_D if y < 460 else GRASS)
+    # one glowing neuron, added last so it reads on top
+    cx, cy = 256, 220
+    for r in range(120, 0, -12):
+        for a in range(0, 360, 2):
+            x = round(cx + math.cos(a * math.pi / 180) * r)
+            y = round(cy + math.sin(a * math.pi / 180) * r)
+            if (x + y) % 2 == 0 and r > 70:
+                img.putpixel((x, y), DIVINE if r < 55 else (DIVINE if (x // 3) % 2 else OUTLINE))
+    for a in range(0, 360, 30):
+        x0 = round(cx + math.cos(a * math.pi / 180) * 26)
+        y0 = round(cy + math.sin(a * math.pi / 180) * 26)
+        x1 = round(cx + math.cos(a * math.pi / 180) * 104)
+        y1 = round(cy + math.sin(a * math.pi / 180) * 104)
+        for t in range(0, 100, 2):
+            x = round(x0 + (x1 - x0) * t / 100)
+            y = round(y0 + (y1 - y0) * t / 100)
+            for dx, dy in ((0, 0), (1, 0), (0, 1)):
+                img.putpixel((x + dx, y + dy), DIVINE)
+        for k in range(3):
+            img.putpixel((x1 + (k % 2), y1 - k), BONE)
+    for y in range(cy - 26, cy + 26):
+        for x in range(cx - 26, cx + 26):
+            if (x - cx) ** 2 + (y - cy) ** 2 <= 26 ** 2:
+                img.putpixel((x, y), DIVINE)
+    for y in range(cy - 14, cy + 14):
+        for x in range(cx - 14, cx + 14):
+            if (x - cx) ** 2 + (y - cy) ** 2 <= 14 ** 2:
+                img.putpixel((x, y), BONE)
+    return img
+
+
+# ------------------------------------------------------------------ audio ---
+SR = 22050
+
+
+def write_wav(name, samples):
+    os.makedirs(AUDIO, exist_ok=True)
+    data = array("h", (int(max(-1.0, min(1.0, s)) * 32600) for s in samples))
+    path = os.path.join(AUDIO, name + ".wav")
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(data.tobytes())
+
+
+def loopify(samples, fade=0.25):
+    """Crossfade tail into head so the file loops without a click."""
+    n = len(samples)
+    f = int(SR * fade)
+    out = list(samples[: n - f])
+    for i in range(f):
+        t = i / f
+        out[i] = samples[n - f + i] * (1 - t) + samples[i] * t
+    return out
+
+
+def synth_wind():
+    rng = random.Random(SEED + 200)
+    n = SR * 4
+    raw = [rng.uniform(-1, 1) for _ in range(n + 1)]
+    # three cascaded one-pole lowpasses -> a soft, dark wind bed
+    lp = 0.0
+    out = []
+    for i in range(n + 1):
+        for _ in range(3):
+            lp += (raw[i] - lp) * 0.012
+        gust = 0.55 + 0.45 * math.sin(math.tau * i / n * 2 - 0.7)
+        gust *= 0.7 + 0.3 * math.sin(math.tau * i / n * 5 + 1.1)
+        out.append(lp * 9.0 * gust)
+    return loopify(out[:n])
+
+
+def synth_fire():
+    rng = random.Random(SEED + 201)
+    n = SR * 3
+    out = []
+    lp = 0.0
+    for i in range(n):
+        white = rng.uniform(-1, 1)
+        lp += (white - lp) * 0.06
+        out.append(lp * 0.35)
+    # crackles
+    for _ in range(60):
+        start = rng.randrange(n - 4000)
+        amp = rng.uniform(0.2, 0.7)
+        length = rng.randrange(40, 300)
+        for j in range(length):
+            k = j / length
+            out[start + j] += rng.uniform(-1, 1) * amp * math.exp(-k * 7)
+    return loopify(out)
+
+
+def synth_bell():
+    rng = random.Random(SEED + 202)
+    n = int(SR * 2.6)
+    partials = [(1.0, 0.55, 1.6), (2.01, 0.28, 2.4), (2.99, 0.15, 3.2), (4.2, 0.08, 4.0)]
+    base = 392.0
+    out = []
+    for i in range(n):
+        t = i / SR
+        s = 0.0
+        for ratio, amp, decay in partials:
+            s += math.sin(math.tau * base * ratio * t) * amp * math.exp(-t * decay)
+        s *= math.exp(-t * 1.1)
+        s += rng.uniform(-1, 1) * 0.004 * math.exp(-t * 30)
+        out.append(s * 0.7)
+    return out
+
+
+def synth_howl():
+    rng = random.Random(SEED + 203)
+    n = int(SR * 2.4)
+    out = []
+    phase = 0.0
+    for i in range(n):
+        t = i / n
+        if t < 0.15:
+            env = t / 0.15
+        elif t > 0.75:
+            env = max(0.0, 1 - (t - 0.75) / 0.25)
+        else:
+            env = 1.0
+        f = 190 + 210 * math.sin(math.pi * min(1.0, t * 1.15)) + 6 * math.sin(math.tau * 6 * i / SR)
+        phase += math.tau * f / SR
+        s = math.sin(phase) * 0.6 + math.sin(phase * 2) * 0.18 + math.sin(phase * 0.5) * 0.1
+        s += rng.uniform(-1, 1) * 0.02
+        out.append(s * env * 0.65)
+    return out
+
+
+def synth_death():
+    rng = random.Random(SEED + 204)
+    n = int(SR * 1.3)
+    out = []
+    phase = 0.0
+    lp = 0.0
+    for i in range(n):
+        t = i / n
+        f = 130 * (1 - 0.55 * t)
+        phase += math.tau * f / SR
+        s = math.sin(phase) * 0.5 + math.sin(phase * 0.5) * 0.3
+        lp += (rng.uniform(-1, 1) - lp) * 0.02
+        s += lp * 1.2 * (1 - t)
+        out.append(s * math.exp(-t * 3.2) * 0.7)
+    return out
+
+
+def synth_click():
+    n = int(SR * 0.07)
+    out = []
+    for i in range(n):
+        t = i / SR
+        s = math.sin(math.tau * 1180 * t) * 0.4 * math.exp(-t * 90)
+        s += math.sin(math.tau * 2200 * t) * 0.2 * math.exp(-t * 140)
+        out.append(s)
+    return out
+
+
+def build_audio():
+    write_wav("wind_loop", synth_wind())
+    write_wav("fire_loop", synth_fire())
+    write_wav("bell", synth_bell())
+    write_wav("howl", synth_howl())
+    write_wav("death", synth_death())
+    write_wav("ui_click", synth_click())
+
+
+# ------------------------------------------------------------------ checks ---
+ALLOWED_DIVINE = {
+    "omen.png": "full",
+    "miracle.png": "full",
+    "icons.png": "full",
+    "icon_512.png": "full",  # the app icon is a divine icon asset
+    "tiles.png": [((15 % 8) * 8, (15 // 8) * 8, 8, 8)],  # altar active only
+}
+
+
+def assert_palette_and_divine(name, img):
+    px = img.load()
+    palette = {rgba(h)[:3] for h in PAL}
+    allowed = ALLOWED_DIVINE.get(name, None)
+    for y in range(img.height):
+        for x in range(img.width):
+            p = px[x, y]
+            if p[3] == 0:
+                continue
+            if p[3] != 255:
+                raise AssertionError(f"{name}: partial alpha at {x},{y}")
+            if p[:3] not in palette:
+                raise AssertionError(f"{name}: off-palette {p[:3]} at {x},{y}")
+            if p[:3] == DIVINE_RGB:
+                if allowed is None:
+                    raise AssertionError(f"{name}: DIVINE used outside divine assets at {x},{y}")
+                if isinstance(allowed, list):
+                    if not any(rx <= x < rx + rw and ry <= y < ry + rh
+                               for rx, ry, rw, rh in allowed):
+                        raise AssertionError(f"{name}: DIVINE outside allowed region at {x},{y}")
+
+
+# ---------------------------------------------------------------- manifest ---
+TILE_ORDER = [
+    "grass_a", "grass_b", "grass_c", "dirt_a", "dirt_b",
+    "water_0", "water_1", "rock_big", "rock_small", "tree_pine", "tree_round",
+    "bush_full", "bush_empty", "well", "altar_idle", "altar_active",
+    "fog_0", "fog_1", "shelter_0", "shelter_1", "shelter_2", "corpse",
+    "grass_flower", "blank",
+]
+
+MANIFEST = """# One Neuron -- asset manifest
+
+Every file here is generated by `tools/make_assets.py` (Python 3 + Pillow,
+seed {seed}). Re-running produces identical bytes. Palette: 16 colours, hard
+pixels, no anti-aliasing, alpha is 0 or 255. `#39d0d8` is divine-only and is
+asserted by the generator.
+
+## Sprites
+| File | Frame | Frames | Order |
+|---|---|---|---|
+| `tiles.png` | 8x8 | 24 (8x3) | {tiles} |
+| `villagers.png` | 8x12 | 13x6 | walk 0-3, idle 0-1, pray 0-1, sleep, eat, flee 0-1, dead |
+| `wolf.png` | 12x8 | 7 | walk 0-3, attack 0-1, dead |
+| `fire.png` | 8x12 | 5 | lit 0-3, unlit |
+| `omen.png` | 8x8 | 6 | rotating glyph 0-5 |
+| `miracle.png` | 16x16 | 8 | burst 0-7 |
+| `punish.png` | 16x16 | 6 | blight 0-5 |
+| `icons.png` | 16x16 | 6x2 | omen, dream, small miracle, great miracle, punish, silence; row 0 normal, row 1 disabled |
+| `ui_panel.png` | 24x24 | 5 (24x120) | panel bg, button normal, hover, pressed, disabled |
+| `light.png` | 64x64 | 1 | dithered stepped circle for the night mask |
+| `logo.png` | 160x32 | 1 | title wordmark |
+| `icon_512.png` | 512x512 | 1 | app icon (divine asset) |
+
+Villager rows are variants V0..V5, told apart by hood/hair silhouette as well
+as robe colour. Feet sit on row 11 in every standing frame.
+
+## Audio (`audio/`, 16-bit mono, 22050 Hz)
+| File | Length | Use |
+|---|---|---|
+| `wind_loop.wav` | 4.0 s | seamless ambience |
+| `fire_loop.wav` | 3.0 s | seamless campfire |
+| `bell.wav` | 2.6 s | divine acts |
+| `howl.wav` | 2.4 s | wolf |
+| `death.wav` | 1.3 s | villager death |
+| `ui_click.wav` | 0.07 s | UI |
+
+## Font
+`font/Silkscreen-Regular.ttf`, Silkscreen by Jason Kottke, SIL Open Font
+License 1.1 (`font/OFL.txt`, fetched unmodified from google/fonts).
+
+## Preview
+`preview.png` shows every sprite at 6x on grass and on the night background.
+"""
+
+
+def tiled_bg(w, h, base, dark, light, seed):
+    rng = random.Random(seed)
+    bg = Image.new("RGBA", (w, h), base)
+    for y in range(0, h, 4):
+        for x in range(0, w, 4):
+            if rng.random() < 0.35:
+                bg.putpixel((x, y), dark)
+            if rng.random() < 0.12:
+                bg.putpixel((x + 1, y + 1), light)
+    return bg
+
+
+def build_preview(images, tiles):
+    scale = 6
+    names = [n for n, _ in images]
+    label_h = 12
+    pad = 12
+    width = 1120
+    rows = []
+    for name, img in images:
+        s = max(1, min(scale, (width - pad * 2) // max(1, img.width)))
+        if img.height * s > 300:
+            s = max(1, 300 // img.height)
+        big = img.resize((img.width * s, img.height * s), Image.Resampling.NEAREST)
+        rows.append((name, big))
+    height = pad + sum(r.height + label_h + pad for _, r in rows)
+    out = Image.new("RGBA", (width, height), OUTLINE)
+    y = pad
+    for i, (name, big) in enumerate(rows):
+        row_h = big.height + label_h + pad
+        if i % 2 == 0:
+            bg = tiled_bg(width, row_h, GRASS, GRASS_D, GRASS_L, SEED + i)
+        else:
+            bg = tiled_bg(width, row_h, SHADOW, OUTLINE, STONE_D, SEED + i)
+            # a fake firelight pool so dark sprites can be judged
+            for yy in range(row_h):
+                for xx in range(width):
+                    if (xx - width // 2) ** 2 + (yy - row_h // 2) ** 2 < 190 ** 2:
+                        p = bg.getpixel((xx, yy))
+                        if p[:3] == SHADOW[:3] and (xx + yy) % 3 == 0:
+                            bg.putpixel((xx, yy), STONE_D)
+        out.paste(bg, (0, y))
+        ox = pad
+        oy = y + label_h
+        out.paste(big, (ox, oy), big)
+        draw_text_img(out, name.upper(), pad, y + 2, BONE)
+        y += row_h
+    out.save(os.path.join(ASSETS, "preview.png"))
+    return out
+
+
+def build_villager_preview():
+    """Six variants, every pose, at 10x -- for silhouette checks."""
+    poses = POSES
+    scale = 10
+    cw, ch = 8 * scale + 6, 12 * scale + 6
+    out = Image.new("RGBA", (cw * len(poses), ch * 6), OUTLINE)
+    for v in range(6):
+        for f, pose in enumerate(poses):
+            cell = villager(0, v, pose)
+            big = cell.img.resize((cell.w * scale, cell.h * scale), Image.Resampling.NEAREST)
+            out.paste(big, (f * cw, v * ch), big)
+    out.save(os.path.join(ASSETS, "preview_villagers.png"))
+    return out
+
+
+def main():
+    os.makedirs(ASSETS, exist_ok=True)
+    os.makedirs(AUDIO, exist_ok=True)
+
+    tiles = build_tiles()
+    villagers = build_villagers()
+    wolf_img = build_wolf()
+    fire = build_fire()
+    omen = build_omen()
+    miracle = build_miracle()
+    punish = build_punish()
+    icons = build_icons()
+    panel = build_ui_panel()
+    light = build_light()
+    logo = build_logo()
+    app_icon = build_app_icon()
+
+    files = {
+        "tiles.png": tiles,
+        "villagers.png": villagers,
+        "wolf.png": wolf_img,
+        "fire.png": fire,
+        "omen.png": omen,
+        "miracle.png": miracle,
+        "punish.png": punish,
+        "icons.png": icons,
+        "ui_panel.png": panel,
+        "light.png": light,
+        "logo.png": logo,
+        "icon_512.png": app_icon,
+    }
+    for name, img in files.items():
+        assert_palette_and_divine(name, img)
+        img.save(os.path.join(ASSETS, name))
+
+    build_audio()
+    for wav in ("wind_loop", "fire_loop", "bell", "howl", "death", "ui_click"):
+        p = os.path.join(AUDIO, wav + ".wav")
+        if not os.path.exists(p):
+            raise AssertionError("missing " + p)
+
+    with open(os.path.join(ASSETS, "MANIFEST.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(MANIFEST.format(seed=SEED, tiles=", ".join(f"{i}:{n}" for i, n in enumerate(TILE_ORDER))))
+
+    preview_items = [
+        ("villagers", villagers), ("wolf", wolf_img), ("fire", fire), ("omen", omen),
+        ("miracle", miracle), ("punish", punish), ("icons", icons), ("tiles", tiles),
+        ("ui_panel", panel), ("light", light), ("logo", logo), ("icon_512", app_icon),
+    ]
+    build_preview(preview_items, tiles)
+    build_villager_preview()
+    print("assets written to", ASSETS)
+
+
+if __name__ == "__main__":
+    main()
