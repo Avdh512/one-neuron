@@ -138,11 +138,14 @@ every push to `main`.
 Bot: `tests/bot.gd`, 50 seeds per strategy, 20 days each, same policies that
 ship in the test file.
 
-| Strategy | Wins |
+| Strategy | Wins (50 seeds) |
 |---|---|
-| always silent | see `PERF.md` |
-| spam every affordable act | see `PERF.md` |
-| mixed (feed when empty, great miracle on wolves, dream/omen the weakest mind) | see `PERF.md` |
+| always silent | 10/50 (20%) |
+| spam every affordable act | 15/50 (30%) |
+| mixed (feed, clear wolves, omen/dream the weakest) | 12/50 (24%) |
+
+The mixed bot lands under the 40–60% target; `PERF.md` says why and what to
+try next. This is the main unfinished item in the project.
 
 `PERF.md` also records sim ms, draw calls, node count, memory and download size.
 `DESIGN.md` holds the screenshot critique and the issues that remain.
@@ -167,7 +170,7 @@ ship in the test file.
   neither; starting high made silent runs win on a random draw alone.
 - **Omen success is rolled when it is cast** (seeded), not when it resolves,
   so the same seed and commands always match.
-- `bias_offset` ships at **−1.15** instead of −0.8 after tuning; the comment in
+- `bias_offset` ships at **−1.0** instead of −0.8 after tuning; the comment in
   `Config` records the spec value.
 - The shelter is one tile and protects within 1.6 tiles. A 3×3 building does
   not fit the 320×240 map layout.

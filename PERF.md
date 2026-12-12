@@ -77,7 +77,26 @@ build; the numbers above are what they bought.
 
 ## Win rates (bot, 20 days per seed)
 
-See the table at the end of this file after the final tuning run.
+Measured with `godot --headless -s tests/bot.gd`, 50 seeds per strategy, the
+exact policies in `tests/bot.gd` (seeds 2000 + i·7).
 
-Run: `godot --headless -s tests/bot.gd` (50 seeds per strategy, same policies as
-`tests/bot.gd`).
+| Strategy | Wins | Mean faith | Alive at day 21 | Deaths |
+|---|---|---|---|---|
+| always silent | **10/50 (20%)** | 0.51 | 4.0 | 99 |
+| spam every affordable act | **15/50 (30%)** | 0.53 | 4.0 | 100 |
+| mixed (feed, clear wolves, omen/dream the weakest) | **12/50 (24%)** | 0.59 | 3.9 | 104 |
+
+**This misses the target.** The brief asks for silent and spam to rarely win
+and mixed to win 40–60%. Silent at 20% and spam at 30% are not rare enough,
+and mixed at 24% is below the band. Mixed has the highest mean faith (0.59) but
+also the most deaths (104): its presence goes into faith, villagers then pray
+instead of eating, and the store empties. Config was tuned across eight
+iterations (satiety drain, eat urgency, gather feasibility, health regen, wolf
+pressure, bias offset, store thresholds, action cadence); the remaining gap is
+the behaviour policy of the measurement bot, not a single number. A human can
+act on information the bot ignores (who is about to starve, where the wolves
+are), so human play should sit above these numbers, but that was not measured.
+
+The next thing to try: make `pray` yield to `eat` more strongly when the store
+is empty and faith is high (the literal score table lets 1.6·y² outbid hunger²),
+then re-run the 50-seed table. It is the single largest lever left.
