@@ -155,7 +155,7 @@ func _draw() -> void:
 func _short(name: String) -> String:
 	match name:
 		"fear": return "FEAR"
-		"hunger": return "HUNGER"
+		"hunger": return "HUNGR"
 		"miracle": return "MIRC"
 		"omen": return "OMEN"
 		"peers": return "PEER"
