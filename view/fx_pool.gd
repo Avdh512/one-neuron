@@ -11,6 +11,7 @@ var omen: Sprite2D
 var bursts: Array[Sprite2D] = []
 var labels: Array[Label] = []
 var _omen_t := -1.0
+var _omen_elapsed := 0.0
 var _burst_t: Array[float] = []
 var _burst_speed: Array[float] = []
 var _label_t: Array[float] = []
@@ -63,6 +64,7 @@ func play_omen(at: Vector2, seconds: float) -> void:
 	omen.frame = 0
 	omen.modulate = Color(0.223529, 0.815686, 0.847059, 1.0)
 	_omen_t = seconds
+	_omen_elapsed = 0.0
 
 
 func play_burst(at: Vector2, kind: int) -> void:
@@ -99,7 +101,8 @@ func float_text(at: Vector2, text: String, positive: bool) -> void:
 func tick(dt: float) -> void:
 	if omen != null and _omen_t > 0.0:
 		_omen_t -= dt
-		omen.frame = int((1.0 - _omen_t) * 8.0) % OMEN_FRAMES
+		_omen_elapsed += dt
+		omen.frame = posmod(int(_omen_elapsed * 8.0), OMEN_FRAMES)
 		if _omen_t <= 0.0:
 			omen.visible = false
 	for i in bursts.size():

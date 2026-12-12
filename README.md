@@ -6,6 +6,11 @@ Play: **https://avdh512.github.io/one-neuron/**
 
 ![One Neuron](docs/screenshot.png)
 
+| | |
+|---|---|
+| ![Title](docs/title.png) | ![Pause](docs/pause.png) |
+| ![End](docs/end.png) | ![1920](docs/screenshot_1920.png) |
+
 Survive twenty days in a cold valley at the edge of dusk. Faith makes your
 villagers obedient and useless; survival makes them capable and skeptical.
 You have six acts and thirty points of presence. Spend them well.
@@ -140,6 +145,7 @@ ship in the test file.
 | mixed (feed when empty, great miracle on wolves, dream/omen the weakest mind) | see `PERF.md` |
 
 `PERF.md` also records sim ms, draw calls, node count, memory and download size.
+`DESIGN.md` holds the screenshot critique and the issues that remain.
 
 ## Assumptions and deviations
 
