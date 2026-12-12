@@ -1506,7 +1506,9 @@ as robe colour. Feet sit on row 11 in every standing frame.
 License 1.1 (`font/OFL.txt`, fetched unmodified from google/fonts).
 
 ## Preview
-`preview.png` shows every sprite at 6x on grass and on the night background.
+`preview.png` is the designed contact sheet (sections, labels, 2.5D props).
+`preview_readability.png` shows every sprite at readable scale on grass and on
+the night background, which is the readability check for Prompt 1.
 """
 
 
@@ -1822,6 +1824,48 @@ def build_preview(files):
     return img
 
 
+def build_readability(files):
+    """Prompt 1 check: every sprite at readable scale on grass and at night."""
+    items = [
+        ("villagers", 4), ("wolf", 4), ("fire", 4), ("omen", 4),
+        ("miracle", 3), ("punish", 3), ("icons", 3), ("props", 2), ("tiles", 2),
+    ]
+    col_w = 440
+    rows = []
+    for name, scale in items:
+        img = files[name + ".png"]
+        big = img.resize((img.width * scale, img.height * scale), Image.Resampling.NEAREST)
+        rows.append(big)
+    height = sum(r.height for r in rows) + 10 * len(rows) + 28
+    out = Image.new("RGBA", (col_w * 2 + 36, height), OUTLINE)
+
+    def bg(w, h, base, dark, light, seed):
+        rng = random.Random(seed)
+        im = Image.new("RGBA", (w, h), base)
+        for y in range(0, h, 3):
+            for x in range(0, w, 3):
+                if rng.random() < 0.4:
+                    im.putpixel((x, y), dark)
+                elif rng.random() < 0.15:
+                    im.putpixel((x + 1, y + 1), light)
+        return im
+
+    out.paste(bg(col_w + 12, height, GRASS, GRASS_D, GRASS_L, SEED + 1), (0, 0))
+    out.paste(bg(col_w + 12, height, SHADOW, OUTLINE, STONE_D, SEED + 2), (col_w + 24, 0))
+    for col in range(2):
+        y = 8
+        x = 6 + col * (col_w + 24)
+        for big in rows:
+            if big.width > col_w:
+                shrunk = big.resize((col_w, int(big.height * col_w / big.width)), Image.Resampling.NEAREST)
+            else:
+                shrunk = big
+            out.paste(shrunk, (x, y), shrunk)
+            y += shrunk.height + 10
+    out.save(os.path.join(ASSETS, "preview_readability.png"))
+    return out
+
+
 def build_villager_preview():
     """Six variants, every pose, at 10x -- for silhouette checks."""
     poses = POSES
@@ -1884,6 +1928,7 @@ def main():
         f.write(MANIFEST.format(seed=SEED, tiles=", ".join(f"{i}:{n}" for i, n in enumerate(TILE_ORDER))))
 
     build_preview(files)
+    build_readability(files)
     build_villager_preview()
     print("assets written to", ASSETS)
 

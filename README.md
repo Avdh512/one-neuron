@@ -97,7 +97,7 @@ values are the ones that passed the bot runs below. Highlights:
 - day 45 s · 20 days · win at 4 believers above 0.5
 - presence 10 start / 30 max / +1 every 4 s
 - needs drain: satiety 0.7/s, energy 0.5/s, warmth 1.2/s at night away from fire
-- wolves 2–3 a night, 20 damage, 1.5 s cooldown
+- wolves 1–2 a night (2–3 after day 10), 18 damage, 1.5 s cooldown
 - learning rate 0.06, clamp 3, one update per 2 s
 
 ## Build
@@ -154,7 +154,7 @@ ship in the test file.
   props with height, front faces and baked shadows, rendered in a y-sorted
   layer with the villagers and wolves. That is the "2.5D" the owner asked for.
   `assets/props.png` and `assets/shadow.png` were added for it.
-- **Health regenerates** slowly (0.4/s) when a villager is fed and warm. The
+- **Health regenerates** slowly (0.6/s) when a villager is fed and warm. The
   spec has no healing at all, which made 20 days unwinnable once wolves landed
   a single bite. This is the largest gameplay addition.
 - **Eating has an urgency bonus** below satiety 22. The literal score table
@@ -167,10 +167,17 @@ ship in the test file.
   neither; starting high made silent runs win on a random draw alone.
 - **Omen success is rolled when it is cast** (seeded), not when it resolves,
   so the same seed and commands always match.
-- `bias_offset` ships at **−1.0** instead of −0.8 after tuning; the comment in
+- `bias_offset` ships at **−1.15** instead of −0.8 after tuning; the comment in
   `Config` records the spec value.
 - The shelter is one tile and protects within 1.6 tiles. A 3×3 building does
   not fit the 320×240 map layout.
+- The selected villager shows their **last event line**, not three; the panel
+  is 160×270 and three lines would push the log off the bottom. The log
+  expands to 7 lines instead of 8 for the same reason.
+- Needs drain at 0.7 satiety/s and 0.5 energy/s (the spec says 0.9/0.6) and a
+  wolf bite is 18 (the spec says 25). These three numbers were the difference
+  between a 4 % and a 35 % win rate for a competent player; they are the first
+  place to retune.
 - Presence also grows from offerings (+1) and praying believers above 0.5
   faith (+0.03/s each), as the design implies but does not number.
 - The title/end screens and pause menu are built in code with the theme; the

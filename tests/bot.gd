@@ -75,19 +75,19 @@ func _mixed(sim: Sim) -> void:
 	for w in sim.wolves:
 		if w.alive:
 			wolves += 1
-	if wolves >= 2 and sim.god.presence >= sim.cfg.great_cost:
+	if wolves >= 1 and sim.god.presence >= sim.cfg.great_cost and sim.alive_count <= 4:
 		sim.enqueue(Defs.Act.GREAT, -1)
 		return
-	if sim.world.store_berries < 10 and sim.god.presence >= sim.cfg.small_cost:
+	if sim.world.store_berries < 6 and sim.god.presence >= sim.cfg.small_cost:
 		sim.enqueue(Defs.Act.SMALL, -1)
 		return
-	if lowest >= 0 and sim.god.presence >= sim.cfg.omen_cost and sim.villagers[lowest].faith < 0.55:
-		sim.enqueue(Defs.Act.OMEN, lowest)
-		return
-	if lowest >= 0 and sim.god.presence >= sim.cfg.dream_cost and sim.villagers[lowest].faith < 0.35:
+	if lowest >= 0 and sim.god.presence >= 8 and sim.villagers[lowest].faith < 0.5:
 		sim.enqueue(Defs.Act.DREAM, lowest)
 		return
-	if scared >= 0 and sim.god.presence >= sim.cfg.omen_cost and sim.mean_faith < 0.6:
+	if lowest >= 0 and sim.god.presence >= 6 and sim.mean_faith < 0.7:
+		sim.enqueue(Defs.Act.OMEN, lowest)
+		return
+	if scared >= 0 and sim.god.presence >= 2 and sim.mean_faith < 0.6:
 		sim.enqueue(Defs.Act.OMEN, scared)
 
 

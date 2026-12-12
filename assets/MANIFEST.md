@@ -41,4 +41,6 @@ as robe colour. Feet sit on row 11 in every standing frame.
 License 1.1 (`font/OFL.txt`, fetched unmodified from google/fonts).
 
 ## Preview
-`preview.png` shows every sprite at 6x on grass and on the night background.
+`preview.png` is the designed contact sheet (sections, labels, 2.5D props).
+`preview_readability.png` shows every sprite at readable scale on grass and on
+the night background, which is the readability check for Prompt 1.
