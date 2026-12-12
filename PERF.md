@@ -114,6 +114,24 @@ altar shrine, shelter props, wolf and six villager variants, composited by
 fog/corpse) remain legacy cells; fire/effects/icons/logo/audio remain the
 adopted sheets. Sim and battery results are unaffected (view-layer only).
 
+## Online asset evaluation (what was tried)
+
+At the owner's request ("use open source and best asset you can find
+online"), three online candidates were downloaded/previewed and compared
+at the game's actual display scale (8 px per world tile):
+
+- **Kenney Tiny Town + Tiny Dungeon (CC0, downloaded):** 16px art shrinks
+  to mud at 8px/tile (captured; see git history). Rejected on scale.
+- **Mossvale 16x16 (CC0, itch.io):** terrain-only sheets, 16px; would have
+  the same shrink problem and covers no objects/characters. Rejected.
+- **Village Starter (itch.io):** beautiful 32px props (well, campfire,
+  berry bush) but download is JS-gated and no CC0/MIT-compatible license
+  text was found on the page — incompatible with this MIT repo. Rejected.
+- **Mini Roguelike 8x8 (CC0, OpenGameArt):** native 8px, displays 1:1.
+
+Winner: Mini Roguelike (current `assets/`). It is the best freely-licensed
+set that survives this game's tile scale.
+
 ## Assumptions and deviations (full list)
 
 1. **Eat location:** the spec gives eat no location (unlike drink/warm/pray), so eating uses the shared store from anywhere. Sending starving villagers to the fire first made them bleed health at satiety 0 on every trip.
