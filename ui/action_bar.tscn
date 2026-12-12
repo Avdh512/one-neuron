@@ -1,0 +1,11 @@
+﻿[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/action_bar.gd" id="1_bar"]
+
+[node name="ActionBar" type="Control"]
+custom_minimum_size = Vector2(320, 30)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 320.0
+offset_bottom = 30.0
+script = ExtResource("1_bar")

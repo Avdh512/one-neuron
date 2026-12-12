@@ -1,0 +1,8 @@
+﻿# Godot 4 caches
+.godot/
+*.tmp
+# builds and local captures
+build/
+# OS noise
+.DS_Store
+Thumbs.db

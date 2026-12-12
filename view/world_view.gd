@@ -1,0 +1,304 @@
+class_name WorldView
+extends Node2D
+## The valley in 2.5D: a flat TileMapLayer for the ground, plus one y-sorted
+## layer of upright props (trees, rocks, huts, fire) and the people walking
+## between them. Everything is preallocated; nothing is created per frame.
+
+const TILE := 8
+const TILES_PER_ROW := 8
+const PROP_CELL := Vector2i(24, 28)
+
+var sim: Sim
+var ground: TileMapLayer
+var tileset: TileSet
+var props: Node2D
+var shadows: Node2D
+var props_tex: Texture2D
+var shadow_tex: Texture2D
+
+var villager_view: VillagerView
+var fx: FxPool
+var night: NightMask
+
+var fire_prop: Sprite2D
+var altar_prop: Sprite2D
+var shelter_prop: Sprite2D
+var bush_props: Array[Sprite2D] = []
+var wolf_sprites: Array[Sprite2D] = []
+var wolf_shadows: Array[Sprite2D] = []
+var corpse_props: Array[Sprite2D] = []
+
+var _bush_ready_cache := PackedByteArray()
+var _altar_active := false
+var _shelter_stage := -1
+var _fire_lit := true
+var _fire_t := 0.0
+var _toggle := 0.0
+
+
+func build(sim_ref: Sim) -> void:
+	sim = sim_ref
+	props_tex = load("res://assets/props.png")
+	shadow_tex = load("res://assets/shadow.png")
+
+	tileset = _make_tileset()
+	ground = TileMapLayer.new()
+	ground.tile_set = tileset
+	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ground.y_sort_enabled = false
+	add_child(ground)
+
+	shadows = Node2D.new()
+	shadows.z_index = 0
+	add_child(shadows)
+
+	props = Node2D.new()
+	props.y_sort_enabled = true
+	props.z_index = 1
+	add_child(props)
+
+	_build_ground()
+	_build_props()
+
+	villager_view = VillagerView.new()
+	add_child(villager_view)
+	villager_view.bind(sim, props, shadows)
+
+	for i in 3:
+		var w := Sprite2D.new()
+		w.texture = load("res://assets/wolf.png")
+		w.hframes = 7
+		w.centered = true
+		w.offset = Vector2(0, -4)
+		w.visible = false
+		props.add_child(w)
+		wolf_sprites.append(w)
+		var ws := Sprite2D.new()
+		ws.texture = shadow_tex
+		ws.centered = true
+		ws.offset = Vector2(0, -3)
+		ws.visible = false
+		shadows.add_child(ws)
+		wolf_shadows.append(ws)
+
+	for i in 6:
+		var c := Sprite2D.new()
+		c.texture = props_tex
+		c.hframes = 8
+		c.vframes = 3
+		c.frame_coords = Vector2i(4, 1)
+		c.centered = true
+		c.offset = Vector2(0, -14)
+		c.visible = false
+		props.add_child(c)
+		corpse_props.append(c)
+
+	fx = FxPool.new()
+	add_child(fx)
+
+	night = NightMask.new()
+	night.position = Vector2.ZERO
+	night.size = Vector2(sim.world.w * TILE, sim.world.h * TILE)
+	night.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	night.z_index = 5
+	add_child(night)
+
+	_bush_ready_cache.resize(sim.world.bushes.size())
+	_bush_ready_cache.fill(2)
+	_altar_active = sim.god.omen_active
+	_shelter_stage = sim.world.shelter_stage
+
+
+func _make_tileset() -> TileSet:
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(TILE, TILE)
+	var src := TileSetAtlasSource.new()
+	src.texture = load("res://assets/tiles.png")
+	src.texture_region_size = Vector2i(TILE, TILE)
+	for i in 24:
+		src.create_tile(Vector2i(i % TILES_PER_ROW, i / TILES_PER_ROW))
+	ts.add_source(src, 0)
+	return ts
+
+
+func _build_ground() -> void:
+	for y in sim.world.h:
+		for x in sim.world.w:
+			var cell := Vector2i(x, y)
+			ground.set_cell(cell, 0, _ground_atlas(cell))
+
+
+func _ground_atlas(cell: Vector2i) -> Vector2i:
+	var t := sim.world.tile_at(cell)
+	var idx := 0
+	match t:
+		Defs.Tile.DIRT:
+			idx = 3 + (cell.x * 3 + cell.y) % 2
+		Defs.Tile.WATER:
+			idx = 5
+		Defs.Tile.FOG:
+			idx = 16 + (cell.y % 2)
+		Defs.Tile.WELL, Defs.Tile.ALTAR, Defs.Tile.SHELTER, Defs.Tile.FIRE:
+			idx = 3 + (cell.x * 3 + cell.y) % 2
+		_:
+			idx = (cell.x + cell.y * 2) % 3
+	return Vector2i(idx % TILES_PER_ROW, idx / TILES_PER_ROW)
+
+
+func _prop_frame(index: int) -> Vector2i:
+	return Vector2i(index % TILES_PER_ROW, index / TILES_PER_ROW)
+
+
+func _new_prop(index: int, cell: Vector2i) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = props_tex
+	s.hframes = 8
+	s.vframes = 3
+	s.frame_coords = _prop_frame(index)
+	s.centered = true
+	s.offset = Vector2(0, -14)
+	s.position = Vector2(cell.x * TILE + 4, cell.y * TILE + 7)
+	props.add_child(s)
+	return s
+
+
+func _build_props() -> void:
+	var w := sim.world
+	for y in w.h:
+		for x in w.w:
+			var cell := Vector2i(x, y)
+			match w.tile_at(cell):
+				Defs.Tile.TREE:
+					_new_prop(0 if (cell.x * 5 + cell.y) % 2 == 0 else 1, cell)
+				Defs.Tile.ROCK:
+					_new_prop(2 if (cell.x + cell.y) % 2 == 0 else 3, cell)
+				Defs.Tile.BUSH:
+					var b := _new_prop(4, cell)
+					bush_props.append(b)
+				Defs.Tile.WELL:
+					_new_prop(6, cell)
+				Defs.Tile.ALTAR:
+					altar_prop = _new_prop(7, cell)
+				Defs.Tile.SHELTER:
+					shelter_prop = _new_prop(9, cell)
+				Defs.Tile.FIRE:
+					fire_prop = _new_prop(16, cell)
+	if fire_prop == null:
+		fire_prop = _new_prop(16, w.fire_cell)
+
+
+func refresh(dt: float) -> void:
+	if sim == null:
+		return
+	villager_view.selected_id = -1
+	villager_view.refresh()
+	_refresh_bushes()
+	_refresh_altar()
+	_refresh_shelter()
+	_refresh_fire(dt)
+	_refresh_wolves()
+	_refresh_corpses()
+	_refresh_night()
+	fx.tick(dt)
+
+
+func _refresh_bushes() -> void:
+	var w := sim.world
+	for i in mini(w.bushes.size(), bush_props.size()):
+		var ready: int = w.bush_ready[i]
+		if _bush_ready_cache.size() > i and _bush_ready_cache[i] != ready:
+			_bush_ready_cache[i] = ready
+			bush_props[i].frame_coords = _prop_frame(4 if ready == 1 else 5)
+
+
+func _refresh_altar() -> void:
+	if altar_prop == null:
+		return
+	var active := sim.god.omen_active
+	if active != _altar_active:
+		_altar_active = active
+		altar_prop.frame_coords = _prop_frame(8 if active else 7)
+
+
+func _refresh_shelter() -> void:
+	if shelter_prop == null:
+		return
+	if sim.world.shelter_stage != _shelter_stage:
+		_shelter_stage = sim.world.shelter_stage
+		shelter_prop.frame_coords = _prop_frame(9 + clampi(_shelter_stage, 0, 2))
+
+
+func _refresh_fire(dt: float) -> void:
+	if fire_prop == null:
+		return
+	_fire_lit = sim.world.fire_lit
+	if _fire_lit:
+		_fire_t += dt
+		var f := int(_fire_t * 8.0) % 4
+		fire_prop.frame_coords = _prop_frame(16 + f)
+	else:
+		fire_prop.frame_coords = _prop_frame(20)
+
+
+func _refresh_wolves() -> void:
+	for i in wolf_sprites.size():
+		var s := wolf_sprites[i]
+		var shd := wolf_shadows[i]
+		if i >= sim.wolves.size() or not sim.wolves[i].alive:
+			s.visible = false
+			shd.visible = false
+			continue
+		var wolf: Wolf = sim.wolves[i]
+		var base := Vector2(wolf.pos.x * 8.0, wolf.pos.y * 8.0 + 4.0).round()
+		s.visible = true
+		s.position = base
+		shd.visible = true
+		shd.position = base + Vector2(0, -1)
+		var f := int(sim.tick / 8) % 4
+		if wolf.bite_cd > sim.cfg.wolf_bite_cooldown - 0.35:
+			f = 4 + int(sim.tick / 6) % 2
+		s.frame_coords = Vector2i(f, 0)
+		s.flip_h = wolf.target_id >= 0 and sim.villagers[wolf.target_id].pos.x < wolf.pos.x
+
+
+func _refresh_corpses() -> void:
+	for i in corpse_props.size():
+		var s := corpse_props[i]
+		if i >= sim.world.corpses.size():
+			s.visible = false
+			continue
+		var c := sim.world.corpses[i]
+		s.visible = true
+		s.position = Vector2(c.x * 8.0 + 4.0, c.y * 8.0 + 7.0)
+
+
+func _refresh_night() -> void:
+	var progress := sim.day_progress()
+	var dark := 0.0
+	if progress >= sim.cfg.night_start:
+		dark = 0.62
+	elif progress >= sim.cfg.dusk_start:
+		var t := (progress - sim.cfg.dusk_start) / maxf(0.001, sim.cfg.night_start - sim.cfg.dusk_start)
+		dark = 0.62 * t
+	night.set_light(0, sim.world.centre(sim.world.fire_cell) * TILE, 1.0 if sim.world.fire_lit else 0.35)
+	night.set_light(1, sim.world.centre(sim.world.altar_cell) * TILE, 0.7 if sim.god.omen_active else 0.0)
+	night.set_light(2, Vector2.ZERO, 0.0)
+	night.set_light(3, Vector2.ZERO, 0.0)
+	night.set_darkness(dark)
+
+
+func world_to_cell(local: Vector2) -> Vector2i:
+	return Vector2i(floori(local.x / TILE), floori(local.y / TILE))
+
+
+func villager_at(local: Vector2) -> int:
+	var best := -1
+	var best_d := 0.9
+	for v in sim.villagers:
+		if not v.alive:
+			continue
+		var d := v.pos.distance_to(local / TILE)
+		if d < best_d:
+			best_d = d
+			best = v.id
+	return best

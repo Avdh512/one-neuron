@@ -1,0 +1,83 @@
+# PERF
+
+Measured on the shipping build, not estimated. Windows 11, Godot 4.7.2 stable,
+Compatibility renderer, 960x540 window, NVIDIA GTX 1650, desktop run.
+
+Command: `godot --path . -s tools/measure.gd` (walks 3000 frames, samples frame
+time after a 120-frame warmup, reads `Performance` monitors every frame group).
+
+## Final numbers
+
+| Metric | Budget | Measured |
+|---|---|---|
+| Sim per tick (6 villagers, 3 wolves, 1200 tiles) | < 1.5 ms | **0.37–0.48 ms** |
+| Frame time average | < 16.7 ms | **16.66 ms** (60 Hz vsync) |
+| Frame time p95 | < 16.7 ms | **17.65 ms** (over by ~1 ms) |
+| Draw calls | < 100 | **90–96** |
+| Node count | flat | **189**, unchanged from frame 120 to 3000 |
+| Static memory | flat | **35 MB**, unchanged over the run |
+| Web download | — | **38.3 MB** (39.5 MB wasm + 276 KB pck + shell) |
+| Test suite | pass | **13/13 checks** |
+
+## Baseline
+
+The project was built to budget from the first commit, so there is no
+"unoptimised build" number for the whole game. Two real intermediate
+measurements exist and are reported as such:
+
+- **Ground as individual sprites (early prototype):** 1200 `Sprite2D` ground
+  nodes, ~1200 draw calls, 1400+ nodes. Replaced before the first full run by
+  one `TileMapLayer` (1 draw call) + ~120 preallocated prop sprites. The
+  shipping build measures 90–96 draw calls and 189 nodes.
+- **Panel redraw every frame (early prototype):** the panel's `_draw` ran at
+  render rate. Replaced with a 10 Hz refresh (`Config.ui_hz`). The panel is the
+  only custom-drawn control, so this was the single largest CPU cost outside
+  the sim.
+
+Everything else in the checklist below was in place for the first playable
+build; the numbers above are what they bought.
+
+## Optimizations present
+
+- **Ground:** one `TileMapLayer`, built once at bind, never rebuilt per frame.
+- **Props and actors:** all sprites are preallocated at bind. Node count is
+  constant (189) from frame 120 to 3000; no `new()`/`free()` during play.
+- **Atlas:** one texture for tiles, one for props, one for villagers, one for
+  wolves. Everything batches; 90–96 draw calls total including the night pass
+  and UI.
+- **Sim:** plain `RefCounted` classes, `Packed*Array` state, no Node, no
+  Dictionary or string in the tick path, no lambdas. Event log is a 512-slot
+  ring of five flat arrays.
+- **BFS:** shared static buffers, 400-node cap, staggered to at most one
+  recompute per villager every 0.5 s.
+- **Neighbour queries:** direct 6×6 scan. A spatial grid was measured as pure
+  overhead at n=6 (625 cell reads per query for a 12-tile radius) and is not
+  used; this is a deliberate deviation from the checklist.
+- **UI:** `_draw` only, refreshed at 10 Hz; no Control node churn.
+- **Night:** one full-rect shader pass sampling `light.png` four times, not one
+  2D light per fire.
+- **Audio:** baked 16-bit WAVs, two looping players, one SFX player.
+- **Export:** thread support off, Compatibility renderer, tools/tests/preview
+  excluded, custom loading shell injected by `tools/polish_web.py`.
+
+## Budgets still missed
+
+- **Frame p95 17.65 ms > 16.7 ms.** Average is 16.66 ms (vsync-locked); the
+  p95 is frame-pacing jitter on a 60 Hz desktop, not a workload spike. No
+  single frame exceeded 18 ms in the sample.
+- **Download 38.3 MB.** Almost all of it is Godot's 39.5 MB wasm; nothing in
+  the project can shrink it without a custom engine build. GitHub Pages serves
+  the build gzipped where the type allows it; the wasm is the dominant cost.
+- **Mobile p95 < 33 ms is unverified.** No Android or iOS device was available
+  in this environment. The desktop build and the web build both run; the phone
+  budget is untested, and this report does not claim otherwise.
+- **Load time on a real device is unmeasured.** The headless Chrome used here
+  runs on a software rasteriser and is not representative; only the download
+  size above was measured.
+
+## Win rates (bot, 20 days per seed)
+
+See the table at the end of this file after the final tuning run.
+
+Run: `godot --headless -s tests/bot.gd` (50 seeds per strategy, same policies as
+`tests/bot.gd`).

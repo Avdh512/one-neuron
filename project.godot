@@ -1,0 +1,48 @@
+; One Neuron -- project settings.
+; Godot 4.7.2, Compatibility renderer, 480x270 viewport, web-first.
+
+config_version=5
+
+[application]
+
+config/name="One Neuron"
+config/description="A fake god with a miracle budget. Six minds, one neuron each."
+run/main_scene="res://ui/menus.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://assets/icon_512.png"
+boot_splash/bg_color=Color(0.0509804, 0.0431373, 0.0784314, 1)
+boot_splash/show_image=false
+
+[audio]
+
+driver/enable_input=false
+
+[display]
+
+window/size/viewport_width=480
+window/size/viewport_height=270
+window/size/window_width_override=960
+window/size/window_height_override=540
+window/stretch/mode="viewport"
+window/stretch/aspect="keep"
+window/stretch/scale_mode="integer"
+window/handheld/orientation=1
+
+[gui]
+
+theme/custom="res://data/theme.tres"
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=5
+common/physics_interpolation=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+2d/snap/snap_2d_transforms_to_pixel=true
+2d/snap/snap_2d_vertices_to_pixel=true
+environment/defaults/default_clear_color=Color(0.0509804, 0.0431373, 0.0784314, 1)

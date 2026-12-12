@@ -1,0 +1,583 @@
+class_name HUD
+extends Control
+## Everything on screen after Play: the valley, the act bar, the villager
+## panel, the log, pause and the end of the run.
+
+signal run_finished(won: bool, epitaph: String)
+signal restart_requested
+signal quit_requested
+
+const MAP_W := 320.0
+const MAP_H := 240.0
+
+var sim: Sim
+var world_view: WorldView
+var panel: SidePanel
+var bar: ActionBar
+var status: Label
+var pause_layer: Control
+var rotate_layer: Control
+var pause_btn: Button
+var mute_btn: Button
+var flash_btn: Button
+var seed_label: Label
+
+var selected: int = 0
+var targeting: int = 0
+var paused: bool = false
+var log_lines: Array[String] = []
+var last_seq: int = 0
+var seed_text: String = ""
+
+var mute: bool = false
+var reduce_flashing: bool = false
+var show_perf: bool = false
+var sim_ms: float = 0.0
+
+var _ui_acc: float = 0.0
+var _perf_t: float = 0.0
+var _perf: String = ""
+var _settings := ConfigFile.new()
+var _wind: AudioStreamPlayer
+var _fire: AudioStreamPlayer
+var _sfx: AudioStreamPlayer
+var _audio_started: bool = false
+var _finished: bool = false
+var _touch_target: int = -1
+var _touch_time: float = -1.0
+var _rotate_acc: float = 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	status = Label.new()
+	status.position = Vector2(4, 1)
+	status.size = Vector2(312, 12)
+	status.text = ""
+	add_child(status)
+
+	panel = preload("res://ui/panel.tscn").instantiate() as SidePanel
+	panel.position = Vector2(320, 0)
+	add_child(panel)
+	panel.villager_picked.connect(_on_villager_picked)
+	panel.log_toggled.connect(_on_log_toggled)
+
+	bar = preload("res://ui/action_bar.tscn").instantiate() as ActionBar
+	bar.position = Vector2(0, 240)
+	add_child(bar)
+	bar.act_clicked.connect(_on_act_clicked)
+
+	_build_pause()
+	_build_rotate()
+	_setup_audio()
+	_load_settings()
+
+
+func start(sim_ref: Sim, seed_value: String, world_ref: WorldView) -> void:
+	sim = sim_ref
+	seed_text = seed_value
+	world_view = world_ref
+	panel.bind(sim)
+	bar.bind(sim)
+	last_seq = sim.events.total
+	panel.selected = selected
+	if seed_label != null:
+		seed_label.text = "SEED " + seed_text
+	_set_status("1-6 ACTS   TAB VILLAGER   SPACE PAUSE", 3.0)
+
+
+# ------------------------------------------------------------------- audio ---
+func _setup_audio() -> void:
+	_wind = AudioStreamPlayer.new()
+	_fire = AudioStreamPlayer.new()
+	_sfx = AudioStreamPlayer.new()
+	add_child(_wind)
+	add_child(_fire)
+	add_child(_sfx)
+	var wind: AudioStreamWAV = load("res://assets/audio/wind_loop.wav")
+	if wind != null:
+		wind.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wind.loop_end = int(wind.data.size() / 2)
+		_wind.stream = wind
+		_wind.volume_db = -22.0
+	var fire: AudioStreamWAV = load("res://assets/audio/fire_loop.wav")
+	if fire != null:
+		fire.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		fire.loop_end = int(fire.data.size() / 2)
+		_fire.stream = fire
+		_fire.volume_db = -20.0
+	_sfx.stream = load("res://assets/audio/ui_click.wav")
+	_sfx.volume_db = -10.0
+
+
+func _ensure_audio() -> void:
+	if _audio_started:
+		return
+	_audio_started = true
+	if _wind.stream != null:
+		_wind.play()
+	if _fire.stream != null:
+		_fire.play()
+
+
+func _sfx_play(path: String) -> void:
+	if not _audio_started or _sfx == null:
+		return
+	var s: AudioStream = load(path)
+	if s != null:
+		_sfx.stream = s
+		_sfx.play()
+
+
+# ---------------------------------------------------------------- lifecycle ---
+func _process(delta: float) -> void:
+	if sim == null:
+		return
+	if not paused:
+		_consume_events()
+		world_view.refresh(delta)
+		_fire_audio()
+		_ui_acc += delta
+		if _ui_acc >= 1.0 / sim.cfg.ui_hz:
+			_ui_acc = 0.0
+			panel.refresh(delta)
+			bar.queue_redraw()
+			_villager_targets()
+		_perf_t += delta
+		if _perf_t >= 0.5:
+			_perf_t = 0.0
+			_update_perf()
+		if sim.over and not _finished:
+			_finished = true
+			emit_signal("run_finished", sim.won, _epitaph())
+	_rotate_acc += delta
+	if _rotate_acc >= 0.5:
+		_rotate_acc = 0.0
+		_update_rotate()
+
+
+func _villager_targets() -> void:
+	if world_view != null:
+		world_view.villager_view.targeting = targeting != 0
+
+
+func _fire_audio() -> void:
+	if not _audio_started or _fire == null:
+		return
+	if sim.world.fire_lit and not world_view.night == null:
+		_fire.volume_db = -20.0 if sim.is_night else -30.0
+	else:
+		_fire.volume_db = -80.0
+
+
+# ------------------------------------------------------------------ events ---
+func _consume_events() -> void:
+	var total := sim.events.total
+	if total <= last_seq:
+		return
+	var n := mini(total - last_seq, SimEvents.CAP)
+	var start := total - n
+	for seq in range(start, total):
+		var i := sim.events.slot(seq)
+		_handle_event(sim.events.type[i], sim.events.a[i], sim.events.b[i], sim.events.c[i], sim.events.d[i])
+	last_seq = total
+
+
+func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
+	var day := sim.day
+	var line := ""
+	match t:
+		Defs.Ev.DAY:
+			line = "Day %d. The valley wakes." % a
+		Defs.Ev.NIGHT:
+			line = "Night falls."
+			_sfx_play("res://assets/audio/howl.wav")
+		Defs.Ev.OMEN:
+			line = "V%d hears: %s" % [a, Defs.phrase(b)]
+			if world_view != null and a >= 0 and a < sim.villagers.size():
+				world_view.fx.play_omen(sim.villagers[a].pos * 8.0, sim.cfg.omen_duration)
+		Defs.Ev.OMEN_TRUE:
+			line = "%s. It comes true." % Defs.phrase(b).capitalize()
+		Defs.Ev.OMEN_FALSE:
+			line = "%s. Nothing happens." % Defs.phrase(b).capitalize()
+		Defs.Ev.DREAM:
+			line = "V%d is sent a dream." % a
+		Defs.Ev.MIRACLE_SMALL:
+			line = "Small miracle: %s." % Defs.SMALL_TEXT[clampi(b, 0, 2)]
+			_sfx_play("res://assets/audio/bell.wav")
+			_burst(b, false)
+		Defs.Ev.MIRACLE_GREAT:
+			line = "Great miracle: %s." % Defs.GREAT_TEXT[clampi(b, 0, 2)]
+			_sfx_play("res://assets/audio/bell.wav")
+			_burst(b, true)
+		Defs.Ev.PUNISH:
+			line = "Punishment: %s." % Defs.PUNISH_TEXT[clampi(a, 0, 2)]
+			_sfx_play("res://assets/audio/death.wav")
+			if world_view != null:
+				world_view.fx.play_burst(sim.world.centre(sim.world.altar_cell) * 8.0, 2)
+		Defs.Ev.SILENCE:
+			line = "You said nothing."
+		Defs.Ev.ACT_FAIL:
+			line = "Not enough presence (%d short)." % a
+		Defs.Ev.DEATH:
+			var cause: String = ["", "a wolf", "a wolf", "hunger and cold"][clampi(b, 0, 3)]
+			line = "V%d died to %s." % [a, cause]
+			_sfx_play("res://assets/audio/death.wav")
+		Defs.Ev.WOLF_BITE:
+			line = "A wolf bites V%d." % a
+		Defs.Ev.WOLF_DIED:
+			line = "The wolf dies."
+		Defs.Ev.LEARN:
+			if absf(c) < 0.004:
+				return
+			line = "%s %s" % [_learn_text(a, b), "Faith %+.2f" % c]
+			panel.push_villager_event(a, "D%d %s %+.2f" % [day, _learn_text(a, b), c])
+			if world_view != null and a >= 0 and a < sim.villagers.size():
+				world_view.fx.float_text(sim.villagers[a].pos * 8.0, "%+.2f" % c, c > 0.0)
+		Defs.Ev.GATHER:
+			return
+		Defs.Ev.EAT:
+			return
+		Defs.Ev.DRINK:
+			return
+		Defs.Ev.BUILD:
+			line = "The shelter reaches stage %d." % b
+		Defs.Ev.OFFER:
+			line = "V%d leaves an offering." % a
+		Defs.Ev.RAIN:
+			line = "Rain." if a == 1 else "The rain passes."
+		Defs.Ev.FEVER:
+			line = "V%d has a fever." % a
+		Defs.Ev.CURE:
+			line = "V%d's fever breaks." % a
+		Defs.Ev.END:
+			return
+	if line.is_empty():
+		return
+	_push_log("Day %d - %s" % [day, line])
+
+
+func _burst(kind: int, great: bool) -> void:
+	if world_view == null:
+		return
+	var at := sim.world.centre(sim.world.altar_cell) * 8.0
+	if kind == Defs.SmallKind.RELIGHT:
+		at = sim.world.centre(sim.world.fire_cell) * 8.0
+	world_view.fx.play_burst(at, 1 if great else 0)
+
+
+func _learn_text(id: int, source: int) -> String:
+	var v := "V%d" % id
+	match source:
+		Defs.LearnSource.OMEN_TRUE: return v + " believed the omen."
+		Defs.LearnSource.OMEN_FALSE: return v + " doubted the omen."
+		Defs.LearnSource.DREAM: return v + " woke certain."
+		Defs.LearnSource.SMALL: return v + " saw a small miracle."
+		Defs.LearnSource.GREAT: return v + " saw a great miracle."
+		Defs.LearnSource.PUNISH: return v + " saw the punishment."
+		Defs.LearnSource.DEATH: return v + " lost faith at a death."
+		Defs.LearnSource.WOLF: return v + " survived a wolf."
+		Defs.LearnSource.MOURN: return v + " mourned with the others."
+	return v + " changed."
+
+
+func _push_log(line: String) -> void:
+	log_lines.append(line)
+	while log_lines.size() > 60:
+		log_lines.pop_front()
+	if panel != null:
+		panel.log_lines = log_lines
+
+
+# ------------------------------------------------------------------- input ---
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		_ensure_audio()
+		match event.keycode:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+				if not paused:
+					_select_act(int(event.keycode - KEY_0))
+			KEY_TAB:
+				if not paused:
+					_cycle_villager(1)
+			KEY_SPACE:
+				_toggle_pause()
+			KEY_ESCAPE:
+				if targeting != 0:
+					_cancel_targeting()
+				elif paused:
+					_toggle_pause()
+				else:
+					_toggle_pause()
+			KEY_P:
+				show_perf = not show_perf
+				panel.show_perf = show_perf
+			KEY_M:
+				_toggle_mute()
+			KEY_F:
+				_toggle_flashing()
+	elif event is InputEventMouseButton and event.pressed:
+		_ensure_audio()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if sim == null or paused:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.position.y < MAP_H:
+			_on_map_click(event.position, false)
+	elif event is InputEventScreenTouch and event.pressed:
+		if event.position.y < MAP_H:
+			_on_map_click(event.position, true)
+
+
+func _on_map_click(pos: Vector2, touch: bool) -> void:
+	_ensure_audio()
+	var vid: int = world_view.villager_at(pos)
+	if targeting != 0:
+		if vid < 0:
+			_cancel_targeting()
+			return
+		if touch:
+			if _touch_target == vid and (_touch_time < 0.0 or Time.get_ticks_msec() / 1000.0 - _touch_time < 2.5):
+				_cast(targeting, vid)
+				_touch_target = -1
+			else:
+				_touch_target = vid
+				_touch_time = Time.get_ticks_msec() / 1000.0
+				_set_status("TAP AGAIN TO CONFIRM", 2.0)
+		else:
+			_cast(targeting, vid)
+		return
+	if vid >= 0:
+		selected = vid
+		panel.selected = vid
+		_touch_target = -1
+
+
+func _on_act_clicked(act: int) -> void:
+	_ensure_audio()
+	_select_act(act)
+
+
+func _select_act(act: int) -> void:
+	if sim == null:
+		return
+	bar.set_selected(act)
+	var cost := sim.god.cost_of(act, sim.cfg)
+	if sim.god.presence < cost:
+		targeting = 0
+		_set_status("%s: NEED %d MORE PRESENCE" % [Defs.ACT_NAMES[act].to_upper(), int(cost - sim.god.presence)], 2.5)
+		return
+	match act:
+		Defs.Act.SILENCE:
+			_cast(act, -1)
+		Defs.Act.SMALL, Defs.Act.GREAT:
+			_cast(act, -1)
+		_:
+			targeting = act
+			_set_status("%s - PICK A VILLAGER (ESC CANCELS)" % Defs.ACT_NAMES[act].to_upper(), 3.0)
+	_villager_targets()
+
+
+func _cast(act: int, target: int) -> void:
+	targeting = 0
+	_touch_target = -1
+	_villager_targets()
+	var cost := sim.god.cost_of(act, sim.cfg)
+	if sim.god.presence < cost:
+		_set_status("%s: NEED %d MORE PRESENCE" % [Defs.ACT_NAMES[act].to_upper(), int(cost - sim.god.presence)], 2.5)
+		return
+	sim.enqueue(act, target)
+	_sfx_play("res://assets/audio/ui_click.wav")
+	match act:
+		Defs.Act.SILENCE:
+			_set_status("SILENCE", 2.0)
+		Defs.Act.OMEN:
+			_set_status("OMEN GIVEN", 2.0)
+		Defs.Act.DREAM:
+			_set_status("DREAM SENT", 2.0)
+		Defs.Act.SMALL:
+			_set_status("SMALL MIRACLE", 2.0)
+		Defs.Act.GREAT:
+			_set_status("GREAT MIRACLE", 2.0)
+		Defs.Act.PUNISH:
+			_set_status("PUNISHMENT", 2.0)
+
+
+func _cancel_targeting() -> void:
+	targeting = 0
+	bar.set_selected(0)
+	_set_status("CANCELLED", 1.5)
+	_villager_targets()
+
+
+func _cycle_villager(dir: int) -> void:
+	selected = (selected + dir + 6) % 6
+	panel.selected = selected
+	_touch_target = -1
+
+
+func _on_villager_picked(id: int) -> void:
+	selected = id
+	panel.selected = id
+	_touch_target = -1
+
+
+func _on_log_toggled() -> void:
+	panel.expanded = not panel.expanded
+	panel.queue_redraw()
+
+
+func _set_status(text: String, seconds: float) -> void:
+	if status == null:
+		return
+	status.text = text
+	status.modulate.a = 1.0
+	var tween := create_tween()
+	tween.tween_interval(maxf(0.1, seconds))
+	tween.tween_property(status, "modulate:a", 0.0, 0.4)
+
+
+# ------------------------------------------------------------------- pause ---
+func _build_pause() -> void:
+	pause_layer = Control.new()
+	pause_layer.size = Vector2(480, 270)
+	pause_layer.visible = false
+	pause_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(pause_layer)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.051, 0.043, 0.078, 0.86)
+	dim.size = Vector2(480, 270)
+	pause_layer.add_child(dim)
+
+	var box := VBoxContainer.new()
+	box.position = Vector2(170, 70)
+	box.size = Vector2(140, 140)
+	box.add_theme_constant_override("separation", 4)
+	pause_layer.add_child(box)
+
+	var title := Label.new()
+	title.text = "PAUSED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+
+	pause_btn = _make_button("RESUME", _toggle_pause)
+	box.add_child(pause_btn)
+	box.add_child(_make_button("RESTART RUN", func(): emit_signal("restart_requested")))
+	mute_btn = _make_button("SOUND: ON", _toggle_mute)
+	box.add_child(mute_btn)
+	flash_btn = _make_button("FLASHING: ON", _toggle_flashing)
+	box.add_child(flash_btn)
+	box.add_child(_make_button("QUIT TO TITLE", func(): emit_signal("quit_requested")))
+
+	seed_label = Label.new()
+	seed_label.text = "SEED " + seed_text
+	seed_label.position = Vector2(170, 214)
+	seed_label.size = Vector2(140, 12)
+	seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_layer.add_child(seed_label)
+
+
+func _make_button(text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(140, 24)
+	b.focus_mode = Control.FOCUS_ALL
+	b.pressed.connect(cb)
+	return b
+
+
+func _build_rotate() -> void:
+	rotate_layer = Control.new()
+	rotate_layer.size = Vector2(480, 270)
+	rotate_layer.visible = false
+	rotate_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(rotate_layer)
+	var dim := ColorRect.new()
+	dim.color = Pal.OUTLINE
+	dim.size = Vector2(480, 270)
+	rotate_layer.add_child(dim)
+	var l := Label.new()
+	l.text = "ROTATE DEVICE\nHOLD IT LANDSCAPE"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = Vector2(90, 116)
+	l.size = Vector2(300, 40)
+	rotate_layer.add_child(l)
+
+
+func _update_rotate() -> void:
+	if rotate_layer == null:
+		return
+	var s := DisplayServer.window_get_size()
+	rotate_layer.visible = s.y > s.x and not OS.has_feature("headless")
+
+
+func _toggle_pause() -> void:
+	paused = not paused
+	pause_layer.visible = paused
+	pause_btn.text = "RESUME" if paused else "PAUSE"
+	if paused:
+		AudioServer.set_bus_mute(0, true)
+	else:
+		AudioServer.set_bus_mute(0, mute)
+
+
+func _toggle_mute() -> void:
+	mute = not mute
+	AudioServer.set_bus_mute(0, mute)
+	mute_btn.text = "SOUND: ON" if not mute else "SOUND: OFF"
+	_save_settings()
+
+
+func _toggle_flashing() -> void:
+	reduce_flashing = not reduce_flashing
+	panel.reduce_flashing = reduce_flashing
+	flash_btn.text = "FLASHING: ON" if not reduce_flashing else "FLASHING: OFF"
+	_save_settings()
+
+
+# ------------------------------------------------------------------- perf ---
+func _update_perf() -> void:
+	var draw_calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var mem := int(Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576
+	var fps := int(Performance.get_monitor(Performance.TIME_FPS))
+	_perf = "FPS %d  SIM %.2fms  DRAW %d  NODES %d  MEM %dMB" % [fps, sim_ms, draw_calls, nodes, mem]
+	panel.perf_text = _perf
+	panel.queue_redraw()
+
+
+# ---------------------------------------------------------------- epitaph ---
+func _epitaph() -> String:
+	var lines: Array[String] = []
+	var start := maxi(0, log_lines.size() - 3)
+	for i in range(start, log_lines.size()):
+		lines.append(log_lines[i])
+	var tail := ""
+	if sim.won:
+		tail = "FOUR STILL BELIEVE. THE VALLEY KEEPS ITS GOD."
+	else:
+		tail = "THE VALLEY FORGETS YOUR NAME."
+	return "\n".join(lines) + "\n\n" + tail + "\nSEED " + seed_text
+
+
+# ---------------------------------------------------------------- settings ---
+func _load_settings() -> void:
+	var err := _settings.load("user://settings.cfg")
+	if err == OK:
+		mute = bool(_settings.get_value("ui", "mute", false))
+		reduce_flashing = bool(_settings.get_value("ui", "reduce_flashing", false))
+	AudioServer.set_bus_mute(0, mute)
+	panel.reduce_flashing = reduce_flashing
+	if mute_btn != null:
+		mute_btn.text = "SOUND: ON" if not mute else "SOUND: OFF"
+	if flash_btn != null:
+		flash_btn.text = "FLASHING: ON" if not reduce_flashing else "FLASHING: OFF"
+
+
+func _save_settings() -> void:
+	_settings.set_value("ui", "mute", mute)
+	_settings.set_value("ui", "reduce_flashing", reduce_flashing)
+	_settings.save("user://settings.cfg")

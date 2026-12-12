@@ -1,0 +1,69 @@
+extends Node
+## Runs one valley: steps the sim at a fixed 60 Hz and lets the HUD draw it.
+
+var cfg: Config
+var sim: Sim
+var hud: HUD
+var _sim_time_us: int = 0
+var _steps: int = 0
+
+
+func _ready() -> void:
+	cfg = load("res://data/config.tres")
+	ScreenFit.apply(get_window())
+	var text := Menus.pending_seed
+	if text.strip_edges().is_empty():
+		text = str(randi() % 1000000)
+		Menus.pending_seed = text
+	var seed_value := _seed_from_text(text)
+	sim = Sim.new(cfg, seed_value)
+	var world := WorldView.new()
+	add_child(world)
+	world.build(sim)
+	hud = preload("res://ui/hud.tscn").instantiate() as HUD
+	var ui_layer := CanvasLayer.new()
+	ui_layer.layer = 1
+	add_child(ui_layer)
+	ui_layer.add_child(hud)
+	hud.start(sim, text, world)
+	hud.run_finished.connect(_on_run_finished)
+	hud.restart_requested.connect(_on_restart)
+	hud.quit_requested.connect(_on_quit)
+
+
+func _seed_from_text(text: String) -> int:
+	var t := text.strip_edges()
+	if t.is_valid_int():
+		return absi(int(t)) & 0x7FFFFFFF
+	return absi(t.hash()) & 0x7FFFFFFF
+
+
+func _physics_process(_delta: float) -> void:
+	if sim == null or hud == null or hud.paused:
+		return
+	var t0 := Time.get_ticks_usec()
+	sim.step()
+	_sim_time_us += Time.get_ticks_usec() - t0
+	_steps += 1
+	if _steps >= 30:
+		hud.sim_ms = float(_sim_time_us) / 1000.0 / float(_steps)
+		_sim_time_us = 0
+		_steps = 0
+
+
+func _on_run_finished(won: bool, epitaph: String) -> void:
+	Menus.show_end = true
+	Menus.end_won = won
+	Menus.end_epitaph = epitaph
+	Menus.end_seed = hud.seed_text
+	get_tree().change_scene_to_file("res://ui/menus.tscn")
+
+
+func _on_restart() -> void:
+	Menus.pending_seed = hud.seed_text
+	get_tree().reload_current_scene()
+
+
+func _on_quit() -> void:
+	Menus.show_end = false
+	get_tree().change_scene_to_file("res://ui/menus.tscn")

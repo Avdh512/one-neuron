@@ -1,0 +1,33 @@
+class_name NightMask
+extends ColorRect
+## The whole night is one shader pass: a hard dithered light texture under a
+## dusk tint. Two light sources at most (fire, altar).
+
+var _mat: ShaderMaterial
+var _pos := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _strength := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+
+
+func _ready() -> void:
+	var shader: Shader = load("res://view/night.gdshader")
+	_mat = ShaderMaterial.new()
+	_mat.shader = shader
+	material = _mat
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	color = Color(1, 1, 1, 1)
+
+
+func set_light(index: int, at: Vector2, strength: float) -> void:
+	if index < 0 or index > 3:
+		return
+	_pos[index] = at
+	_strength[index] = clampf(strength, 0.0, 1.0)
+
+
+func set_darkness(value: float) -> void:
+	if _mat == null:
+		return
+	_mat.set_shader_parameter("darkness", clampf(value, 0.0, 0.95))
+	_mat.set_shader_parameter("light_pos", _pos)
+	_mat.set_shader_parameter("light_strength", _strength)
+	_mat.set_shader_parameter("light_tex", load("res://assets/light.png"))
