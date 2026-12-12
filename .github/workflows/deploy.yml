@@ -55,10 +55,11 @@ jobs:
           sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
           sudo chmod +x /usr/local/bin/godot
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          TEMPLATE_DIR="${HOME}/.local/share/godot/export_templates/${GODOT_VERSION%.stable}.stable"
+          TEMPLATE_DIR="${HOME}/.local/share/godot/export_templates/${GODOT_VERSION%-stable}.stable"
           mkdir -p "${TEMPLATE_DIR}"
           unzip -q "Godot_v${GODOT_VERSION}_export_templates.tpz"
           mv templates/* "${TEMPLATE_DIR}/"
+          ls "${TEMPLATE_DIR}" | head
       - name: Export web build
         run: |
           set -e
