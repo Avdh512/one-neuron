@@ -9,7 +9,8 @@ Play: **https://avdh512.github.io/one-neuron/**
 | | |
 |---|---|
 | ![Title](docs/title.png) | ![Pause](docs/pause.png) |
-| ![Night](docs/night.png) | ![1920](docs/screenshot_1920.png) |
+| ![Night](docs/night.png) | ![Rename](docs/rename.png) |
+| ![1920](docs/screenshot_1920.png) | |
 
 Survive twenty days in a cold valley at the edge of dusk. Faith makes your
 villagers obedient and useless; survival makes them capable and skeptical.

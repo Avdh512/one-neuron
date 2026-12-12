@@ -477,9 +477,9 @@ func _build_pause() -> void:
 	pause_layer.add_child(dim)
 
 	var box := VBoxContainer.new()
-	box.position = Vector2(170, 70)
-	box.size = Vector2(140, 140)
-	box.add_theme_constant_override("separation", 4)
+	box.position = Vector2(170, 48)
+	box.size = Vector2(140, 160)
+	box.add_theme_constant_override("separation", 3)
 	pause_layer.add_child(box)
 
 	var title := Label.new()
@@ -499,7 +499,7 @@ func _build_pause() -> void:
 
 	seed_label = Label.new()
 	seed_label.text = "SEED " + seed_text
-	seed_label.position = Vector2(170, 214)
+	seed_label.position = Vector2(170, 220)
 	seed_label.size = Vector2(140, 12)
 	seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_layer.add_child(seed_label)
@@ -595,7 +595,7 @@ func _apply_names() -> void:
 func _make_button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(140, 24)
+	b.custom_minimum_size = Vector2(140, 22)
 	b.focus_mode = Control.FOCUS_ALL
 	b.pressed.connect(cb)
 	return b
