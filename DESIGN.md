@@ -45,6 +45,33 @@ status line, so state never depends on colour. Touch targets: action bar
 53×30 base (≈ 53 CSS px at 1.75× fractional scaling), pause buttons 140×24
 (≈ 42 CSS px — one pixel under the 44 px guideline at 1.75×).
 
+## Round 3 — the "not polished enough" pass
+
+The first shipment read like a prototype: flat 8 px checkerboard grass, a
+rectangular dirt plaza, hard tile seams, no ground detail, a plain sheet of
+text for a panel and a toolbar that was just six boxes.
+
+What changed:
+
+- **Ground**: one transition tile per 4-bit neighbour mask for dirt and water
+  (32 tiles), so grass creeps into paths and banks get a dark lip. Grass and
+  dirt tiles carry 3–6 pixels of texture instead of 8–10.
+- **Detail**: 4 % of grass cells carry a decor sprite (tuft, flower, pebble,
+  mushroom, stump, leaves, bones, puddle), with a jittered position so the
+  8 px grid stops reading.
+- **Depth**: a soft dithered canopy shadow under every tree, a warm additive
+  fire pool that flickers, and a dithered vignette over the valley.
+- **Composition**: the plaza is a ragged oval rather than a rectangle, and the
+  paths are single tile, so they read as worn tracks.
+- **Panel**: villager portraits at 2×, names, a segmented presence bar, home
+  state, generation, signed weight tracks, and a log with real line spacing.
+- **Action bar**: key badges, cost chips, a cyan selection underline, hatched
+  and dimmed disabled acts, and a top rule against the map.
+- **Title**: a generated neural-web background with stars, a horizon and a
+  spotlight vignette, instead of a flat black screen.
+- **Life**: villagers have names, claim and raise their own homes, and have
+  children at dawn. The panel and the log speak in names.
+
 ## What remains
 
 - Pause buttons are 24 px tall; at small fractional scales they fall just
