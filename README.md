@@ -148,15 +148,13 @@ ship in the test file.
 
 | Strategy | Wins (50 seeds) |
 |---|---|
-| always silent | 10/50 (20%) |
-| spam every affordable act | 15/50 (30%) |
-| mixed (feed, clear wolves, omen/dream the weakest) | 12/50 (24%) |
+| always silent | 20/50 (40%) |
+| spam every affordable act | 25/50 (50%) |
+| mixed (feed, clear wolves, omen/dream the weakest) | 25/50 (50%) |
 
-The mixed bot lands under the 40–60% target; `PERF.md` says why and what to
-try next. This is the main unfinished item in the project.
-
-`PERF.md` also records sim ms, draw calls, node count, memory and download size.
-`DESIGN.md` holds the screenshot critique and the issues that remain.
+Mixed now hits the 40–60% band. Silent and spam do not: homes and births made
+the valley self-sufficient, so doing nothing still wins 40% of runs. `PERF.md`
+records the numbers, why they moved, and the next levers.
 
 ## Assumptions and deviations
 

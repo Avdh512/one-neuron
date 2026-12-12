@@ -78,25 +78,28 @@ build; the numbers above are what they bought.
 ## Win rates (bot, 20 days per seed)
 
 Measured with `godot --headless -s tests/bot.gd`, 50 seeds per strategy, the
-exact policies in `tests/bot.gd` (seeds 2000 + i·7).
+exact policies in `tests/bot.gd` (seeds 2000 + i·7). This run is **after** the
+names/homes/generations pass.
 
 | Strategy | Wins | Mean faith | Alive at day 21 | Deaths |
 |---|---|---|---|---|
-| always silent | **10/50 (20%)** | 0.51 | 4.0 | 99 |
-| spam every affordable act | **15/50 (30%)** | 0.53 | 4.0 | 100 |
-| mixed (feed, clear wolves, omen/dream the weakest) | **12/50 (24%)** | 0.59 | 3.9 | 104 |
+| always silent | **20/50 (40%)** | 0.51 | 5.7 | 113 |
+| spam every affordable act | **25/50 (50%)** | 0.48 | 6.2 | 91 |
+| mixed (feed, clear wolves, omen/dream the weakest) | **25/50 (50%)** | 0.53 | 6.4 | 79 |
 
-**This misses the target.** The brief asks for silent and spam to rarely win
-and mixed to win 40–60%. Silent at 20% and spam at 30% are not rare enough,
-and mixed at 24% is below the band. Mixed has the highest mean faith (0.59) but
-also the most deaths (104): its presence goes into faith, villagers then pray
-instead of eating, and the store empties. Config was tuned across eight
-iterations (satiety drain, eat urgency, gather feasibility, health regen, wolf
-pressure, bias offset, store thresholds, action cadence); the remaining gap is
-the behaviour policy of the measurement bot, not a single number. A human can
-act on information the bot ignores (who is about to starve, where the wolves
-are), so human play should sit above these numbers, but that was not measured.
+**Mixed now lands in the 40–60% band**, which was the tuning target.
+**Silent and spam are still not rare enough**, and that is the honest gap left:
+personal homes plus births make the valley self-sufficient, so a player who
+does nothing still keeps 5–6 villagers alive and roughly half of them above 0.5
+faith. The god matters less than the design intends.
 
-The next thing to try: make `pray` yield to `eat` more strongly when the store
-is empty and faith is high (the literal score table lets 1.6·y² outbid hunger²),
-then re-run the 50-seed table. It is the single largest lever left.
+What changed the numbers versus the previous table (silent 20%, spam 30%,
+mixed 24%): villagers now claim and build their own homes, which shelter them
+from wolves and cold, and children are born at dawn with inherited weights, so
+the population grows instead of only declining. That is good for the fiction
+and bad for the god's leverage.
+
+The next lever to try, in order: make births require a believer parent
+(faith > 0.5) so generations follow faith rather than replace loss; add a small
+"doubt" drift to the bias when no omen or miracle has been witnessed for two
+days; then re-run this table. None of those are measured yet.
