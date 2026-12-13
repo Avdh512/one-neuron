@@ -19,7 +19,6 @@ var loading_fill: ColorRect
 var loading_title: Label
 var suppress_autosave: bool = false
 var pause_layer: Control
-var rotate_layer: Control
 var pause_btn: Button
 var mute_btn: Button
 var flash_btn: Button
@@ -59,7 +58,6 @@ var _audio_started: bool = false
 var _finished: bool = false
 var _touch_target: int = -1
 var _touch_time: float = -1.0
-var _rotate_acc: float = 0.0
 
 
 func _ready() -> void:
@@ -77,7 +75,6 @@ func _ready() -> void:
 
 	_build_pause()
 	_build_rename()
-	_build_rotate()
 	_build_loading()
 	_setup_audio()
 	_load_settings()
@@ -164,10 +161,6 @@ func _process(delta: float) -> void:
 		if sim.over and not _finished:
 			_finished = true
 			emit_signal("run_finished", sim.won, _epitaph())
-	_rotate_acc += delta
-	if _rotate_acc >= 0.5:
-		_rotate_acc = 0.0
-		_update_rotate()
 	if sim.day > 1 and tutorial_step > 0:
 		tutorial_step = 0
 		panel.status_t = 0.0
@@ -709,24 +702,6 @@ func _make_button(text: String, cb: Callable) -> Button:
 	return b
 
 
-func _build_rotate() -> void:
-	rotate_layer = Control.new()
-	rotate_layer.size = Vector2(480, 270)
-	rotate_layer.visible = false
-	rotate_layer.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(rotate_layer)
-	var dim := ColorRect.new()
-	dim.color = Pal.OUTLINE
-	dim.size = Vector2(480, 270)
-	rotate_layer.add_child(dim)
-	var l := Label.new()
-	l.text = "ROTATE DEVICE\nHOLD IT LANDSCAPE"
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.position = Vector2(90, 116)
-	l.size = Vector2(300, 40)
-	rotate_layer.add_child(l)
-
-
 func _build_loading() -> void:
 	loading_layer = Control.new()
 	loading_layer.size = Vector2(480, 270)
@@ -767,13 +742,6 @@ func show_loading(progress: float, text: String) -> void:
 func hide_loading() -> void:
 	if loading_layer != null:
 		loading_layer.visible = false
-
-
-func _update_rotate() -> void:
-	if rotate_layer == null:
-		return
-	var s := DisplayServer.window_get_size()
-	rotate_layer.visible = s.y > s.x and not OS.has_feature("headless")
 
 
 func _toggle_pause() -> void:

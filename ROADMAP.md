@@ -15,7 +15,8 @@ Legend: **done** · **partial** · **later**
 - **Old saves:** saves carry `SAVE_VERSION` plus a rules-and-map fingerprint.
 - **Continue freeze:** replay is chunked behind a loading bar.
 - **Autosave:** every dawn.
-- **Phone orientation:** landscape.
+- **Phone orientation:** no rotate gate; the game letterboxes in portrait and
+  fills landscape.
 - **Missing house sprites:** home frames were not in `props.png`; they are now
   at frames 24–26 and render in three stages.
 - **Bigger valley + obelisk:** the map is 48 × 30 with a scrolling camera and a
