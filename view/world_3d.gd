@@ -86,7 +86,7 @@ func _ready() -> void:
 	add_child(well_root)
 	altar_root = Node3D.new()
 	add_child(altar_root)
-	var plinth: Node3D = _instance_scene("res://assets/models/pillar.glb", 0.5)
+	var plinth: Node3D = _instance_scene("res://assets/models/altar.glb", 0.5)
 	altar_root.add_child(plinth)
 	var bust: Node3D = _instance_scene("res://assets/models/altar_top.glb", 0.45)
 	bust.position = Vector3(0, 1.05, 0)
@@ -182,10 +182,10 @@ func _build_environment() -> void:
 	environment.background_color = Color(0.055, 0.05, 0.085)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.62, 0.68, 0.86)
-	environment.ambient_light_energy = 0.55
+	environment.ambient_light_energy = 0.72
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.20, 0.22, 0.30)
-	environment.fog_density = 0.0075
+	environment.fog_density = 0.004
 	environment.fog_sun_scatter = 0.2
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_exposure = 1.05
@@ -217,10 +217,10 @@ func _build_environment() -> void:
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-	camera.fov = 34.0
-	camera.position = Vector3(18, 31, 45)
+	camera.fov = 44.0
+	camera.position = Vector3(20, 31, 46)
 	add_child(camera)
-	camera.look_at(Vector3(18, 0, 14), Vector3.UP)
+	camera.look_at(Vector3(20, 0, 15), Vector3.UP)
 	camera.current = true
 
 # ------------------------------------------------------------------ helpers
@@ -418,6 +418,9 @@ func _make_multimesh(scene_path: String, cells: Array[Vector2i], base_scale: flo
 	mm.mesh = mesh
 	mm.instance_count = cells.size()
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	# Explicit AABB: transforms are written after the node exists, and a stale
+	# AABB gets the whole forest frustum-culled on some drivers (seen in WebGL).
+	mmi.custom_aabb = AABB(Vector3(-60, -10, -60), Vector3(160, 60, 160))
 	mmi.multimesh = mm
 	# No material override: the mesh's own per-surface materials (foliage vs
 	# trunk) must survive, otherwise every surface takes the first one.
@@ -475,8 +478,11 @@ func _build_props() -> void:
 	rock_mm = _procedural_rocks(rocks)
 	bush_mm = _procedural_bushes(bushes)
 	for mmi in [tree_mm, rock_mm, bush_mm]:
-		if mmi != null:
+		if mmi != null and mmi.get_parent() == null:
 			add_child(mmi)
+	if tree_mm != null:
+			" instances=", tree_mm.multimesh.instance_count,
+			" aabb=", tree_mm.get_aabb())
 
 # Clean low-poly scenery, batched into MultiMeshes (2 draw calls for the whole
 # forest). Built procedurally so the palette is exact and nothing depends on
@@ -488,6 +494,9 @@ func _multimesh_of(mesh: Mesh, material: Material, count: int) -> MultiMeshInsta
 	mm.mesh = mesh
 	mm.instance_count = maxi(count, 0)
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	# Explicit AABB: transforms are written after the node exists, and a stale
+	# AABB gets the whole forest frustum-culled on some drivers (seen in WebGL).
+	mmi.custom_aabb = AABB(Vector3(-60, -10, -60), Vector3(160, 60, 160))
 	mmi.multimesh = mm
 	mmi.material_override = material
 	return mmi
@@ -514,7 +523,6 @@ func _procedural_trees(cells: Array[Vector2i]) -> MultiMeshInstance3D:
 	cm.albedo_color = Color(0.16, 0.33, 0.20)
 	cm.roughness = 0.9
 	var canopy_mm: MultiMeshInstance3D = _multimesh_of(canopy, cm, cells.size())
-	add_child(canopy_mm)
 	for i in range(cells.size()):
 		var c: Vector2i = cells[i]
 		var h: float = float((c.x * 37 + c.y * 19) % 100) / 100.0
@@ -562,6 +570,19 @@ func _procedural_bushes(cells: Array[Vector2i]) -> MultiMeshInstance3D:
 	return mmi
 
 func _build_ground() -> void:
+	# Land plate under and around the valley so the map reads as terrain,
+	# not as a floating stage.
+	var plate_mesh: PlaneMesh = PlaneMesh.new()
+	plate_mesh.size = Vector2(90, 80)
+	var plate_mat: StandardMaterial3D = StandardMaterial3D.new()
+	plate_mat.albedo_color = Color(0.20, 0.26, 0.19)
+	plate_mat.roughness = 0.95
+	var plate: MeshInstance3D = MeshInstance3D.new()
+	plate.mesh = plate_mesh
+	plate.material_override = plate_mat
+	plate.position = Vector3(20, -0.06, 15)
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(plate)
 	var w: World = sim.world
 	var verts: PackedVector3Array = []
 	var norms: PackedVector3Array = []
@@ -585,7 +606,7 @@ func _build_ground() -> void:
 				World.TILE_WELL, World.TILE_ALTAR_IDLE, World.TILE_ALTAR_ACTIVE:
 					col = Color(0.50, 0.35, 0.23)
 				_:
-					col = Color(0.295, 0.415, 0.235) if (x + y) % 3 != 0 else Color(0.305, 0.425, 0.240)
+					col = Color(0.295, 0.415, 0.235) if (x + y) % 3 != 0 else Color(0.300, 0.418, 0.237)
 			if Vector2i(x, y) == w.shelter_tile:
 				col = Color(0.44, 0.30, 0.20)
 			col = col.lightened(float((x * 31 + y * 17) % 7) * 0.012).srgb_to_linear()
@@ -763,7 +784,7 @@ func _update_villagers(delta: float) -> void:
 		var v: Villager = sim.villagers[i]
 		root.visible = true
 		var body: Node3D = root.get_node("Body") as Node3D
-		var target_scale: float = 0.52 if v.is_child() else 0.76
+		var target_scale: float = 0.42 if v.is_child() else 0.60
 		body.scale = Vector3.ONE * lerpf(body.scale.x, target_scale, clampf(delta * 4.0, 0.0, 1.0))
 		var target: Vector3 = Vector3(v.pos.x, 0, v.pos.y)
 		# Render interpolation between sim ticks.
@@ -823,13 +844,13 @@ func _update_bushes() -> void:
 
 func _update_lighting() -> void:
 	var phase: int = sim.phase()
-	var amb: float = 0.55
-	var energy: float = 1.2
+	var amb: float = 0.72
+	var energy: float = 1.35
 	var tilt: float = -48.0
 	match phase:
 		Systems.PHASE_DAWN:
-			amb = 0.34
-			energy = 0.7
+			amb = 0.5
+			energy = 0.95
 			tilt = -22.0
 			sun.light_color = Color(1.0, 0.80, 0.62)
 		Systems.PHASE_DUSK:
@@ -843,8 +864,8 @@ func _update_lighting() -> void:
 			tilt = -62.0
 			sun.light_color = Color(0.55, 0.62, 0.90)
 		_:
-			amb = 0.55
-			energy = 1.2
+			amb = 0.72
+			energy = 1.35
 			tilt = -48.0
 			sun.light_color = Color(1.0, 0.94, 0.84)
 	environment.ambient_light_energy = amb

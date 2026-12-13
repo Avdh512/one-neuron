@@ -123,7 +123,9 @@ func refresh(sim: Sim, selected: int, presence: float, costs: Array) -> void:
 	top_presence_bar.value = sim.god.presence
 	top_faith.text = "mean faith %.2f" % sim.mean_faith
 	top_alive.text = "alive %d · food %d · wood %d" % [sim.alive_count, sim.food_store, sim.wood_store]
-	log_label.text = "\n".join(sim.recent_log_lines(6))
+	var lines: Array[String] = sim.recent_log_lines(6)
+	log_label.text = "\n".join(lines)
+	log_box.visible = not lines.is_empty()
 
 func set_perf_text(text: String) -> void:
 	if _perf_on:
