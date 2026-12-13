@@ -12,6 +12,12 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 <a href="https://github.com/Avdh512/one-neuron/blob/main/RESEARCH.md">
   <img src="https://img.shields.io/badge/READ-THE%20STUDY-e8913a?style=for-the-badge&logo=readthedocs&logoColor=white" height="40" alt="Research">
 </a>
+<a href="https://one-neuron-2-5d.surge.sh">
+  <img src="https://img.shields.io/badge/2.5D%20MIRROR-Surge-8a5cf6?style=for-the-badge&logo=lightning&logoColor=white" height="40" alt="2.5D mirror">
+</a>
+<a href="https://one-neuron-3d.surge.sh">
+  <img src="https://img.shields.io/badge/3D%20BUILD-Surge-e8913a?style=for-the-badge&logo=lightning&logoColor=white" height="40" alt="3D build">
+</a>
 <a href="https://github.com/Avdh512/one-neuron">
   <img src="https://img.shields.io/badge/SOURCE-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Source">
 </a>
@@ -31,7 +37,8 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 <br><br>
 
 <a href="https://avdh512.github.io/one-neuron/"><b>Live 2.5D</b></a> &nbsp;·&nbsp;
-<a href="https://github.com/Avdh512/one-neuron/tree/3d"><b>3D branch</b></a> &nbsp;·&nbsp;
+<a href="https://one-neuron-2-5d.surge.sh"><b>Mirror</b></a> &nbsp;·&nbsp;
+<a href="https://one-neuron-3d.surge.sh"><b>3D build</b></a> &nbsp;·&nbsp;
 <a href="RESEARCH.md"><b>Research</b></a> &nbsp;·&nbsp;
 <a href="PERF.md"><b>Performance</b></a> &nbsp;·&nbsp;
 <a href="DESIGN.md"><b>Design pass</b></a> &nbsp;·&nbsp;
@@ -199,15 +206,13 @@ The README of the build log lives in [`RESEARCH.md#7-bugs-and-deviations`](RESEA
 
 This repository carries two takes on the same premise:
 
-| Branch | Look | Status |
+| Branch | Look | Play it |
 |:---|:---|:---|
-| **main / 2.5d** | hand-drawn pixel art, y-sorted upright props, shader night | the build this README and the study describe |
-| **3d** | true 3D valley with modelled trees, characters and houses | sister branch, same simulation premise |
+| **main / 2.5d** | hand-drawn pixel art, y-sorted upright props, shader night | [Pages](https://avdh512.github.io/one-neuron/) · [Surge mirror](https://one-neuron-2-5d.surge.sh) |
+| **3d** | true 3D valley with modelled trees, characters and houses | [Surge](https://one-neuron-3d.surge.sh) · [branch](https://github.com/Avdh512/one-neuron/tree/3d) |
 
-The 2.5D build is the one deployed at
-[avdh512.github.io/one-neuron](https://avdh512.github.io/one-neuron/); the 3D
-branch is browsable at
-[github.com/Avdh512/one-neuron/tree/3d](https://github.com/Avdh512/one-neuron/tree/3d).
+The 2.5D build on GitHub Pages is the canonical one and always has the newest
+export; the Surge mirrors are copies and may lag a deploy behind.
 
 ## 🌱 Standing on the shoulders of a valley
 
