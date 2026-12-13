@@ -13,10 +13,15 @@ var outlines: Array[Sprite2D] = []
 var shadows: Array[Sprite2D] = []
 var selected_id: int = -1
 var targeting: bool = false
+var bubble_id: int = -1
+var bubble_text: String = ""
+var bubble_t: float = 0.0
+var font: Font
 
 
 func _ready() -> void:
 	z_index = 4
+	font = load("res://assets/font/Silkscreen-Regular.ttf")
 
 
 func bind(sim_ref: Sim, prop_parent: Node2D, shadow_parent: Node2D) -> void:
@@ -31,7 +36,7 @@ func bind(sim_ref: Sim, prop_parent: Node2D, shadow_parent: Node2D) -> void:
 		halo.vframes = ROWS
 		halo.centered = true
 		halo.offset = Vector2(0, -6)
-		halo.modulate = Color(0.850980, 0.831373, 0.780392, 0.55)
+		halo.modulate = Color(0.850980, 0.831373, 0.780392, 0.68)
 		halo.visible = false
 		prop_parent.add_child(halo)
 		outlines.append(halo)
@@ -53,9 +58,11 @@ func bind(sim_ref: Sim, prop_parent: Node2D, shadow_parent: Node2D) -> void:
 		shadows.append(shd)
 
 
-func refresh() -> void:
+func refresh(dt: float = 0.0) -> void:
 	if sim == null:
 		return
+	if bubble_t > 0.0:
+		bubble_t = maxf(0.0, bubble_t - dt)
 	for i in sprites.size():
 		var s: Sprite2D = sprites[i]
 		var halo: Sprite2D = outlines[i]
@@ -75,16 +82,18 @@ func refresh() -> void:
 		var base := Vector2(v.pos.x * 8.0, v.pos.y * 8.0 + 4.0).round()
 		if child:
 			base.y += 2.0
-		s.position = base
-		halo.position = base
+		var walking := v.path_i < v.path.size()
+		var bob := -1.0 if walking and int(sim.tick / 8 + v.id) % 2 == 1 else 0.0
+		s.position = base + Vector2(0, bob)
+		halo.position = base + Vector2(0, bob)
 		s.frame_coords = Vector2i(_frame_for(v), v.variant)
 		halo.frame_coords = s.frame_coords
 		s.flip_h = _facing_left(v)
 		halo.flip_h = s.flip_h
-		s.scale = Vector2(0.75, 0.75) if child else Vector2.ONE
-		halo.scale = Vector2(0.86, 0.86) if child else Vector2(1.14, 1.14)
+		s.scale = Vector2(0.80, 0.80) if child else Vector2(1.20, 1.20)
+		halo.scale = Vector2(0.92, 0.92) if child else Vector2(1.34, 1.34)
 		shd.position = base + Vector2(0, -1)
-		shd.scale = Vector2(0.75, 0.75) if child else Vector2.ONE
+		shd.scale = Vector2(0.85, 0.85) if child else Vector2(1.10, 1.10)
 	queue_redraw()
 
 
@@ -119,6 +128,15 @@ func _facing_left(v: Villager) -> bool:
 	return false
 
 
+func show_bubble(id: int, text: String, seconds: float = 2.4) -> void:
+	if sim == null or id < 0 or id >= sim.villagers.size() or not sim.villagers[id].alive:
+		return
+	bubble_id = id
+	bubble_text = text
+	bubble_t = seconds
+	queue_redraw()
+
+
 func _draw() -> void:
 	if sim == null:
 		return
@@ -132,7 +150,11 @@ func _draw() -> void:
 		var v := sim.villagers[selected_id]
 		if v.alive:
 			var p := (v.pos * 8.0).round()
-			draw_rect(Rect2(p + Vector2(-5, 1), Vector2(11, 3)), Color(0.223529, 0.815686, 0.847059, 1.0), false, 1.0)
+			var col := Color(0.223529, 0.815686, 0.847059, 1.0)
+			draw_line(p + Vector2(-5, 1), p + Vector2(-2, 1), col, 1.0)
+			draw_line(p + Vector2(-5, 1), p + Vector2(-5, 3), col, 1.0)
+			draw_line(p + Vector2(5, 1), p + Vector2(2, 1), col, 1.0)
+			draw_line(p + Vector2(5, 1), p + Vector2(5, 3), col, 1.0)
 	# one readable status glyph over each head: sick, praying, scared, hungry
 	for v in sim.villagers:
 		if not v.alive:
@@ -152,3 +174,23 @@ func _draw() -> void:
 		elif v.satiety < 25.0:
 			draw_rect(Rect2(p + Vector2(-1, 0), Vector2(4, 2)), Pal.BLOOD)
 			draw_rect(Rect2(p + Vector2(0, 2), Vector2(2, 1)), Pal.BLOOD)
+	if bubble_t > 0.0 and bubble_id >= 0 and bubble_id < sim.villagers.size():
+		var bv: Villager = sim.villagers[bubble_id]
+		if bv.alive:
+			var text := bubble_text.substr(0, 24)
+			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 6.0
+			var bp := (bv.pos * 8.0).round() + Vector2(-w * 0.5, -30)
+			var rect := Rect2(bp, Vector2(w, 11))
+			draw_rect(rect, Pal.SHADOW)
+			draw_rect(rect, Pal.STONE_L, false, 1.0)
+			draw_line(Vector2(bv.pos.x * 8.0, rect.end.y), Vector2(bv.pos.x * 8.0, rect.end.y + 3), Pal.STONE_L, 1.0)
+			draw_string(font, Vector2(rect.position.x + 3, rect.position.y + 8), text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Pal.BONE)
+	elif selected_id >= 0 and selected_id < sim.villagers.size():
+		var sv: Villager = sim.villagers[selected_id]
+		if sv.alive:
+			var label := sv.vname.to_upper()
+			var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 6.0
+			var lp := (sv.pos * 8.0).round() + Vector2(-lw * 0.5, -25)
+			draw_rect(Rect2(lp, Vector2(lw, 9)), Pal.SHADOW)
+			draw_string(font, Vector2(lp.x + 3, lp.y + 7), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Pal.DIVINE)

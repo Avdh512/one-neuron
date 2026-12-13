@@ -17,6 +17,7 @@ func _init() -> void:
 	_test_starving_believer_prays()
 	_test_world_invariants(cfg)
 	_test_map(cfg)
+	_test_obelisk(cfg)
 	_test_day_rollover(cfg)
 	_test_homes(cfg)
 	_test_miracle_snapshot(cfg)
@@ -160,6 +161,15 @@ func _test_map(cfg: Config) -> void:
 	ok(loaded, "data/map.txt loads")
 	ok(loaded and world.trees.size() > 0, "the map has trees (%d)" % world.trees.size())
 	ok(loaded and world.bushes.size() > 0, "the map has bushes (%d)" % world.bushes.size())
+
+
+func _test_obelisk(cfg: Config) -> void:
+	var sim := Sim.new(cfg, 22)
+	ok(sim.world.obelisk_cell.x >= 0, "the map has a central obelisk")
+	sim.obelisk_next = 0
+	sim._update_obelisk()
+	ok(sim.obelisk_last_tick == sim.tick, "the obelisk emits a growth pulse")
+	ok(sim.obelisk_next > sim.tick, "the next obelisk pulse is scheduled")
 
 
 func _test_day_rollover(cfg: Config) -> void:

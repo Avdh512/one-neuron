@@ -9,13 +9,19 @@ Legend: **done** · **partial** · **later**
 ## Ship blockers fixed
 
 - **Map not packed:** `export_presets.cfg` now includes `data/map.txt`; the
-  export check reports 93 trees and 8 bushes.
+  export check reports 111 trees and 13 bushes.
 - **Regression guard:** CI runs `tools/check_pack.py` and a native
   `--main-pack` check (`tools/check_export.gd`) that fails when trees are empty.
 - **Old saves:** saves carry `SAVE_VERSION` plus a rules-and-map fingerprint.
 - **Continue freeze:** replay is chunked behind a loading bar.
 - **Autosave:** every dawn.
 - **Phone orientation:** landscape.
+- **Missing house sprites:** home frames were not in `props.png`; they are now
+  at frames 24–26 and render in three stages.
+- **Bigger valley + obelisk:** the map is 48 × 30 with a scrolling camera and a
+  central obelisk that periodically regrows nearby bushes.
+- **Readable villagers:** distinct robe/hair colours, bright sashes, a larger
+  sprite scale, a light rim and a working selection bracket.
 
 ## Phase 0 — Fix the learning
 
@@ -23,7 +29,7 @@ Legend: **done** · **partial** · **later**
 |---|---|---|---|
 | 0.1 | Miracle witnesses snapshot `x[2] = 1` | **done** | `_witness_learn` refreshes features before queueing; covered by a test |
 | 0.2 | True/false omens train `x[3] = 1/0` | **done** | `_update_omen` refreshes after the result and trust change; covered by a test |
-| 0.3 | Rebalance silence vs active play | **done** | 200 seeds: silent 8 %, spam 58 %, mixed 64.5 %; config flags remain for experiments |
+| 0.3 | Rebalance silence vs active play | **done** | 100 seeds: silent 8 %, spam 69 %, mixed 72 %; config flags remain for experiments |
 | 0.4 | Docs agree on tests, nodes, draw calls | **done** | README/PERF/RESEARCH reconciled after the final measurement |
 
 ## Phase 1 — Let players read minds

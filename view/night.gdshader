@@ -5,10 +5,11 @@ uniform vec4 tint : source_color = vec4(0.0509804, 0.0431373, 0.0784314, 1.0);
 uniform float darkness = 0.0;
 uniform vec2 light_pos[4];
 uniform float light_strength[4];
+uniform vec2 world_size = vec2(320.0, 240.0);
 uniform sampler2D light_tex : filter_nearest, repeat_disable;
 
 void fragment() {
-	vec2 px = UV * vec2(320.0, 240.0);
+	vec2 px = UV * world_size;
 	float lit = 0.0;
 	for (int i = 0; i < 4; i++) {
 		if (light_strength[i] <= 0.001) {

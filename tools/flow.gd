@@ -36,7 +36,7 @@ func _process(_delta: float) -> bool:
 	_check(hud.sim.god.omen_active, "omen is active in the sim")
 	# clicking a villager selects them
 	var v: Villager = hud.sim.villagers[2]
-	var pos := (v.pos * 8.0)
+	var pos: Vector2 = (v.pos * 8.0) + hud.world_view.position
 	hud._on_map_click(pos, false)
 	_check(hud.selected == 2, "clicking a villager selects it")
 	# pause toggle

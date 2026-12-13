@@ -602,7 +602,7 @@ def build_canopy_shadow():
 
 
 # ----------------------------------------------------------- villagers 8x12 ---
-ROBES = [DIRT, STONE_D, BONE, WATER, BLOOD, WOOD]
+ROBES = [BLOOD, WATER, BONE, DIRT, FIRE, STONE_D]
 POSES = ["walk0", "walk1", "walk2", "walk3", "idle0", "idle1",
          "pray0", "pray1", "sleep", "eat", "flee0", "flee1", "dead",
          "gather0", "build0", "comfort0"]
@@ -612,9 +612,10 @@ def villager(seed, variant, pose):
     """8x12, 3/4 top-down. Standing poses keep their feet on row 11."""
     rng = random.Random(SEED * 131 + seed * 17 + variant * 7 + POSES.index(pose))
     robe = ROBES[variant]
-    robe_light = [SKIN, STONE_L, BONE, WATER, BLOOD, DIRT][variant]
+    robe_light = [BONE, WATER, BONE, SKIN, BONE, STONE_L][variant]
     robe_dark = SHADOW
-    hair = WOOD
+    hair = [WOOD, SHADOW, BLOOD, BONE, WOOD, SHADOW][variant]
+    sash = [BONE, FIRE, WATER, WATER, BONE, BONE][variant]
     skin = SKIN
     c = Canvas(8, 12)
 
@@ -666,6 +667,12 @@ def villager(seed, variant, pose):
     c.px(6, body_y + 3, robe_dark)
     if kneeling:
         c.rect(1, body_y + 4, 6, 1, robe_dark)   # knees on the ground
+
+    # a bright sash: the strongest read at 1x, different on every variant
+    for i in range(1, 5):
+        c.px(1 + i, body_y + 1 + (i % 2), sash)
+    c.px(1, body_y, sash)
+    c.px(5, body_y, sash)
 
     # arms
     swing = [0, -1, 0, 1][f] if pose.startswith("walk") else 0
@@ -737,14 +744,15 @@ def villager(seed, variant, pose):
         c.px(6, head_y + 4, robe)
         c.px(2, head_y, robe_light)
         c.px(5, head_y, robe_light)
-    elif variant == 2:    # long hair
+    elif variant == 2:    # long red hair with a bone headband
         c.rect(1, head_y, 6, 2, hair)
         c.rect(1, head_y + 2, 1, 5, hair)
         c.rect(6, head_y + 2, 1, 5, hair)
         c.px(1, head_y + 7, hair)
         c.px(6, head_y + 7, hair)
-        c.px(2, head_y + 1, WOOD)
-        c.px(3, head_y, WOOD)
+        c.rect(1, head_y + 2, 6, 1, BONE)
+        c.px(2, head_y + 1, hair)
+        c.px(3, head_y, hair)
     elif variant == 3:    # bald with a beard
         c.px(2, head_y, BONE)
         c.px(3, head_y, BONE)
@@ -754,22 +762,24 @@ def villager(seed, variant, pose):
         c.px(6, head_y + 4, BONE)
         c.px(1, head_y + 1, hair)
         c.px(6, head_y + 1, hair)
-    elif variant == 4:    # wide brim hat
+    elif variant == 4:    # wide brim hat with a fire band
         c.rect(1, head_y + 1, 6, 1, WOOD)          # brim
         c.rect(2, head_y, 4, 1, WOOD)              # crown
         c.rect(2, head_y - 1, 4, 1, WOOD)          # tall crown
-        c.rect(3, head_y - 1, 2, 1, GRASS_D)
-        c.px(1, head_y + 1, GRASS)
+        c.rect(3, head_y - 1, 2, 1, FIRE)
+        c.rect(2, head_y + 1, 4, 1, FIRE)          # band
         c.px(1, head_y + 3, hair)
         c.px(6, head_y + 3, hair)
         c.px(2, head_y + 2, skin)
-    else:                 # cap with a side brim
-        c.rect(2, head_y, 4, 1, GRASS_D)
-        c.px(5, head_y + 1, GRASS_D)
-        c.px(6, head_y + 1, GRASS_D)
+    else:                 # cap with a side brim and a bone feather
+        c.rect(2, head_y, 4, 1, STONE_D)
+        c.px(5, head_y + 1, STONE_D)
+        c.px(6, head_y + 1, STONE_D)
         c.px(1, head_y + 1, hair)
         c.px(1, head_y + 2, hair)
-        c.px(2, head_y, GRASS)
+        c.px(2, head_y, STONE_L)
+        c.px(6, head_y - 1, BONE)
+        c.px(7, head_y - 2, BONE)
 
     # face: eyes on row +3, mouth on row +4
     if kneeling:
@@ -1559,6 +1569,79 @@ def prop_home(stage):
     return c
 
 
+def prop_obelisk():
+    c = Canvas(PROP_W, PROP_H)
+    # stepped base
+    c.rect(8, 23, 8, 3, STONE_D)
+    c.rect(9, 22, 6, 1, STONE_L)
+    # tapered pillar
+    c.rect(9, 8, 6, 14, STONE_D)
+    c.rect(10, 7, 4, 1, STONE_D)
+    c.rect(11, 3, 2, 4, STONE_D)
+    c.rect(9, 8, 1, 14, STONE_L)
+    c.rect(12, 9, 1, 12, SHADOW)
+    # rune and cap
+    c.rect(11, 12, 2, 5, BONE)
+    c.rect(10, 14, 4, 1, BONE)
+    c.rect(10, 3, 4, 1, STONE_L)
+    c.px(11, 2, STONE_L)
+    c.outline()
+    _shadow(c, 12, 25, 10, 2)
+    return c
+
+
+def prop_lantern():
+    c = Canvas(PROP_W, PROP_H)
+    c.rect(11, 10, 2, 16, WOOD)
+    c.rect(8, 6, 8, 6, STONE_D)
+    c.rect(9, 7, 6, 4, SHADOW)
+    c.rect(10, 7, 4, 4, FIRE)
+    c.px(10, 8, BONE)
+    c.rect(7, 6, 10, 1, STONE_L)
+    c.px(12, 5, STONE_L)
+    c.outline()
+    _shadow(c, 12, 25, 8, 2)
+    return c
+
+
+def prop_bench():
+    c = Canvas(PROP_W, PROP_H)
+    c.rect(5, 17, 14, 2, WOOD)
+    c.rect(5, 15, 14, 1, DIRT)
+    c.rect(5, 19, 2, 5, WOOD)
+    c.rect(17, 19, 2, 5, WOOD)
+    c.rect(6, 15, 1, 2, WOOD)
+    c.rect(17, 15, 1, 2, WOOD)
+    c.outline()
+    _shadow(c, 12, 24, 12, 2)
+    return c
+
+
+def prop_fence():
+    c = Canvas(PROP_W, PROP_H)
+    for x in (4, 11, 18):
+        c.rect(x, 15, 2, 9, WOOD)
+        c.px(x, 14, DIRT)
+    c.rect(4, 17, 16, 1, DIRT)
+    c.rect(4, 20, 16, 1, DIRT)
+    c.outline()
+    _shadow(c, 12, 24, 16, 2)
+    return c
+
+
+def prop_planter():
+    c = Canvas(PROP_W, PROP_H)
+    c.rect(7, 19, 10, 5, WOOD)
+    c.rect(8, 19, 8, 1, DIRT)
+    c.rect(8, 20, 8, 2, DIRT)
+    for x, col in ((9, GRASS_L), (12, FIRE), (15, BONE), (10, BONE), (14, GRASS_L)):
+        c.px(x, 18, col)
+        c.px(x, 17, col)
+    c.outline()
+    _shadow(c, 12, 24, 10, 2)
+    return c
+
+
 def build_props():
     cells = [
         prop_tree(SEED + 60, 0), prop_tree(SEED + 61, 1),
@@ -1566,10 +1649,13 @@ def build_props():
         prop_bush(SEED + 64, True), prop_bush(SEED + 65, False),
         prop_well(), prop_altar(False),
         prop_altar(True), prop_shelter(0), prop_shelter(1), prop_shelter(2),
-        prop_corpse(), prop_fire(0, True), prop_fire(1, True), Canvas(PROP_W, PROP_H),
-        prop_fire(2, True), prop_fire(3, True), prop_fire(0, False),
+        prop_corpse(),
         Canvas(PROP_W, PROP_H), Canvas(PROP_W, PROP_H), Canvas(PROP_W, PROP_H),
-        Canvas(PROP_W, PROP_H), Canvas(PROP_W, PROP_H),
+        prop_fire(0, True), prop_fire(1, True), prop_fire(2, True), prop_fire(3, True),
+        prop_fire(0, False), Canvas(PROP_W, PROP_H), Canvas(PROP_W, PROP_H),
+        prop_home(0), prop_home(1), prop_home(2), prop_home(2),
+        prop_obelisk(),
+        prop_lantern(), prop_bench(), prop_fence(), prop_planter(),
     ]
     img = sheet(8, 4, PROP_W, PROP_H)
     for i, cell in enumerate(cells):
@@ -1791,7 +1877,7 @@ asserted by the generator.
 | `light.png` | 64x64 | 1 | dithered stepped circle for the night mask |
 | `logo.png` | 160x32 | 1 | title wordmark |
 | `icon_512.png` | 512x512 | 1 | app icon (divine asset) |
-| `props.png` | 24x28 | 32 (8x4) | 2.5D upright props: tree a/b, rock a/b, bush full/empty, well, altar idle/active, shelter 0-2, corpse, fire lit 0-3, fire unlit, personal home 0-2 |
+| `props.png` | 24x28 | 32 (8x4) | 2.5D upright props: tree a/b, rock a/b, bush full/empty, well, altar idle/active, shelter 0-2, corpse, fire lit 0-3, fire unlit, personal home 0-2, obelisk, lantern, bench, fence, planter |
 | `tiles.png` rows 3-8 | 8x8 | 48 | ground transitions, one per 4-bit neighbour mask: 16 dirt-with-grass, 32 water-with-bank (two animation phases) |
 | `decor.png` | 16x16 | 10 (4x3) | flat ground detail: tuft, flower, pebbles, mushroom, stump, leaves, bones, puddle, reeds, lily pad |
 | `smoke.png` | 8x8 | 3 | chimney smoke above finished homes |

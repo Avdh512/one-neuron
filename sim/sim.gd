@@ -44,6 +44,8 @@ var traveller_spawned: bool = false
 var rumour_day: int = -1
 var last_season: int = -1
 var last_act_day: int = 1
+var obelisk_next: int = 0
+var obelisk_last_tick: int = -10000
 
 var faith_history: Array[float] = []
 var miracle_days: Array[int] = []
@@ -84,6 +86,8 @@ func reset(seed: int) -> void:
 	last_wolf_day = -1
 	last_season = 0
 	last_act_day = 1
+	obelisk_next = int(cfg.obelisk_period * 60.0)
+	obelisk_last_tick = -10000
 	traveller_spawned = false
 	rumour_day = -1
 	history.clear()
@@ -185,6 +189,7 @@ func step() -> void:
 	_update_promise()
 	_update_presence()
 	world.update_bushes(DT * regrow_scale())
+	_update_obelisk()
 	if tick % 120 == 0:
 		world.prune_corpses(tick)
 	chat_cd -= DT
@@ -857,7 +862,7 @@ func _spawn_wolves() -> void:
 		n += 1
 	if is_winter():
 		n += 1
-	var points := [Vector2i(6, 1), Vector2i(20, 1), Vector2i(33, 1)]
+	var points := [Vector2i(6, 1), Vector2i(24, 1), Vector2i(41, 1)]
 	for i in wolves.size():
 		wolves[i].alive = false
 	var count := mini(n, wolves.size())
@@ -988,6 +993,29 @@ func _update_presence() -> void:
 	god.presence = clampf(god.presence, 0.0, cfg.presence_max)
 
 
+func _update_obelisk() -> void:
+	if world.obelisk_cell.x < 0 or tick < obelisk_next:
+		return
+	var centre := world.centre(world.obelisk_cell)
+	var grown := 0
+	for i in world.bushes.size():
+		if grown >= cfg.obelisk_growth:
+			break
+		if world.bush_ready[i] == 1:
+			continue
+		if world.centre(world.bushes[i]).distance_to(centre) <= cfg.obelisk_radius:
+			world.bush_ready[i] = 1
+			world.bush_timer[i] = 0.0
+			grown += 1
+	if cfg.obelisk_berries > 0:
+		world.add_berry(cfg.obelisk_berries)
+	if grown == 0:
+		world.add_berry(1)
+	obelisk_last_tick = tick
+	events.push(Defs.Ev.OBELISK, grown, 0)
+	obelisk_next = tick + int(cfg.obelisk_period * 60.0) + rng.range_i(-240, 240)
+
+
 # ------------------------------------------------------------------- births ---
 func _next_name() -> String:
 	var start := rng.range_i(0, NAMES.size() - 1)
@@ -1102,7 +1130,8 @@ func _birth(a: Villager, b: Villager, cell: Vector2i, home_i: int) -> void:
 	if child == null:
 		return
 	var slot := child.id
-	child.setup(slot, rng.range_i(0, 5), cell, rng, cfg, _next_name())
+	var variant_roll := rng.range_i(0, 5)
+	child.setup(slot, (a.variant + b.variant + variant_roll) % 6, cell, rng, cfg, _next_name())
 	child.alive = true
 	child.unborn = false
 	child.gen = maxi(a.gen, b.gen) + 1
@@ -1215,6 +1244,8 @@ func state_hash() -> int:
 	h = _mix(h, rumour_day)
 	h = _mix(h, last_season)
 	h = _mix(h, last_act_day)
+	h = _mix(h, obelisk_next)
+	h = _mix(h, obelisk_last_tick)
 	h = _mix(h, rng.s)
 	for v in villagers:
 		h = _mix(h, v.id)
@@ -1265,7 +1296,8 @@ func rules_hash() -> int:
 		cfg.days_to_survive, cfg.home_protect_radius, cfg.witness_radius,
 		cfg.bush_regrow, cfg.rain_chance, cfg.fever_chance, cfg.wolf_damage,
 		cfg.wound_damage, cfg.satiety_rate, cfg.warmth_rate, cfg.wolf_speed,
-		cfg.villager_speed,
+		cfg.villager_speed, cfg.obelisk_period, cfg.obelisk_radius,
+		cfg.obelisk_growth, cfg.obelisk_berries,
 	]
 	for n in nums:
 		h = _mix(h, int(float(n) * 10000.0))

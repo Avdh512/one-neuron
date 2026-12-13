@@ -9,7 +9,7 @@ Re-running produces the same map.
 import os
 import random
 
-W, H = 40, 30
+W, H = 48, 30
 rng = random.Random(7717)
 m = [["." for _ in range(W)] for _ in range(H)]
 
@@ -34,24 +34,24 @@ for y in range(1, 9):
 # north forest, with a cleared corridor down the middle and trails to the bushes
 for y in range(1, 9):
     for x in range(1, W - 1):
-        if 19 <= x <= 21:
+        if 23 <= x <= 25:
             continue
         if rng.random() < 0.13:
             put(x, y, "T")
 
 # forest trails (dirt), so every bush and the wolf gaps stay reachable
-for x in range(4, 34):
+for x in range(4, 42):
     put(x, 9, ",")
-for x, y0, y1 in ((6, 5, 9), (11, 4, 9), (16, 6, 9), (24, 5, 9), (29, 7, 9)):
+for x, y0, y1 in ((6, 5, 9), (12, 4, 9), (18, 6, 9), (30, 5, 9), (36, 7, 9)):
     for y in range(y0, y1 + 1):
         put(x, y, ",")
 
 # river down the east side, with a dirt bank
 for y in range(5, 27):
-    for x in range(34, 37):
+    for x in range(42, 45):
         put(x, y, "~")
-    put(33, y, ",")
-    put(32, y, ".")
+    put(41, y, ",")
+    put(40, y, ".")
 
 # west rock cluster
 for x, y in ((2, 12), (3, 12), (2, 13), (3, 13), (4, 14), (2, 14),
@@ -59,10 +59,10 @@ for x, y in ((2, 12), (3, 12), (2, 13), (3, 13), (4, 14), (2, 14),
              (3, 17), (5, 16), (6, 17)):
     put(x, y, "#")
 
-# central plaza: a ragged oval, not a rectangle
+# central plaza: a ragged oval around the obelisk
 for y in range(10, 22):
-    for x in range(11, 30):
-        dx = (x - 20) / 5.9
+    for x in range(15, 35):
+        dx = (x - 24) / 7.2
         dy = (y - 15.5) / 3.2
         edge = 1.0 + (rng.random() - 0.5) * 0.18
         if dx * dx + dy * dy <= edge:
@@ -70,47 +70,49 @@ for y in range(10, 22):
 
 # paths out of the plaza
 for y in range(9, 12):
-    put(20, y, ",")
-for x in range(7, 14):
+    put(24, y, ",")
+for x in range(7, 18):
     put(x, 15, ",")
-for x in range(27, 34):
+for x in range(31, 42):
     put(x, 15, ",")
 for y in range(19, 25):
-    put(20, y, ",")
+    put(24, y, ",")
 
-# bushes
-for x, y in ((6, 4), (11, 3), (16, 5), (24, 4), (29, 6), (8, 10), (31, 10), (27, 22)):
+# bushes, including four around the obelisk so its pulse has something to grow
+for x, y in ((6, 4), (12, 3), (18, 5), (30, 4), (36, 6), (8, 10), (38, 10), (29, 22), (38, 22),
+             (27, 11), (21, 11), (27, 19), (21, 19)):
     put(x, y, "b")
 
 # a few scattered trees and rocks on the southern grass
-for x, y in ((5, 20), (9, 23), (30, 20), (33, 25), (12, 25), (24, 25),
-             (7, 25), (29, 16), (14, 22)):
+for x, y in ((5, 20), (9, 23), (36, 20), (39, 25), (12, 25), (28, 25),
+             (7, 25), (35, 16), (14, 22), (44, 12)):
     put(x, y, "T")
-for x, y in ((6, 21), (31, 23), (10, 26)):
+for x, y in ((6, 21), (37, 23), (10, 26)):
     put(x, y, "#")
 
 # landmarks
 put(20, 15, "F")   # fire
 put(16, 15, "W")   # well
-put(24, 15, "A")   # altar
-put(20, 18, "S")   # shelter site
+put(28, 15, "A")   # altar
+put(24, 18, "S")   # shelter site
+put(24, 15, "O")   # obelisk, in the middle
 
 # make sure the three spawn gaps are open
-for x in (6, 20, 33):
+for x in (6, 24, 41):
     for y in (1, 2, 3):
         put(x, y, ".")
 
 # clear the plaza surroundings
 for y in range(10, 23):
-    for x in range(12, 29):
+    for x in range(16, 34):
         if m[y][x] == "T":
-            m[y][x] = "," if 13 <= x <= 27 and 11 <= y <= 19 else "."
+            m[y][x] = "," if 17 <= x <= 32 and 11 <= y <= 19 else "."
 
 # villagers start around the fire
 for x, y in ((19, 14), (21, 14), (19, 16), (21, 16), (20, 13), (20, 17)):
     put(x, y, ",")
 
-BLOCKED = set("T#~fb")
+BLOCKED = set("T#~fbO")
 start = (20, 15)
 seen = {start}
 stack = [start]
@@ -122,7 +124,7 @@ while stack:
             seen.add((nx, ny))
             stack.append((nx, ny))
 
-must = [(20, 15), (16, 15), (24, 15), (20, 18), (6, 5), (31, 9), (6, 1), (33, 1), (27, 21)]
+must = [(20, 15), (16, 15), (28, 15), (24, 18), (24, 13), (6, 5), (41, 9), (6, 1), (41, 1), (27, 21)]
 for p in must:
     if p not in seen:
         raise SystemExit(f"map not connected at {p}")

@@ -22,12 +22,12 @@ answers three questions.
 
 We played one full 15-minute session (the length of a twenty-day run) with an
 automated player, logging telemetry every in-game day and every cast, captured
-stderr, and measured 200 seeds per strategy with a headless bot. The session
+stderr, and measured 100 seeds per strategy with a headless bot. The session
 reached **21 days** with **5 alive** and **0.70 mean faith** (a win). The
 pre-1.1 bot study put the mixed strategy at **50 %** over 50 seeds, but
 *doing nothing* still won **40 %** — the central balance finding that started
-the 1.1 rebalance. The 1.1 rules put the 200-seed numbers at **silent 8 %,
-spam 58 %, mixed 64.5 %**: silence now loses, while active play has to keep
+the 1.1 rebalance. The 1.1 rules put the 100-seed numbers at **silent 8 %,
+spam 69 %, mixed 72 %**: silence now loses, while active play has to keep
 paying for belief. We also found and fixed a defect that raised a script error
 on **every learning event**, which the unit tests could not see because they
 never render the HUD.
@@ -101,8 +101,8 @@ a false one (the pre-fix build learned every omen at the pending value, 0.5).
 
 ### 2.4 World and acts
 
-A 40 × 30 grid of 8 px tiles, fixed camera at 480 × 270, 45 s per day, twenty
-days. Six villagers, up to eight with births, each scoring fourteen actions
+A 48 × 30 grid of 8 px tiles, a horizontally scrolling camera, fixed 480 × 270
+UI, 45 s per day, twenty days. Six villagers, up to eight with births, each scoring fourteen actions
 every 1.5 s. Six acts: omen (4), dream (3), small miracle (5), great miracle
 (12), punish (8), silence (0), on a presence budget of 10 start / 30 max /
 +1 per 4 s.
@@ -133,6 +133,9 @@ them are seeded, hashed and covered by tests where they change state.
 - **Save integrity.** A save stores the seed and command list, plus a version
   and a rules/map fingerprint. Autosave runs at dawn; Continue replays in small
   chunks behind a loading bar, so the window stays responsive.
+- **Obelisk.** The 48 × 30 map has a central stone that pulses every 45 s and
+  regrows up to two bushes within six tiles. It is a small, map-driven food
+  source, not a new faith target.
 
 ---
 
@@ -208,35 +211,35 @@ The valley started with six and ended with 5. 3 villagers died and 3 children we
 
 The player spent the session on 2 small miracles, 109 omens, 6 dreams, 0 great miracles and 181 silences. Every omen is a label the valley can believe; every silence is a day the neuron learns nothing.
 
-### 4.2 Win rate over 200 seeds (1.1)
+### 4.2 Win rate over 100 seeds (1.1)
 
 ![Win rate with Wilson intervals](research/winrate.png)
 
 | Strategy | Wins | Mean faith | Alive at day 21 | Deaths |
 |:---|:---:|:---:|:---:|:---:|
-| always silent | 16/200 (8 %) | 0.27 | 5.1 | 576 |
-| spam every affordable act | 116/200 (58 %) | 0.60 | 5.2 | 565 |
-| mixed | **129/200 (64.5 %)** | 0.66 | 5.3 | 529 |
+| always silent | 8/100 (8 %) | 0.25 | 5.3 | 272 |
+| spam every affordable act | 69/100 (69 %) | 0.61 | 5.4 | 260 |
+| mixed | **72/100 (72 %)** | 0.66 | 5.5 | 248 |
 
 The 1.1 rules meet both targets: silence is under 15 % and mixed is over 60 %.
 The 50-seed pre-1.1 table (silent 40 %, spam 50 %, mixed 50 %) is in the git
-history; this table is the final build. Raw output: `docs/research/balance_200.json`.
+history; this table is the final build. Raw output: `docs/research/balance_100.json`.
 
 ### 4.3 Performance
 
 | Metric | Budget | Measured (1.1) |
 |:---|:---|:---|
-| Sim per tick | < 1.5 ms | 0.36–0.41 ms |
-| Frame p95 | < 16.7 ms | 17.78 ms (desktop harness) |
-| Draw calls | < 100 | 128–133 |
-| Nodes | flat | 264 |
-| Memory | flat | 36 MB |
+| Sim per tick | < 1.5 ms | 0.23–0.35 ms |
+| Frame p95 | < 16.7 ms | 17.97 ms (desktop harness) |
+| Draw calls | < 100 | 134–137 |
+| Nodes | flat | 303 |
+| Memory | flat | 37 MB |
 | Download | — | 38.3 MB |
 
-The 1.1 harness averages 16.66 ms (60 Hz vsync) and 0.36–0.41 ms of
+The 1.1 harness averages 15.83 ms (60 Hz vsync) and 0.23–0.35 ms of
 simulation per tick. The rise from the pre-1.1 90–96 draw calls is the eight
-light-rim sprites, the rain layer and the snow layer; the y-sorted props remain
-the cost.
+light-rim sprites, rain/ambient layers, twelve furniture props and the larger
+48 × 30 map; the y-sorted props remain the cost.
 
 ### 4.4 Defects found during the study
 
@@ -293,8 +296,8 @@ works".
 
 - **Active play is still strong.** Spam wins 58 % and mixed 64.5 %; the mixed
   bot is a near-optimal, 3-second actor, so a human will usually do worse.
-- **Draw calls are 128–133 against a 100 budget** (y-sorted props, light rims,
-  rain and snow); frame p95 is 17.78 ms, ~1.1 ms over budget.
+- **Draw calls are 134–137 against a 100 budget** (y-sorted props, light rims,
+  rain, ambient life and furniture); frame p95 is 17.97 ms, ~1.3 ms over budget.
 - **The web build was not played in a real browser here.** It exports, serves
   and loads its shell, but the interactive check remains for a human.
 
@@ -334,8 +337,8 @@ two sides.
    second omen cannot overwrite a pending one. The player pays for every label,
    and a spammer wastes presence on overlapping attempts.
 
-The 200-seed table moves silent 40 % → 8 % and mixed 50 % → 64.5 %. Spam sits
-at 58 %, between them: pressing buttons is better than doing nothing, but
+The 100-seed table moves silent 40 % → 8 % and mixed 50 % → 72 %. Spam sits
+at 69 %, between them: pressing buttons is better than doing nothing, but
 targeting the weakest mind and keeping promises is better still.
 
 ### 5.4 Determinism as an instrument
@@ -348,12 +351,12 @@ it.
 ### 5.5 Threats to validity
 
 - **One session, one policy.** The 15-minute run is a case study, not a sample;
-  the 200-seed bot supplies the distribution.
+  the 100-seed bot supplies the distribution.
 - **The auto-player is not a human.** It acts every 3 s and never reacts to a
   wolf between ticks. A human can do better or worse.
 - **One machine.** Performance is a GTX 1650 desktop; phones are unmeasured.
 - **The bot's mixed policy is not optimal.** A stronger policy could lift the
-  mixed number; 64.5 % is a floor, not a ceiling.
+  mixed number; 72 % is a floor, not a ceiling.
 
 ---
 
@@ -363,7 +366,7 @@ it.
 git clone https://github.com/Avdh512/one-neuron.git
 cd one-neuron
 godot --headless --editor --quit
-godot --headless -s tests/run_tests.gd      # 44 checks
+godot --headless -s tests/run_tests.gd      # 47 checks
 godot --path . -s tools/playtest.gd         # 15 min + JSON + screenshots
 python tools/make_charts.py build/play/run.json
 python tools/summarize_run.py build/play    # prints the run, writes demo.gif

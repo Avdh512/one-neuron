@@ -17,6 +17,7 @@ const FEATURE_ROWS := 8
 const ROW_TOP := 142.0
 const ROW_STEP := 7.0
 const LOG_TOP := 228.0
+const VILLAGER_COLORS := [Pal.BLOOD, Pal.WATER, Pal.BONE, Pal.DIRT, Pal.FIRE, Pal.STONE_D]
 
 
 var sim: Sim
@@ -152,8 +153,8 @@ func _draw() -> void:
 			continue
 		var y := 44.0 + row * 8.0
 		row += 1
-		var c := Pal.DIVINE if i == selected else Pal.BONE
-		_text(Vector2(x0, y + 8), v.vname.substr(0, 6), c)
+		var c: Color = Pal.DIVINE if i == selected else VILLAGER_COLORS[v.variant % VILLAGER_COLORS.size()]
+		_text(Vector2(5, y + 8), v.vname.substr(0, 6), c)
 		_bar(Rect2(37, y + 4, 66, 4), v.faith, Pal.DIVINE if v.alive else Pal.STONE_D, Pal.SHADOW)
 		if v.alive:
 			_text(Vector2(106, y + 8), "%d" % int(v.faith * 100.0), Pal.STONE_L)

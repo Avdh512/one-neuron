@@ -11,6 +11,7 @@ var fire_cell := Vector2i(20, 15)
 var well_cell := Vector2i(16, 15)
 var altar_cell := Vector2i(24, 15)
 var shelter_cell := Vector2i(20, 18)
+var obelisk_cell := Vector2i(-1, -1)
 
 var bushes: Array[Vector2i] = []
 var bush_ready: PackedByteArray = PackedByteArray()
@@ -24,6 +25,7 @@ var store_berries: int = 6
 var store_wood: int = 3
 var rain: bool = false
 var corpses: Array[Vector3] = []   # x, y, tick
+var graves: Array[Vector2] = []
 var home_cells: Array[Vector2i] = []
 var home_stages: PackedByteArray = PackedByteArray()
 var home_owner: PackedInt32Array = PackedInt32Array()
@@ -94,6 +96,7 @@ func load_map(path: String) -> bool:
 				"A": t = Defs.Tile.ALTAR
 				"F": t = Defs.Tile.FIRE
 				"S": t = Defs.Tile.SHELTER
+				"O": t = Defs.Tile.OBELISK
 			set_tile(Vector2i(x, y), t)
 			match t:
 				Defs.Tile.BUSH:
@@ -108,6 +111,8 @@ func load_map(path: String) -> bool:
 					fire_cell = Vector2i(x, y)
 				Defs.Tile.SHELTER:
 					shelter_cell = Vector2i(x, y)
+				Defs.Tile.OBELISK:
+					obelisk_cell = Vector2i(x, y)
 	bush_ready.resize(bushes.size())
 	bush_ready.fill(1)
 	bush_timer.resize(bushes.size())
@@ -127,7 +132,7 @@ func set_tile(cell: Vector2i, t: int) -> void:
 	var i := index(cell)
 	tiles[i] = t
 	var solid := (t == Defs.Tile.TREE or t == Defs.Tile.ROCK or t == Defs.Tile.WATER
-		or t == Defs.Tile.FOG or t == Defs.Tile.BUSH)
+		or t == Defs.Tile.FOG or t == Defs.Tile.BUSH or t == Defs.Tile.OBELISK)
 	blocked[i] = 1 if solid else 0
 
 
@@ -372,4 +377,6 @@ func prune_corpses(tick: int) -> void:
 		var age_days: float = (float(tick) - c.z) / (cfg.day_seconds * 60.0)
 		if age_days < float(cfg.corpse_fade_days):
 			keep.append(c)
+		else:
+			graves.append(Vector2(c.x, c.y))
 	corpses = keep

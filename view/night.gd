@@ -5,6 +5,7 @@ extends ColorRect
 
 var _mat: ShaderMaterial
 var _light_tex: Texture2D
+var _world_size := Vector2(320, 240)
 var _pos := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _strength := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 
@@ -15,9 +16,16 @@ func _ready() -> void:
 	_mat.shader = shader
 	_light_tex = load("res://assets/light.png")
 	_mat.set_shader_parameter("light_tex", _light_tex)
+	_mat.set_shader_parameter("world_size", _world_size)
 	material = _mat
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	color = Color(1, 1, 1, 1)
+
+
+func set_world_size(size: Vector2) -> void:
+	_world_size = size
+	if _mat != null:
+		_mat.set_shader_parameter("world_size", _world_size)
 
 
 func set_light(index: int, at: Vector2, strength: float) -> void:

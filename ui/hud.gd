@@ -46,6 +46,7 @@ var sim_speed: int = 1
 var observer: bool = false
 var tutorial_step: int = 0
 var volume: float = 1.0
+var _focus_id: int = -2
 
 var _ui_acc: float = 0.0
 var _perf_t: float = 0.0
@@ -167,14 +168,19 @@ func _process(delta: float) -> void:
 	if _rotate_acc >= 0.5:
 		_rotate_acc = 0.0
 		_update_rotate()
-	if sim.day > 1:
+	if sim.day > 1 and tutorial_step > 0:
 		tutorial_step = 0
+		panel.status_t = 0.0
 
 
 func _villager_targets() -> void:
 	if world_view != null:
 		world_view.villager_view.targeting = targeting != 0
 		world_view.villager_view.selected_id = selected if targeting == 0 else -1
+		if selected >= 0 and selected < sim.villagers.size():
+			if selected != _focus_id:
+				_focus_id = selected
+				world_view.focus_on_cell(sim.villagers[selected].cell)
 
 
 func _fire_audio() -> void:
@@ -218,6 +224,8 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 			_sfx_play("res://assets/audio/howl.wav")
 		Defs.Ev.OMEN:
 			line = "%s hears: %s" % [_name(a), Defs.phrase(b)]
+			if world_view != null:
+				world_view.villager_view.show_bubble(a, Defs.phrase(b), 3.0)
 			if tutorial_step == 1:
 				tutorial_step = 2
 				_set_status("WAIT FOR THE OMEN TO RESOLVE", 3.0)
@@ -301,15 +309,26 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 			line = "The valley turns to %s." % Defs.SEASON_NAMES[clampi(a, 0, 3)].to_lower()
 		Defs.Ev.RUMOUR:
 			line = "%s spreads doubt to %s." % [_name(a), _name(b)]
+			if world_view != null:
+				world_view.villager_view.show_bubble(a, "no god.", 2.2)
 		Defs.Ev.DOUBTER:
 			line = "%s, a traveller, arrives and doubts everything." % _name(a)
+			if world_view != null:
+				world_view.villager_view.show_bubble(a, "I saw no god.", 3.0)
 			_sfx_play("res://assets/audio/howl.wav")
 		Defs.Ev.PROMISE:
 			line = "A promise: a %s before it fades." % ("small miracle" if a == Defs.Act.SMALL else "great miracle")
+			if world_view != null and b >= 0:
+				world_view.villager_view.show_bubble(b, "promise me.", 2.6)
 		Defs.Ev.PROMISE_KEPT:
 			line = "The promise is kept. The valley remembers."
 		Defs.Ev.PROMISE_BROKEN:
 			line = "The promise is broken. The valley remembers that too."
+		Defs.Ev.OBELISK:
+			line = "The obelisk hums. %d bushes swell." % a if a > 0 else "The obelisk hums. The nets fill."
+			_sfx_play("res://assets/audio/bell.wav")
+			if world_view != null:
+				world_view.fx.play_burst(sim.world.centre(sim.world.obelisk_cell) * 8.0, 0)
 		Defs.Ev.FEVER:
 			line = "%s has a fever." % _name(a)
 		Defs.Ev.CURE:

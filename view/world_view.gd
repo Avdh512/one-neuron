@@ -7,6 +7,8 @@ extends Node2D
 const TILE := 8
 const TILES_PER_ROW := 8
 const PROP_CELL := Vector2i(24, 28)
+const VIEW_W := 320.0
+const VIEW_H := 240.0
 const DIR4 := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 var sim: Sim
@@ -25,11 +27,15 @@ var villager_view: VillagerView
 var fx: FxPool
 var night: NightMask
 var rain: RainLayer
+var ambient: AmbientLayer
 var tint: CanvasModulate
+var graves: GraveLayer
 
 var fire_prop: Sprite2D
 var altar_prop: Sprite2D
 var shelter_prop: Sprite2D
+var obelisk_prop: Sprite2D
+var obelisk_glow: Sprite2D
 var bush_props: Array[Sprite2D] = []
 var wolf_sprites: Array[Sprite2D] = []
 var wolf_shadows: Array[Sprite2D] = []
@@ -49,6 +55,8 @@ var _toggle := 0.0
 var _sway_t := 0.0
 var _shake_t := 0.0
 var _shake_amp := 0.0
+var _camera_x := 0.0
+var _camera_target := 0.0
 
 
 func build(sim_ref: Sim) -> void:
@@ -79,6 +87,9 @@ func build(sim_ref: Sim) -> void:
 	_build_ground()
 	_build_props()
 	_build_decor()
+	graves = GraveLayer.new()
+	add_child(graves)
+	graves.bind(sim)
 	_build_snow()
 	_build_atmosphere()
 
@@ -120,7 +131,7 @@ func build(sim_ref: Sim) -> void:
 		hs.texture = props_tex
 		hs.hframes = 8
 		hs.vframes = 4
-		hs.frame_coords = _prop_frame(26)
+		hs.frame_coords = _prop_frame(23)
 		hs.centered = true
 		hs.offset = Vector2(0, -14)
 		hs.visible = false
@@ -148,6 +159,7 @@ func build(sim_ref: Sim) -> void:
 	night.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	night.z_index = 5
 	add_child(night)
+	night.set_world_size(Vector2(sim.world.w * TILE, sim.world.h * TILE))
 
 	rain = RainLayer.new()
 	rain.z_index = 6
@@ -157,6 +169,14 @@ func build(sim_ref: Sim) -> void:
 	tint = CanvasModulate.new()
 	tint.color = Color(1, 1, 1)
 	add_child(tint)
+
+	ambient = AmbientLayer.new()
+	add_child(ambient)
+	ambient.build(sim, sim.world.w * TILE, sim.world.h * TILE)
+
+	_camera_x = clampf((sim.world.w * TILE - VIEW_W) * 0.5, 0.0, maxf(0.0, sim.world.w * TILE - VIEW_W))
+	_camera_target = _camera_x
+	position = Vector2(-_camera_x, 0)
 
 	_bush_ready_cache.resize(sim.world.bushes.size())
 	_bush_ready_cache.fill(2)
@@ -198,7 +218,7 @@ func _ground_atlas(cell: Vector2i, water_phase: int = 0) -> Vector2i:
 			idx = 40 + water_phase * 16 + mask
 		Defs.Tile.FOG:
 			idx = 16 + (cell.y % 2)
-		Defs.Tile.WELL, Defs.Tile.ALTAR, Defs.Tile.SHELTER, Defs.Tile.FIRE, Defs.Tile.DIRT:
+		Defs.Tile.WELL, Defs.Tile.ALTAR, Defs.Tile.SHELTER, Defs.Tile.FIRE, Defs.Tile.DIRT, Defs.Tile.OBELISK:
 			var mask := 0
 			for side in 4:
 				var n: Vector2i = cell + DIR4[side]
@@ -262,8 +282,8 @@ func _build_snow() -> void:
 			if w.tile_at(Vector2i(x, y)) != Defs.Tile.GRASS:
 				continue
 			var h := (x * 92837111) ^ (y * 689287499)
-			for k in 2:
-				if (h >> (k * 5)) % 100 < 26:
+			for k in 3:
+				if (h >> (k * 5)) % 100 < 38:
 					var px := x * TILE + (h + k * 3) % TILE
 					var py := y * TILE + (h + k * 5) % TILE
 					img.set_pixel(px, py, snow_col)
@@ -334,27 +354,54 @@ func _build_props() -> void:
 					altar_prop = _new_prop(7, cell)
 				Defs.Tile.SHELTER:
 					shelter_prop = _new_prop(9, cell)
+				Defs.Tile.OBELISK:
+					obelisk_prop = _new_prop(27, cell)
+					obelisk_glow = Sprite2D.new()
+					obelisk_glow.texture = load("res://assets/light.png")
+					obelisk_glow.centered = true
+					obelisk_glow.scale = Vector2(1.4, 1.4)
+					obelisk_glow.modulate = Color(0.223529, 0.815686, 0.847059, 0.0)
+					var glow_mat := CanvasItemMaterial.new()
+					glow_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+					obelisk_glow.material = glow_mat
+					obelisk_glow.position = Vector2(cell.x * TILE + 4, cell.y * TILE + 4)
+					props.add_child(obelisk_glow)
 				Defs.Tile.FIRE:
 					fire_prop = _new_prop(16, cell)
 	if fire_prop == null:
 		fire_prop = _new_prop(16, w.fire_cell)
+	# original village furniture, inspired by the reference layout but drawn here
+	var furniture := [
+		[Vector2i(18, 10), 28], [Vector2i(30, 10), 28],
+		[Vector2i(18, 20), 28], [Vector2i(30, 20), 28],
+		[Vector2i(17, 12), 29], [Vector2i(31, 12), 29],
+		[Vector2i(22, 9), 30], [Vector2i(26, 9), 30],
+		[Vector2i(22, 21), 30], [Vector2i(26, 21), 30],
+		[Vector2i(18, 18), 31], [Vector2i(30, 18), 31],
+	]
+	for item in furniture:
+		var cell: Vector2i = item[0]
+		_new_prop(int(item[1]), cell)
 
 
 func refresh(dt: float) -> void:
 	if sim == null:
 		return
-	villager_view.selected_id = -1
-	villager_view.refresh()
+	_camera_x = lerpf(_camera_x, _camera_target, clampf(dt * 7.0, 0.0, 1.0))
+	villager_view.refresh(dt)
 	_refresh_bushes()
 	_refresh_water()
 	_refresh_altar()
+	_refresh_obelisk()
 	_refresh_shelter()
 	_refresh_fire(dt)
 	_refresh_wolves()
 	_refresh_corpses()
 	_refresh_homes()
 	_refresh_trees(dt)
+	graves.tick()
 	rain.tick(dt, sim.world.rain)
+	ambient.tick(dt)
 	_refresh_season()
 	_refresh_night()
 	_refresh_shake(dt)
@@ -363,11 +410,22 @@ func refresh(dt: float) -> void:
 
 func _refresh_bushes() -> void:
 	var w := sim.world
+	var col := _foliage_colour()
 	for i in mini(w.bushes.size(), bush_props.size()):
 		var ready: int = w.bush_ready[i]
 		if _bush_ready_cache.size() > i and _bush_ready_cache[i] != ready:
 			_bush_ready_cache[i] = ready
 			bush_props[i].frame_coords = _prop_frame(4 if ready == 1 else 5)
+		bush_props[i].modulate = col
+
+
+func _foliage_colour() -> Color:
+	match sim.season():
+		Defs.Season.AUTUMN:
+			return Color(1.12, 0.82, 0.56)
+		Defs.Season.WINTER:
+			return Color(0.82, 0.90, 1.0)
+	return Color(1, 1, 1)
 
 
 func _refresh_water() -> void:
@@ -386,6 +444,16 @@ func _refresh_altar() -> void:
 	if active != _altar_active:
 		_altar_active = active
 		altar_prop.frame_coords = _prop_frame(8 if active else 7)
+
+
+func _refresh_obelisk() -> void:
+	if obelisk_prop == null or obelisk_glow == null:
+		return
+	var age := sim.tick - sim.obelisk_last_tick
+	var a := 0.0
+	if age >= 0 and age < 180:
+		a = 1.0 - float(age) / 180.0
+	obelisk_glow.modulate.a = 0.28 + a * 0.62
 
 
 func _refresh_shelter() -> void:
@@ -455,12 +523,12 @@ func _refresh_homes() -> void:
 		var stage: int = sim.world.home_stages[i]
 		s.visible = true
 		s.position = Vector2(c.x * 8 + 4, c.y * 8 + 7)
-		s.frame_coords = _prop_frame(23 + clampi(stage, 1, 3))
+		s.frame_coords = _prop_frame(23 + clampi(stage, 0, 2))
 		s.modulate = Color(0.84, 0.90, 1.0) if sim.is_winter() else Color(1, 1, 1)
 		var sm := smoke_props[i]
 		if stage >= 3:
 			sm.visible = true
-			sm.position = Vector2(c.x * 8 + 6, c.y * 8 + 7 - 22)
+			sm.position = Vector2(c.x * 8 + 6 + round(sin(_sway_t * 0.9 + i) * 1.5), c.y * 8 + 7 - 22)
 			sm.frame = (int(sim.tick / 12) + i) % 3
 		else:
 			sm.visible = false
@@ -490,6 +558,7 @@ func _refresh_night() -> void:
 
 func _refresh_trees(dt: float) -> void:
 	_sway_t += dt
+	var base_col := _foliage_colour()
 	for i in tree_props.size():
 		var s := tree_props[i]
 		s.offset.x = 1.0 if sin(_sway_t * 1.1 + float(i) * 0.7) > 0.94 else 0.0
@@ -503,7 +572,9 @@ func _refresh_trees(dt: float) -> void:
 			if absf(vx - s.position.x) <= 10.0 and vy < s.position.y and s.position.y - vy < 18.0:
 				alpha = 0.45
 				break
-		s.modulate.a = alpha
+		var col := base_col
+		col.a = alpha
+		s.modulate = col
 
 
 func _refresh_season() -> void:
@@ -527,9 +598,16 @@ func _refresh_season() -> void:
 		warm = (p - sim.cfg.dusk_start) / maxf(0.001, sim.cfg.night_start - sim.cfg.dusk_start)
 	if warm > 0.0:
 		col = col.lerp(Color(1.10, 0.94, 0.82), warm * 0.55)
+	if sim.world.rain:
+		col = Color(col.r * 0.84, col.g * 0.88, col.b * 0.94)
 	tint.color = col
 	if snow != null:
 		snow.visible = sim.is_winter()
+
+
+func focus_on_cell(cell: Vector2i) -> void:
+	var max_x := maxf(0.0, sim.world.w * TILE - VIEW_W)
+	_camera_target = clampf(cell.x * TILE + TILE * 0.5 - VIEW_W * 0.5, 0.0, max_x)
 
 
 func shake(seconds: float, amplitude: float) -> void:
@@ -538,19 +616,18 @@ func shake(seconds: float, amplitude: float) -> void:
 
 
 func _refresh_shake(dt: float) -> void:
-	if _shake_t <= 0.0:
-		position = Vector2.ZERO
-		return
-	_shake_t -= dt
-	var a := _shake_amp * clampf(_shake_t * 4.0, 0.0, 1.0)
-	position = Vector2(sin(sim.tick * 2.3), cos(sim.tick * 3.1)).round() * a
-	if _shake_t <= 0.0:
-		position = Vector2.ZERO
-		_shake_amp = 0.0
+	var shake := Vector2.ZERO
+	if _shake_t > 0.0:
+		_shake_t -= dt
+		var a := _shake_amp * clampf(_shake_t * 4.0, 0.0, 1.0)
+		shake = Vector2(sin(sim.tick * 2.3), cos(sim.tick * 3.1)).round() * a
+		if _shake_t <= 0.0:
+			_shake_amp = 0.0
+	position = Vector2(-_camera_x, 0.0) + shake
 
 
 func world_to_cell(local: Vector2) -> Vector2i:
-	return Vector2i(floori(local.x / TILE), floori(local.y / TILE))
+	return Vector2i(floori((local - position).x / TILE), floori((local - position).y / TILE))
 
 
 func villager_at(local: Vector2) -> int:

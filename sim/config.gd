@@ -46,6 +46,10 @@ extends Resource
 @export var promise_chance: float = 0.25
 @export var promise_seconds: float = 20.0
 @export var promise_lr_scale: float = 1.5
+@export var obelisk_period: float = 45.0
+@export var obelisk_radius: float = 6.0
+@export var obelisk_growth: int = 2
+@export var obelisk_berries: int = 0
 
 @export_group("Villager needs")
 @export var start_satiety: float = 70.0
@@ -96,7 +100,7 @@ extends Resource
 @export var path_max_nodes: int = 400
 
 @export_group("World")
-@export var map_width: int = 40
+@export var map_width: int = 48
 @export var map_height: int = 30
 @export var tile_px: int = 8
 @export var shelter_protect_radius: float = 1.6
