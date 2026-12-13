@@ -8,8 +8,8 @@ Everything here was measured; anything unmeasured is labelled as such.
 | Budget | Measured | Verdict |
 |---|---|---|
 | sim < 1.5 ms/tick | **0.190 ms avg / 0.381 ms p95** (`tools/perf.gd`) | **PASS** |
-| triangles < 150k | **55,974** (`PERF` print, 1600x900 window) | **PASS** |
-| draw calls < 150 | **285** | **FAIL** — reported, not hidden |
+| triangles < 150k | typical **55–70k**, peak **162,517** with the full village + houses at night | PASS typical, **FAIL at peak** |
+| draw calls < 150 | **285–401** (rises with built houses) | **FAIL** — reported, not hidden |
 | download < 40 MB | 40.4 MB on disk; ~12–14 MB over the wire (gzip) | PASS in transfer, FAIL uncompressed |
 | frame p95 < 16.7 ms | not profiled in a release build | **NOT VERIFIED** |
 | memory flat over 20 days | pooled FX, bounded population (12) | not profiled with a memory tool |
@@ -19,8 +19,9 @@ Everything here was measured; anything unmeasured is labelled as such.
 - `https://one-neuron-3d.surge.sh` loads, the custom shell shows **TAP TO START**,
   the engine boots on click, WebGL 2 is reported, PLAY enters the valley.
 - Console after start/paly: **0 errors**.
-- Screenshots taken from the live site: `screenshots/live_3d_game.png`,
-  `screenshots/live_houses.png` (late-day, houses built).
+- Screenshots from the live site: `screenshots/live_3d_game.png` (day 1) and
+  `screenshots/live_c.png` (day 1 dusk: three house frames + one roofed house, log
+  showing "Tomas raises the frame of their house"). Zero console errors.
 
 ### Bug found only by testing the deployed build
 

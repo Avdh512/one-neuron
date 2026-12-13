@@ -22,7 +22,7 @@ They gather wood, raise their own houses, fall in love, have named children — 
 
 <br>
 
-<img src="screenshots/game_1080.png" width="860" alt="One Neuron 3D — the valley at dusk">
+<img src="screenshots/game_live.png" width="860" alt="One Neuron 3D — villagers raising their houses">
 
 <br><br>
 
