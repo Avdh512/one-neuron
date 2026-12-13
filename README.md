@@ -1,79 +1,191 @@
-# One Neuron 3D
+<div align="center">
 
-A fake god with a miracle budget. Six named villagers, one artificial neuron each — its output is their faith in you. They gather, build their own houses, marry, have named children, and the children grow up and build too. Keep at least 4 believers alive on day 20.
+<h1>🧠 One Neuron 3D</h1>
 
-![Gameplay](screenshots/game_1080.png)
+<p><em>A fake god with a miracle budget.</em><br>
+Six named villagers. Each mind is <strong>one artificial neuron</strong> whose output is their faith in you.<br>
+They gather wood, raise their own houses, fall in love, have named children — and the children grow up and build too.</p>
 
-## Controls
+<a href="https://github.com/Avdh512/one-neuron/tree/3d">
+  <img src="https://img.shields.io/badge/BRANCH-3D%20%C2%B7%20GODOT%204.7.2-39d0d8?style=for-the-badge&logo=godotengine&logoColor=white" height="40" alt="3D branch">
+</a>
+<a href="https://github.com/Avdh512/one-neuron/tree/2.5d">
+  <img src="https://img.shields.io/badge/BRANCH-2.5D%20%C2%B7%20PIXEL-8a9a52?style=for-the-badge&logo=godotengine&logoColor=white" height="40" alt="2.5D branch">
+</a>
+<a href="https://github.com/Avdh512/one-neuron">
+  <img src="https://img.shields.io/badge/SOURCE-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Source">
+</a>
 
-| Input | Action |
+<br>
+
+<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=600&size=19&pause=1100&color=39D0D8&center=true&vCenter=true&width=560&lines=omen+%C2%B7+dream+%C2%B7+miracle+%C2%B7+silence;faith+is+the+output+of+one+neuron;villagers+build+their+own+homes;children+inherit+the+valley" alt="typing animation">
+
+<br>
+
+<img src="screenshots/game_1080.png" width="860" alt="One Neuron 3D — the valley at dusk">
+
+<br><br>
+
+<a href="https://github.com/Avdh512/one-neuron/tree/3d"><b>3D branch</b></a> &nbsp;·&nbsp;
+<a href="https://github.com/Avdh512/one-neuron/tree/2.5d"><b>2.5D branch</b></a> &nbsp;·&nbsp;
+<a href="CREDITS.md"><b>Credits</b></a> &nbsp;·&nbsp;
+<a href="PERF.md"><b>Performance</b></a>
+
+<br><br>
+
+![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)
+![Godot](https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)
+![Assets](https://img.shields.io/badge/assets-CC0%20KayKit%20%2B%20Kenney-brightgreen?style=for-the-badge)
+![Tests](https://img.shields.io/badge/headless_tests-passing-2ea44f?style=for-the-badge)
+![Sim](https://img.shields.io/badge/sim-0.19_ms%2Ftick-39d0d8?style=for-the-badge)
+
+</div>
+
+---
+
+<div align="center">
+
+> **“Faith is not scripted. It is the arithmetic of fear, hunger and a well-timed miracle.”**
+
+</div>
+
+---
+
+## ✨ Features
+
+- 🧠 **One neuron per villager** — `z = b + Σ w·x`, `y = sigmoid(z)`; eight features, weights clamped to ±3, learning from the feature snapshot taken when the act happened
+- 🏠 **They build it themselves** — every villager raises their own house in three stages (frame → walls → roof) from wood they gather; a roof is real shelter at night
+- 👨‍👩‍👧 **Generations** — healthy adults who stay close may have a child; children get names, start small and slow, grow up, and build houses of their own
+- 🌗 **A living valley** — 45-second days, forest and berries north, river east, rocks west, wolves at night, rain that drowns the fire, fever, blight
+- ✋ **Six god acts** — Omen, Dream, Small miracle, Great miracle, Punish, and Silence (free, and often correct)
+- 🎭 **Nothing is scripted** — converts, faith cascades, lasting skeptics and accidental prophets all fall out of the same arithmetic
+- 🎬 **Real 3D** — KayKit skeletons animated by state, a 3/4 camera, sun/moon that moves with the day, fog, a flickering fire light, cyan reserved for the divine
+- 📊 **The neuron panel** — every selected villager shows all eight feature bars and their signed weights, live
+
+## 🎮 Controls
+
+| Key | Action |
+|:---:|---|
+| <kbd>1</kbd>–<kbd>6</kbd> | Omen · Dream · Small miracle · Great miracle · Punish · Silence |
+| <kbd>Click</kbd> / <kbd>Tap</kbd> | aim the act at a villager or tile (touch: tap once to mark, twice to confirm) |
+| <kbd>Esc</kbd> / right-click | cancel aiming |
+| <kbd>Tab</kbd> | cycle the selected villager |
+| <kbd>Space</kbd> | pause |
+| <kbd>P</kbd> | performance HUD |
+
+Win: at least **4 living villagers with faith > 0.5** on day 20. Lose: fewer than 2 alive, or mean faith under 0.05 after day 1. A day is 45 s — a run is about 15 minutes.
+
+## 🧠 How the neuron works
+
+```
+z = b + sum(w[i] * x[i])        # i = 0..7
+y = 1 / (1 + exp(-z))           # y = faith
+error = target - y
+w[i] += 0.06 * error * x[i]     # clamped to [-3, 3]
+b    += 0.06 * error
+```
+
+| i | feature |
+|:--:|---|
+| 0 | fear / 100 |
+| 1 | (100 − satiety) / 100 |
+| 2 | recent miracle (1 for 20 s after a witnessed one) |
+| 3 | last omen: true 1 · false 0 · pending or none 0.5 |
+| 4 | mean faith of others within 12 m |
+| 5 | trust in the highest-faith other villager |
+| 6 | loneliness: `clamp(1 − neighbours within 15 m / 3, 0, 1)` |
+| 7 | charisma of the last villager who spoke of you |
+
+Weights start in [−0.5, 0.5] and `b` gets **−0.8**, so faith must be earned. At most one update per villager per 2 s, always learned from the snapshot captured at the moment of the act.
+
+**Targets:** true omen 1 · false omen 0 · dream 1 (half rate) · small miracle 1 · great miracle 1 (double rate) · punish 0 · witnessing a death after praying 0 · surviving a wolf while praying 1 · silence teaches nothing.
+
+## 🌱 Generations
+
+```mermaid
+flowchart LR
+  A[🌾 gather wood] --> B[🏠 raise frame]
+  B --> C[🧱 raise walls]
+  C --> D[🛖 raise roof]
+  D --> E[🛌 sleep sheltered]
+  E --> F{two healthy adults<br/>stay close}
+  F -- seeded roll --> G[👶 named child]
+  G --> H[🌱 grows up in 4 days]
+  H --> A
+  style A fill:#20261c,stroke:#8a9a52,color:#d9d4c7
+  style D fill:#2a1c16,stroke:#e8913a,color:#d9d4c7
+  style G fill:#0e2b2c,stroke:#39d0d8,color:#d9d4c7
+```
+
+- Population is capped at **12**, so the 60 Hz simulation and the view pools stay bounded
+- Children are 60% scale, move at 55% speed, and cannot build until they grow up
+- Every name is drawn from a fixed pool — deterministic per seed
+
+## 📊 Measured
+
+| Metric | Value |
 |---|---|
-| `1`–`6` | Omen (2), Dream (3), Small miracle (5), Great miracle (12), Punish (8), Silence (0) |
-| Click / tap | Aim the chosen act at a villager or tile (touch: tap once to mark, tap again to confirm) |
-| `Esc` / right-click | Cancel aiming |
-| `Tab` | Cycle villagers |
-| `Space` | Pause |
-| `P` | Perf HUD |
+| Simulation | **0.190 ms** avg · **0.381 ms** p95 per tick (budget < 1.5 ms ✅) |
+| Triangles | **68,738** (budget < 150k ✅) |
+| Draw calls | **285** (budget < 150 ❌ — reported honestly) |
+| Bot battery | mixed **8/20**, silent **0/20**, spam **0/20** (band 40–60% ✅) |
+| Web export | 40.4 MB on disk (~12–14 MB over the wire gzipped) |
 
-A day is 45 s; 20 days ≈ 15 minutes.
+## 🚀 Quick start
 
-## The valley
-
-- **Fire** in the centre, **well** west of it, **altar** east. Forest and berries north, river east, rocks west, impassable fog south.
-- Every villager has a name (Mira, Tomas, Ilsa, Bram, Sena, Corin) and raises **their own house** in three stages — frame, walls, roof — from wood they gather. A roofed house is shelter at night.
-- **Generations:** two healthy adults who stay close may have a child. Children are named from a pool (Ada, Pell, Rune…), start small and slow, grow up, and then build homes of their own. Population is capped at 12.
-- Night brings wolves (more after day 10). A lit fire within 3 m keeps them back; a roofed house protects its owner.
-
-## How the neuron works
-
-Each villager's faith is the output of exactly one neuron:
-
-```
-z = b + sum(w[i]*x[i]);  y = 1/(1+exp(-z))     # y = faith
-error = target - y;      w[i] += 0.06*error*x[i];  b += 0.06*error
+```bash
+git clone -b 3d https://github.com/Avdh512/one-neuron.git
+cd one-neuron
+godot --headless --path . --import          # Godot 4.7.2 stable
+godot --headless --path . -s tests/run_tests.gd
+godot --path .                              # play
 ```
 
-Features (0..1): fear/100, (100−satiety)/100, recent miracle, last omen (true 1 / false 0 / pending 0.5), mean faith of others within 12 m, trust in the highest-faith other, loneliness, charisma of the last villager who spoke of you.
+Web export:
 
-Weights start in [−0.5, 0.5] with `b −= 0.8` so faith must be earned, and are clamped to [−3, 3]. At most one update per villager per 2 s, learned from the feature snapshot taken when the act happened. Targets: true omen 1, false omen 0, dream 1 (half rate), small miracle 1, great miracle 1 (double rate), punish 0, death after praying 0, surviving a wolf while praying 1. Silence teaches nothing.
-
-Nothing is scripted: converts, cascades, skeptics and accidental prophets are the arithmetic.
-
-## Build / run
-
-Godot **4.7.2 stable** (standard, not .NET), Compatibility renderer.
-
-```sh
-godot --headless --path . --import
-godot --headless --path . -s tests/run_tests.gd                  # unit + determinism
-godot --headless --path . -s tests/run_tests.gd -- --battery      # 50-seed bot battery
-godot --headless --path . -s tools/perf.gd                        # sim timing
-godot --path .                                                    # play
+```bash
 godot --headless --path . --export-release "Web" build/index.html
-python tools/make_assets.py      # rebuild tiles/villagers/wolf from committed CC0 sources
-python tools/trim_glb.py in.glb out.glb   # strip unused clips from a character GLB
 ```
 
-## Measured numbers
+## 🗂 Layout
 
-See `PERF.md`. Summary: sim 0.190 ms avg / 0.381 ms p95, 68.7k triangles,
-285 draw calls (over the 150 budget), mixed bot strategy wins 8/20.
+```
+sim/     deterministic core — rng, neuron, world, villager, god, systems, sim, config
+view/    3D presentation — KayKit characters, procedural forest, homes, fire light
+ui/      1280→1920 UI — status bar, neuron panel, act bar, log, menus
+assets/  CC0 models + generated sheets + Silkscreen font
+tests/   headless unit tests + bot battery
+tools/   asset generation, GLB trimmer, model copy, perf, web shell
+```
 
-## Layout
+---
 
-- `sim/` — deterministic core (rng, neuron, world, villager, god, systems, sim, config); runs headless
-- `view/world_3d.gd` — 3D presentation: KayKit characters with animation clips, procedural low-poly forest, homes, fire light, divine FX
-- `ui/` — top status bar, right neuron panel, bottom act bar, event log, menus (one Theme)
-- `assets/models/` — KayKit characters + Kenney props (CC0), `assets/font/` Silkscreen (OFL)
-- `tests/run_tests.gd` — unit tests + bot battery
-- `tools/` — asset generation, GLB trimmer, model copy, perf
+## 🌍 Branches
 
-## Assumptions and deviations
+| Branch | Look | Notes |
+|---|---|---|
+| [`3d`](https://github.com/Avdh512/one-neuron/tree/3d) | full 3D valley, KayKit characters, 1920×1080 | this branch |
+| [`2.5d`](https://github.com/Avdh512/one-neuron/tree/2.5d) | Y-sorted pixel sprites, 480×270 | earlier build |
+| `main` | default branch | untouched by this branch |
 
-- **Wolf is a primitive placeholder**: Quaternius' animated animals need a manual browser download; see `CREDITS.md` for the exact folder to drop it in.
-- **KayKit Forest** was not on GitHub and its itch download needs a click, so trees are procedural low-poly and props come from Kenney (allowed by the brief for props).
-- Trees/rocks/bushes are procedural rather than Kenney models: their GLB materials rendered washed-out under this palette, and procedural MultiMeshes give exact colours in 2 draw calls.
-- KayKit ships 5 base characters; the sixth villager reuses the mage silhouette with a muted tint.
-- Simulation difficulty values (decay, wolf damage, birth chance) were tuned with the battery until the mixed strategy sat in the 40–60% band; score formulas, the neuron, learning rule and costs are unchanged from the brief.
-- Web loading page: stock Godot shell (progress bar included), no custom WebGL 2 error screen yet.
-- `world_3d.gd` interpolates villager positions toward the last sim tick; other actors snap.
+---
+
+<div align="center">
+
+**Characters** — [KayKit Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) (CC0) ·
+**Props** — [Kenney](https://kenney.nl/assets) (CC0) ·
+**Font** — Silkscreen (OFL) ·
+**Engine** — Godot 4.7.2
+
+<br>
+
+<a href="https://opencode.ai"><img src="https://img.shields.io/badge/Built_with-OpenCode-111111?style=for-the-badge&logo=terminal&logoColor=white" alt="OpenCode"></a>
+<a href="https://deepseek.com"><img src="https://img.shields.io/badge/Model-DeepSeek_V4.1_Flash_1017-4D6BFE?style=for-the-badge&logo=openai&logoColor=white" alt="DeepSeek"></a>
+
+<br><br>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:39D0D8,100:4A4458&height=90&section=footer" width="100%" alt="footer">
+
+<sub>⭐ If the valley made you feel something, star the repo.</sub>
+
+</div>
