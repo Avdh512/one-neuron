@@ -104,8 +104,8 @@ def main() -> int:
     fig.patch.set_facecolor(BG)
     ax.plot(days, faith, color=CYAN, linewidth=2, marker="o", markersize=3, label="mean faith")
     ax.axhline(0.5, color=FIRE, linestyle="--", linewidth=1.2)
-    ax.text(days[-1], 0.53, "win threshold 0.50", color=FIRE, fontsize=8,
-            fontproperties=FONT, va="bottom", ha="right")
+    ax.text(days[0] + 0.2, 0.52, "win threshold 0.50", color=FIRE, fontsize=8,
+            fontproperties=FONT, va="bottom", ha="left")
     ax.fill_between(days, 0, faith, color=CYAN, alpha=0.10)
     ax.set_ylim(0, 1)
     style(ax, "Mean faith across the valley", None, "faith y")
