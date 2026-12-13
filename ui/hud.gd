@@ -14,8 +14,10 @@ var sim: Sim
 var world_view: WorldView
 var panel: SidePanel
 var bar: ActionBar
-var status: Label
-var status_bg: ColorRect
+var loading_layer: Control
+var loading_fill: ColorRect
+var loading_title: Label
+var suppress_autosave: bool = false
 var pause_layer: Control
 var rotate_layer: Control
 var pause_btn: Button
@@ -23,6 +25,7 @@ var mute_btn: Button
 var flash_btn: Button
 var speed_btn: Button
 var observer_btn: Button
+var volume_slider: HSlider
 var seed_label: Label
 var rename_layer: Control
 var name_edits: Array[LineEdit] = []
@@ -41,6 +44,8 @@ var show_perf: bool = false
 var sim_ms: float = 0.0
 var sim_speed: int = 1
 var observer: bool = false
+var tutorial_step: int = 0
+var volume: float = 1.0
 
 var _ui_acc: float = 0.0
 var _perf_t: float = 0.0
@@ -54,24 +59,10 @@ var _finished: bool = false
 var _touch_target: int = -1
 var _touch_time: float = -1.0
 var _rotate_acc: float = 0.0
-var _help_hidden: bool = false
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	status_bg = ColorRect.new()
-	status_bg.position = Vector2(0, 0)
-	status_bg.size = Vector2(320, 13)
-	status_bg.color = Color(Pal.SHADOW.r, Pal.SHADOW.g, Pal.SHADOW.b, 0.82)
-	status_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	status_bg.modulate.a = 0.0
-	add_child(status_bg)
-	status = Label.new()
-	status.position = Vector2(4, 1)
-	status.size = Vector2(312, 12)
-	status.text = ""
-	add_child(status)
-
 	panel = preload("res://ui/panel.tscn").instantiate() as SidePanel
 	panel.position = Vector2(320, 0)
 	add_child(panel)
@@ -86,6 +77,7 @@ func _ready() -> void:
 	_build_pause()
 	_build_rename()
 	_build_rotate()
+	_build_loading()
 	_setup_audio()
 	_load_settings()
 
@@ -100,7 +92,10 @@ func start(sim_ref: Sim, seed_value: String, world_ref: WorldView) -> void:
 	panel.selected = selected
 	if seed_label != null:
 		seed_label.text = "SEED " + seed_text
-	_set_status("1-6 ACTS   TAB VILLAGER   SPACE PAUSE", 3.0)
+	# the valley itself is left clean: tutorial/help lives in the side panel
+	if sim.day == 1:
+		tutorial_step = 1
+		_set_status("PRESS 1, THEN TAP A VILLAGER", 6.0)
 
 
 # ------------------------------------------------------------------- audio ---
@@ -172,12 +167,8 @@ func _process(delta: float) -> void:
 	if _rotate_acc >= 0.5:
 		_rotate_acc = 0.0
 		_update_rotate()
-	if not _help_hidden and sim.day > 1:
-		_help_hidden = true
-		if status.text.begins_with("1-6 ACTS"):
-			status.text = ""
-			status.modulate.a = 0.0
-			status_bg.modulate.a = 0.0
+	if sim.day > 1:
+		tutorial_step = 0
 
 
 func _villager_targets() -> void:
@@ -220,17 +211,30 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 	match t:
 		Defs.Ev.DAY:
 			line = "Day %d. The valley wakes." % a
+			if not suppress_autosave and sim.day > 1:
+				_save_run(true)
 		Defs.Ev.NIGHT:
 			line = "Night falls."
 			_sfx_play("res://assets/audio/howl.wav")
 		Defs.Ev.OMEN:
 			line = "%s hears: %s" % [_name(a), Defs.phrase(b)]
+			if tutorial_step == 1:
+				tutorial_step = 2
+				_set_status("WAIT FOR THE OMEN TO RESOLVE", 3.0)
 			if world_view != null and a >= 0 and a < sim.villagers.size():
 				world_view.fx.play_omen(sim.villagers[a].pos * 8.0, sim.cfg.omen_duration)
 		Defs.Ev.OMEN_TRUE:
 			line = "%s. It comes true." % Defs.phrase(b).capitalize()
+			if tutorial_step == 2:
+				tutorial_step = 3
+				panel.why_mode = true
+				_set_status("WHY? SORTS WHAT MOVED THIS MIND", 6.0)
 		Defs.Ev.OMEN_FALSE:
 			line = "%s. Nothing happens." % Defs.phrase(b).capitalize()
+			if tutorial_step == 2:
+				tutorial_step = 3
+				panel.why_mode = true
+				_set_status("WHY? SORTS WHAT MOVED THIS MIND", 6.0)
 		Defs.Ev.DREAM:
 			line = "%s is sent a dream." % _name(a)
 		Defs.Ev.MIRACLE_SMALL:
@@ -518,16 +522,8 @@ func _on_log_toggled() -> void:
 
 
 func _set_status(text: String, seconds: float) -> void:
-	if status == null:
-		return
-	status.text = text
-	status.modulate.a = 1.0
-	if status_bg != null:
-		status_bg.modulate.a = 1.0
-	var tween := create_tween()
-	tween.tween_interval(maxf(0.1, seconds))
-	tween.tween_property(status, "modulate:a", 0.0, 0.4)
-	tween.parallel().tween_property(status_bg, "modulate:a", 0.0, 0.4)
+	if panel != null:
+		panel.flash_status(text, seconds)
 
 
 # ------------------------------------------------------------------- pause ---
@@ -577,6 +573,18 @@ func _build_pause() -> void:
 	flash_btn = _make_button("FLASHING: ON", _toggle_flashing)
 	box2.add_child(flash_btn)
 	box2.add_child(_make_button("RESTART RUN", func(): emit_signal("restart_requested")))
+	var vol_label := Label.new()
+	vol_label.text = "VOLUME"
+	vol_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box2.add_child(vol_label)
+	volume_slider = HSlider.new()
+	volume_slider.min_value = 0.0
+	volume_slider.max_value = 1.0
+	volume_slider.step = 0.05
+	volume_slider.value = volume
+	volume_slider.custom_minimum_size = Vector2(140, 14)
+	volume_slider.value_changed.connect(_on_volume)
+	box2.add_child(volume_slider)
 
 	seed_label = Label.new()
 	seed_label.text = "SEED " + seed_text
@@ -700,6 +708,48 @@ func _build_rotate() -> void:
 	rotate_layer.add_child(l)
 
 
+func _build_loading() -> void:
+	loading_layer = Control.new()
+	loading_layer.size = Vector2(480, 270)
+	loading_layer.visible = false
+	loading_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	loading_layer.z_index = 20
+	add_child(loading_layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.051, 0.043, 0.078, 0.94)
+	dim.size = Vector2(480, 270)
+	loading_layer.add_child(dim)
+	loading_title = Label.new()
+	loading_title.position = Vector2(70, 110)
+	loading_title.size = Vector2(340, 14)
+	loading_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading_title.text = "REPLAYING SAVE"
+	loading_layer.add_child(loading_title)
+	var bar_bg := ColorRect.new()
+	bar_bg.position = Vector2(90, 134)
+	bar_bg.size = Vector2(300, 8)
+	bar_bg.color = Pal.OUTLINE
+	loading_layer.add_child(bar_bg)
+	loading_fill = ColorRect.new()
+	loading_fill.position = Vector2(92, 136)
+	loading_fill.size = Vector2(2, 4)
+	loading_fill.color = Pal.DIVINE
+	loading_layer.add_child(loading_fill)
+
+
+func show_loading(progress: float, text: String) -> void:
+	if loading_layer == null:
+		return
+	loading_layer.visible = true
+	loading_title.text = text
+	loading_fill.size.x = maxf(2.0, 296.0 * clampf(progress, 0.0, 1.0))
+
+
+func hide_loading() -> void:
+	if loading_layer != null:
+		loading_layer.visible = false
+
+
 func _update_rotate() -> void:
 	if rotate_layer == null:
 		return
@@ -725,6 +775,12 @@ func _toggle_mute() -> void:
 	mute = not mute
 	AudioServer.set_bus_mute(0, mute)
 	mute_btn.text = "SOUND: ON" if not mute else "SOUND: OFF"
+	_save_settings()
+
+
+func _on_volume(value: float) -> void:
+	volume = clampf(value, 0.0, 1.0)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.001, volume)))
 	_save_settings()
 
 
@@ -757,18 +813,20 @@ func _toggle_observer() -> void:
 	_set_status("OBSERVER MODE" if observer else "ACTIONS ON", 2.0)
 
 
-func _save_run() -> void:
+func _save_run(silent: bool = false) -> void:
 	if sim == null:
 		return
 	var data := sim.save_state()
 	data["seed_text"] = seed_text
 	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
 	if f == null:
-		_set_status("COULD NOT SAVE", 2.0)
+		if not silent:
+			_set_status("COULD NOT SAVE", 2.0)
 		return
 	f.store_string(JSON.stringify(data))
 	f.close()
-	_set_status("RUN SAVED - CONTINUE FROM THE TITLE", 2.5)
+	if not silent:
+		_set_status("RUN SAVED - CONTINUE FROM THE TITLE", 2.5)
 
 
 # ------------------------------------------------------------------- perf ---
@@ -803,15 +861,20 @@ func _load_settings() -> void:
 	if err == OK:
 		mute = bool(_settings.get_value("ui", "mute", false))
 		reduce_flashing = bool(_settings.get_value("ui", "reduce_flashing", false))
+		volume = clampf(float(_settings.get_value("ui", "volume", 1.0)), 0.0, 1.0)
 	AudioServer.set_bus_mute(0, mute)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.001, volume)))
 	panel.reduce_flashing = reduce_flashing
 	if mute_btn != null:
 		mute_btn.text = "SOUND: ON" if not mute else "SOUND: OFF"
 	if flash_btn != null:
 		flash_btn.text = "FLASHING: ON" if not reduce_flashing else "FLASHING: OFF"
+	if volume_slider != null:
+		volume_slider.value = volume
 
 
 func _save_settings() -> void:
 	_settings.set_value("ui", "mute", mute)
 	_settings.set_value("ui", "reduce_flashing", reduce_flashing)
+	_settings.set_value("ui", "volume", volume)
 	_settings.save("user://settings.cfg")

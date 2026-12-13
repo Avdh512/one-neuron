@@ -130,6 +130,9 @@ them are seeded, hashed and covered by tests where they change state.
   charismatic traveller with negative weights arrives on day 8.
 - **Seasons.** Five days each: spring regrowth, summer hunger, autumn harvest,
   winter cold and an extra wolf. Seasons change the rates, never the rules.
+- **Save integrity.** A save stores the seed and command list, plus a version
+  and a rules/map fingerprint. Autosave runs at dawn; Continue replays in small
+  chunks behind a loading bar, so the window stays responsive.
 
 ---
 
@@ -223,16 +226,17 @@ history; this table is the final build. Raw output: `docs/research/balance_200.j
 
 | Metric | Budget | Measured (1.1) |
 |:---|:---|:---|
-| Sim per tick | < 1.5 ms | 0.26–0.32 ms |
-| Frame p95 | < 16.7 ms | 17.12 ms (desktop harness) |
-| Draw calls | < 100 | 126–131 |
-| Nodes | flat | 258 |
+| Sim per tick | < 1.5 ms | 0.36–0.41 ms |
+| Frame p95 | < 16.7 ms | 17.78 ms (desktop harness) |
+| Draw calls | < 100 | 128–133 |
+| Nodes | flat | 264 |
 | Memory | flat | 36 MB |
 | Download | — | 38.3 MB |
 
-The 1.1 harness averages 16.66 ms (60 Hz vsync) and 0.26–0.32 ms of
+The 1.1 harness averages 16.66 ms (60 Hz vsync) and 0.36–0.41 ms of
 simulation per tick. The rise from the pre-1.1 90–96 draw calls is the eight
-light-rim sprites and the rain layer; the y-sorted props remain the cost.
+light-rim sprites, the rain layer and the snow layer; the y-sorted props remain
+the cost.
 
 ### 4.4 Defects found during the study
 
@@ -289,8 +293,8 @@ works".
 
 - **Active play is still strong.** Spam wins 58 % and mixed 64.5 %; the mixed
   bot is a near-optimal, 3-second actor, so a human will usually do worse.
-- **Draw calls are 126–131 against a 100 budget** (y-sorted props, light rims
-  and rain); frame p95 is 17.12 ms, ~0.4 ms over budget.
+- **Draw calls are 128–133 against a 100 budget** (y-sorted props, light rims,
+  rain and snow); frame p95 is 17.78 ms, ~1.1 ms over budget.
 - **The web build was not played in a real browser here.** It exports, serves
   and loads its shell, but the interactive check remains for a human.
 
@@ -359,7 +363,7 @@ it.
 git clone https://github.com/Avdh512/one-neuron.git
 cd one-neuron
 godot --headless --editor --quit
-godot --headless -s tests/run_tests.gd      # 36 checks
+godot --headless -s tests/run_tests.gd      # 44 checks
 godot --path . -s tools/playtest.gd         # 15 min + JSON + screenshots
 python tools/make_charts.py build/play/run.json
 python tools/summarize_run.py build/play    # prints the run, writes demo.gif

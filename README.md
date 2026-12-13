@@ -48,7 +48,7 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 
 ![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-36%2F36-39d0d8?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-44%2F44-39d0d8?style=for-the-badge)
 ![Deterministic](https://img.shields.io/badge/sim-deterministic-8a9a52?style=for-the-badge)
 ![Palette](https://img.shields.io/badge/palette-16%20colours-d9d4c7?style=for-the-badge)
 ![Stars](https://img.shields.io/github/stars/Avdh512/one-neuron?style=for-the-badge&color=39d0d8)
@@ -75,7 +75,7 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 - 🎭 **Rumours, promises and a doubter** — a false omen spreads distrust, an omen can demand a miracle before a timer, and a charismatic traveller arrives on day 8 with negative weights
 - 🍂 **Four seasons** — spring regrowth, summer hunger, the autumn harvest and a colder, hungrier winter with more wolves
 - 🐺 **Real pressure** — wolves at night, rain, fever, starvation, cold; faith makes them obedient and useless, survival makes them capable and skeptical
-- 🌗 **A 2.5D valley** — y-sorted props with height and baked shadows, a light rim on every villager, rain, warm home windows, a dithered night, one shader light pass, and a dawn-to-dusk tint
+- 🌗 **A 2.5D valley** — y-sorted props with height and baked shadows, a light rim on every villager, rain, two-phase water, winter snow, warm home windows, a dithered night, one shader light pass, and a dawn-to-dusk tint
 - 💾 **Runs that come back** — save and resume replays the seed plus the exact command list, and the save test asserts the same state hash
 - ⏩ **Play at your pace** — 1×, 2× and 4× speed, observer mode, and the seed on every result
 - 🔬 **Instrumented** — the 15-minute play study, telemetry and every figure are in [`RESEARCH.md`](RESEARCH.md)
@@ -119,9 +119,12 @@ An omen sometimes carries a **promise**: cast the named small or great miracle b
 ## 💾 Saving
 
 Pause → <kbd>SAVE RUN</kbd> stores the seed and the exact command list in
-`user://save.json`. The title screen then offers <kbd>CONTINUE</kbd>, which
-replays those commands to the saved tick. Because every random draw is seeded,
-the restored state has the same `state_hash()`; the test suite asserts it.
+`user://save.json`. The game also autosaves at every dawn. The title screen then
+offers <kbd>CONTINUE</kbd>, which replays those commands to the saved tick in
+small chunks behind a loading bar, so a long run never freezes the window.
+Saves carry a rules-and-map fingerprint: after a balance or map change, an old
+save is refused instead of replaying into a different valley. The test suite
+asserts that a restored run has the same `state_hash()`.
 
 ## 🧠 The neuron, exactly
 
@@ -182,7 +185,7 @@ godot --path .                        # play
 Tests and the balance bot:
 
 ```bash
-godot --headless -s tests/run_tests.gd   # 36 checks
+godot --headless -s tests/run_tests.gd   # 44 checks
 godot --headless -s tests/bot.gd         # 50 seeds x 3 strategies
 python tools/balance.py --seeds 200      # the same bot, split across processes
 godot --path . -s tools/playtest.gd      # 15 min session with telemetry
@@ -196,8 +199,13 @@ screen and deploys to Pages (`.github/workflows/deploy.yml`).
 
 ```bash
 godot --headless --export-release "Web" build/web/index.html
+python tools/check_pack.py build/web/index.pck
+godot --headless --main-pack build/web/index.pck -s "$PWD/tools/check_export.gd"
 python tools/polish_web.py build/web/index.html
 ```
+
+The two checks are also CI steps: the deploy fails if `data/map.txt` is missing
+from the pack or if the packed map has no trees.
 
 ## 🗺 How a run works
 

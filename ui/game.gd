@@ -6,6 +6,8 @@ var sim: Sim
 var hud: HUD
 var _sim_time_us: int = 0
 var _steps: int = 0
+var _restoring: bool = false
+var _restore_error: String = ""
 
 
 func _ready() -> void:
@@ -31,6 +33,11 @@ func _ready() -> void:
 	add_child(ui_layer)
 	ui_layer.add_child(hud)
 	hud.start(sim, text, world)
+	hud.suppress_autosave = _restoring
+	if _restoring:
+		hud.show_loading(0.0, "REPLAYING SAVE")
+	elif not _restore_error.is_empty():
+		hud._set_status(_restore_error, 4.0)
 	hud.run_finished.connect(_on_run_finished)
 	hud.restart_requested.connect(_on_restart)
 	hud.quit_requested.connect(_on_quit)
@@ -43,12 +50,29 @@ func _consume_save() -> String:
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	f.close()
 	if not (parsed is Dictionary):
+		_restore_error = "SAVE IS UNREADABLE - NEW RUN"
 		return ""
 	sim = Sim.new(cfg, int(parsed.get("seed", 1)))
-	if not sim.restore_state(parsed):
+	if not sim.begin_restore(parsed):
 		sim = null
+		_restoring = false
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
+		_restore_error = "SAVE IS FROM AN OLDER BUILD - NEW RUN"
 		return ""
+	_restoring = true
 	return str(parsed.get("seed_text", parsed.get("seed", "")))
+
+
+func _process(_delta: float) -> void:
+	if not _restoring or sim == null or hud == null:
+		return
+	var done := sim.restore_tick(180)
+	hud.show_loading(sim.restore_progress(), "REPLAYING SAVE  %d%%" % int(sim.restore_progress() * 100.0))
+	if done:
+		_restoring = false
+		hud.suppress_autosave = false
+		hud.hide_loading()
+		hud.last_seq = sim.events.total
 
 
 func _seed_from_text(text: String) -> int:
@@ -59,6 +83,8 @@ func _seed_from_text(text: String) -> int:
 
 
 func _physics_process(_delta: float) -> void:
+	if _restoring:
+		return
 	if sim == null or hud == null or hud.paused:
 		return
 	var t0 := Time.get_ticks_usec()

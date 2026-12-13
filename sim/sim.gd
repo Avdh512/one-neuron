@@ -6,6 +6,7 @@ extends RefCounted
 const DT := 1.0 / 60.0
 const HASH_MUL := 16777619
 const MAX_VILLAGERS := 8
+const SAVE_VERSION := 3
 const NAMES := [
 	"Mara", "Joss", "Tovin", "Ilsa", "Bram", "Sena",
 	"Oren", "Pell", "Rill", "Hask", "Neve", "Dorn",
@@ -50,6 +51,8 @@ var first_believer_day: int = -1
 var first_believer_name: String = ""
 var biggest_skeptic_name: String = ""
 var biggest_skeptic_faith: float = 1.0
+var restore_target: int = -1
+var restore_pending: bool = false
 
 
 func _init(config: Config, seed: int = 1) -> void:
@@ -90,6 +93,8 @@ func reset(seed: int) -> void:
 	first_believer_name = ""
 	biggest_skeptic_name = ""
 	biggest_skeptic_faith = 1.0
+	restore_target = -1
+	restore_pending = false
 
 	var offsets := [
 		Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
@@ -1244,11 +1249,45 @@ func state_hash() -> int:
 
 
 # --------------------------------------------------------------- utilities ---
+func rules_hash() -> int:
+	# A rules/map fingerprint. Old saves must not replay into a different valley.
+	var h := 2166136261
+	var nums := [
+		cfg.lr, cfg.bias_offset, cfg.weight_clamp, cfg.learn_cooldown,
+		cfg.dream_lr_scale, cfg.great_lr_scale, cfg.omen_fail_chance,
+		cfg.miracle_boost_seconds, cfg.omen_cost, cfg.omen_duration,
+		cfg.doubt_rate, float(cfg.doubt_days), cfg.season_days,
+		cfg.summer_hunger_scale, cfg.winter_cold_scale, cfg.spring_regrow_scale,
+		cfg.winter_regrow_scale, cfg.autumn_harvest_extra, cfg.rumour_trust,
+		cfg.doubter_day, cfg.doubter_charisma, cfg.promise_chance,
+		cfg.promise_seconds, cfg.promise_lr_scale, cfg.win_faith,
+		cfg.win_count, cfg.lose_alive, cfg.lose_mean_faith, cfg.day_seconds,
+		cfg.days_to_survive, cfg.home_protect_radius, cfg.witness_radius,
+		cfg.bush_regrow, cfg.rain_chance, cfg.fever_chance, cfg.wolf_damage,
+		cfg.wound_damage, cfg.satiety_rate, cfg.warmth_rate, cfg.wolf_speed,
+		cfg.villager_speed,
+	]
+	for n in nums:
+		h = _mix(h, int(float(n) * 10000.0))
+	var flags := [
+		cfg.birth_believer_only, cfg.doubt_enabled, cfg.rain_wolf_extra,
+	]
+	for b in flags:
+		h = _mix(h, 1 if b else 0)
+	h = _mix(h, cfg.inputs)
+	var map_bytes := FileAccess.get_file_as_bytes("res://data/map.txt")
+	for b in map_bytes:
+		h = _mix(h, b)
+	return h & 0xFFFFFFFF
+
+
 func save_state() -> Dictionary:
 	var cmds: Array = []
 	for c in history:
 		cmds.append([c.x, c.y, c.z])
 	return {
+		"version": SAVE_VERSION,
+		"rules": rules_hash(),
 		"seed": seed_value,
 		"tick": tick,
 		"day": day,
@@ -1256,12 +1295,12 @@ func save_state() -> Dictionary:
 	}
 
 
-func restore_state(data: Dictionary) -> bool:
-	# Replay seed + command list. All randomness is seeded, so this reaches the
-	# exact same tick and hash without serialising every villager field.
-	var saved_seed := int(data.get("seed", 1))
-	var target := int(data.get("tick", 0))
-	reset(saved_seed)
+func begin_restore(data: Dictionary) -> bool:
+	if int(data.get("version", -1)) != SAVE_VERSION:
+		return false
+	if int(data.get("rules", -1)) != rules_hash():
+		return false
+	reset(int(data.get("seed", 1)))
 	var entries: Array = data.get("history", [])
 	for e in entries:
 		if not (e is Array) or e.size() < 3:
@@ -1269,12 +1308,38 @@ func restore_state(data: Dictionary) -> bool:
 		var c := Vector3i(int(e[0]), int(e[1]), int(e[2]))
 		commands.append(c)
 		history.append(c)
-	var guard := 0
-	var limit := target + 2000
-	while tick < target and not over and guard < limit:
-		guard += 1
+	restore_target = int(data.get("tick", 0))
+	restore_pending = tick < restore_target
+	return true
+
+
+func restore_tick(max_steps: int = 2000) -> bool:
+	if not restore_pending:
+		return true
+	var n := 0
+	while tick < restore_target and not over and n < max_steps:
 		step()
-	return tick >= target
+		n += 1
+	if tick >= restore_target or over:
+		restore_pending = false
+		return true
+	return false
+
+
+func restore_progress() -> float:
+	if not restore_pending:
+		return 1.0
+	return clampf(float(tick) / float(maxi(1, restore_target)), 0.0, 1.0)
+
+
+func restore_state(data: Dictionary) -> bool:
+	# Synchronous helper for tests and tools. The game uses begin_restore +
+	# restore_tick so a Continue never blocks a frame.
+	if not begin_restore(data):
+		return false
+	while restore_pending:
+		restore_tick(4000)
+	return tick >= restore_target
 
 
 func _highest_faith_other(v: Villager) -> Villager:

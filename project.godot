@@ -26,7 +26,7 @@ window/size/window_height_override=540
 window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 window/stretch/scale_mode="integer"
-window/handheld/orientation=1
+window/handheld/orientation=0
 
 [gui]
 

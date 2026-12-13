@@ -186,7 +186,7 @@ def _edge_pixels(side, depth, i):
     return depth - 1, i
 
 
-def ground_edge(rng, mask, kind):
+def ground_edge(rng, mask, kind, phase=0):
     """kind 0: dirt tile with grass creeping in. kind 1: water with a bank."""
     c = Canvas(8, 8)
     if kind == 0:
@@ -208,6 +208,7 @@ def ground_edge(rng, mask, kind):
         c.rect(0, 0, 8, 8, WATER)
         c.rect(0, 0, 8, 1, WATER_D)
         for x, y, w in ((1, 2, 3), (5, 4, 2), (2, 6, 2)):
+            x = (x + phase) % 8
             for i in range(w):
                 c.px((x + i) % 8, y, WATER_D)
         for side in range(4):
@@ -414,8 +415,10 @@ def build_tiles():
     for m in range(16):
         cells.append(ground_edge(random.Random(SEED + 300 + m), m, 0))
     for m in range(16):
-        cells.append(ground_edge(random.Random(SEED + 400 + m), m, 1))
-    img = sheet(8, 7, 8, 8)
+        cells.append(ground_edge(random.Random(SEED + 400 + m), m, 1, 0))
+    for m in range(16):
+        cells.append(ground_edge(random.Random(SEED + 400 + m), m, 1, 4))
+    img = sheet(8, 9, 8, 8)
     for i, cell in enumerate(cells):
         paste_cell(img, cell, 8, 8, 8, i)
     return img
@@ -1789,7 +1792,7 @@ asserted by the generator.
 | `logo.png` | 160x32 | 1 | title wordmark |
 | `icon_512.png` | 512x512 | 1 | app icon (divine asset) |
 | `props.png` | 24x28 | 32 (8x4) | 2.5D upright props: tree a/b, rock a/b, bush full/empty, well, altar idle/active, shelter 0-2, corpse, fire lit 0-3, fire unlit, personal home 0-2 |
-| `tiles.png` rows 3-6 | 8x8 | 32 | ground transitions, one per 4-bit neighbour mask: 16 dirt-with-grass, 16 water-with-bank |
+| `tiles.png` rows 3-8 | 8x8 | 48 | ground transitions, one per 4-bit neighbour mask: 16 dirt-with-grass, 32 water-with-bank (two animation phases) |
 | `decor.png` | 16x16 | 10 (4x3) | flat ground detail: tuft, flower, pebbles, mushroom, stump, leaves, bones, puddle, reeds, lily pad |
 | `smoke.png` | 8x8 | 3 | chimney smoke above finished homes |
 | `canopy_shadow.png` | 32x16 | 1 | soft dithered shadow under tree canopies |
@@ -2155,7 +2158,7 @@ def build_readability(files):
             for x in range(0, w, 3):
                 if rng.random() < 0.4:
                     im.putpixel((x, y), dark)
-                elif rng.random() < 0.15:
+                elif rng.random() < 0.15 and x + 1 < w and y + 1 < h:
                     im.putpixel((x + 1, y + 1), light)
         return im
 

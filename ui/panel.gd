@@ -37,6 +37,8 @@ var _prev_w: Array[PackedFloat32Array] = []
 var learn_t: float = 0.0
 var learn_old: float = 0.0
 var learn_new: float = 0.0
+var status_text: String = ""
+var status_t: float = 0.0
 
 
 func _ready() -> void:
@@ -72,6 +74,12 @@ func show_learning(old_value: float, new_value: float) -> void:
 	learn_t = 1.4
 
 
+func flash_status(text: String, seconds: float) -> void:
+	status_text = text
+	status_t = maxf(0.5, seconds)
+	queue_redraw()
+
+
 func toggle_why() -> void:
 	why_mode = not why_mode
 	compare_id = -1
@@ -102,6 +110,7 @@ func refresh(dt: float) -> void:
 	if sim == null:
 		return
 	learn_t = maxf(0.0, learn_t - dt)
+	status_t = maxf(0.0, status_t - dt)
 	for i in FEATURE_ROWS:
 		flash[i] = maxf(0.0, flash[i] - dt)
 	if selected < 0 or selected >= sim.villagers.size():
@@ -214,7 +223,9 @@ func _draw() -> void:
 
 	# ---- log, or the selected villager's story
 	_hline(212)
-	if expanded:
+	if status_t > 0.0:
+		_text(Vector2(x0, 220), _clip(status_text.to_upper(), 31), Pal.DIVINE)
+	elif expanded:
 		_draw_story(sv)
 	else:
 		_text(Vector2(x0, 220), "LOG", Pal.STONE_L)
@@ -228,6 +239,8 @@ func _draw() -> void:
 				_text_small(Vector2(x0, ly), wrapped[k], Pal.BONE if k == 0 else Pal.STONE_L)
 				ly += 7.0
 			ly += 1.0
+	if status_t > 0.0 and expanded:
+		_draw_story_body(sv)
 
 	if show_perf:
 		_text(Vector2(x0, 266), perf_text, Pal.STONE_L)
@@ -307,6 +320,10 @@ func _draw_compare(a: Villager, b: Villager) -> void:
 func _draw_story(v: Villager) -> void:
 	_text(Vector2(5, 220), "%s'S STORY" % v.vname.substr(0, 8).to_upper(), Pal.DIVINE)
 	_text_right(155, 220, "TAP TO CLOSE", Pal.STONE_D)
+	_draw_story_body(v)
+
+
+func _draw_story_body(v: Villager) -> void:
 	var rect := Rect2(5, 224, 150, 24)
 	draw_rect(rect, Pal.SHADOW)
 	var n := v.history.size()
@@ -427,6 +444,12 @@ func _wrap2(text: String, max_chars: int) -> PackedStringArray:
 		rest = rest.substr(0, max_chars - 2) + ".."
 	out.append(rest)
 	return out
+
+
+func _clip(text: String, max_chars: int) -> String:
+	if text.length() <= max_chars:
+		return text
+	return text.substr(0, max_chars - 2) + ".."
 
 
 func _row_villager(row: int) -> int:

@@ -11,14 +11,14 @@ time after a 120-frame warmup, reads `Performance` monitors every frame group).
 | Metric | Budget | Measured |
 |---|---|---|
 | Sim per tick, pure headless (20 000 ticks) | < 1.5 ms | **0.16 ms** |
-| Sim per tick, in-game HUD | < 1.5 ms | **0.26–0.32 ms** |
+| Sim per tick, in-game HUD | < 1.5 ms | **0.36–0.41 ms** |
 | Frame time average | < 16.7 ms | **16.66 ms** (60 Hz vsync) |
-| Frame time p95 | < 16.7 ms | **17.12 ms** (over by ~0.4 ms) |
-| Draw calls | < 100 | **126–131** (y-sorted props, light rims, rain) |
-| Node count | flat | **258**, unchanged from frame 120 to 3000 |
+| Frame time p95 | < 16.7 ms | **17.78 ms** (over by ~1.1 ms) |
+| Draw calls | < 100 | **128–133** (y-sorted props, light rims, rain) |
+| Node count | flat | **264**, unchanged from frame 120 to 3000 |
 | Static memory | flat | **36 MB**, flat over the run |
 | Web download | — | **38.3 MB** (39.5 MB wasm + 276 KB pck + shell) |
-| Test suite | pass | **36/36 checks** |
+| Test suite | pass | **44/44 checks** |
 
 ## Baseline
 
@@ -29,7 +29,7 @@ measurements exist and are reported as such:
 - **Ground as individual sprites (early prototype):** 1200 `Sprite2D` ground
   nodes, ~1200 draw calls, 1400+ nodes. Replaced before the first full run by
   one `TileMapLayer` (1 draw call) + ~120 preallocated prop sprites. The
-  shipping build measures 126–131 draw calls and 258 nodes.
+  shipping build measures 128–133 draw calls and 264 nodes.
 - **Panel redraw every frame (early prototype):** the panel's `_draw` ran at
   render rate. Replaced with a 10 Hz refresh (`Config.ui_hz`). The panel is the
   only custom-drawn control, so this was the single largest CPU cost outside
@@ -50,7 +50,7 @@ build; the numbers above are what they bought.
   slots for home windows; no extra light nodes. `light.png` is loaded once in
   `NightMask._ready()`, not per frame.
 - **Atlas:** one texture for tiles, one for props, one for villagers, one for
-  wolves. Everything batches; 126–131 draw calls total including the night
+  wolves. Everything batches; 128–133 draw calls total including the night
   pass, the rain layer and UI.
 - **Sim:** plain `RefCounted` classes, `Packed*Array` state, no Node, no
   Dictionary or string in the tick path, no lambdas. Event log is a 512-slot
@@ -69,13 +69,13 @@ build; the numbers above are what they bought.
 
 ## Budgets still missed
 
-- **Draw calls 126–131 > 100.** Props live in a `y_sort_enabled` layer so
+- **Draw calls 128–133 > 100.** Props live in a `y_sort_enabled` layer so
   villagers walk behind trees and huts; y-sorting defeats batching. The 1.1
   light rim adds one sprite per villager and the rain layer adds one draw;
   baking decor and canopy shadows into one map texture took nodes from 364 to
-  258, but the remaining sorted props each cost a draw call. Fixing this means
+  264, but the remaining sorted props each cost a draw call. Fixing this means
   giving up 2.5D occlusion, which the build is for.
-- **Frame p95 17.12 ms > 16.7 ms.** Average is 16.66 ms (vsync-locked); the p95
+- **Frame p95 17.78 ms > 16.7 ms.** Average is 16.66 ms (vsync-locked); the p95
   is frame-pacing jitter, not a workload spike.
 - **Download 38.3 MB.** Almost all of it is Godot's 39.5 MB wasm; nothing in
   the project can shrink it without a custom engine build. GitHub Pages serves

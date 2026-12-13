@@ -16,6 +16,7 @@ func _init() -> void:
 	_test_miracle_raises_faith()
 	_test_starving_believer_prays()
 	_test_world_invariants(cfg)
+	_test_map(cfg)
 	_test_day_rollover(cfg)
 	_test_homes(cfg)
 	_test_miracle_snapshot(cfg)
@@ -153,6 +154,14 @@ func _test_homes(cfg: Config) -> void:
 	ok(named, "every villager has a name")
 
 
+func _test_map(cfg: Config) -> void:
+	var world := World.new(cfg)
+	var loaded := world.load_map("res://data/map.txt")
+	ok(loaded, "data/map.txt loads")
+	ok(loaded and world.trees.size() > 0, "the map has trees (%d)" % world.trees.size())
+	ok(loaded and world.bushes.size() > 0, "the map has bushes (%d)" % world.bushes.size())
+
+
 func _test_day_rollover(cfg: Config) -> void:
 	var sim := Sim.new(cfg, 8)
 	var ticks := int(cfg.day_seconds * 60.0)
@@ -262,6 +271,20 @@ func _test_save_replay(cfg: Config) -> void:
 	ok(restored, "a save replays to the saved tick")
 	ok(restored and a.state_hash() == b.state_hash(),
 		"a loaded save ends with the same hash (%d vs %d)" % [a.state_hash(), b.state_hash()])
+	var c := Sim.new(cfg, 1)
+	ok(c.begin_restore(parsed), "a save begins a chunked restore")
+	var guard := 0
+	while c.restore_pending and guard < 1000:
+		guard += 1
+		c.restore_tick(250)
+	ok(not c.restore_pending and c.state_hash() == a.state_hash(), "a chunked restore reaches the same hash")
+	ok(c.restore_progress() >= 1.0, "restore progress reaches 100 percent")
+	var old_version: Dictionary = (parsed as Dictionary).duplicate()
+	old_version["version"] = 0
+	ok(not Sim.new(cfg, 1).begin_restore(old_version), "an old save version is rejected")
+	var old_rules: Dictionary = (parsed as Dictionary).duplicate()
+	old_rules["rules"] = int(old_rules.get("rules", 0)) + 1
+	ok(not Sim.new(cfg, 1).begin_restore(old_rules), "a save from other rules is rejected")
 
 
 func _test_seasons(cfg: Config) -> void:

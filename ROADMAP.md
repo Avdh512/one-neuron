@@ -6,6 +6,17 @@ working document, not a second README: the measured numbers live in
 
 Legend: **done** · **partial** · **later**
 
+## Ship blockers fixed
+
+- **Map not packed:** `export_presets.cfg` now includes `data/map.txt`; the
+  export check reports 93 trees and 8 bushes.
+- **Regression guard:** CI runs `tools/check_pack.py` and a native
+  `--main-pack` check (`tools/check_export.gd`) that fails when trees are empty.
+- **Old saves:** saves carry `SAVE_VERSION` plus a rules-and-map fingerprint.
+- **Continue freeze:** replay is chunked behind a loading bar.
+- **Autosave:** every dawn.
+- **Phone orientation:** landscape.
+
 ## Phase 0 — Fix the learning
 
 | # | Item | Status | Notes |
@@ -43,8 +54,8 @@ Legend: **done** · **partial** · **later**
 |---|---|---|
 | 3.1 | HUD fixes: action labels, wrapped log, help backing | **done** |
 | 3.2 | Readable villagers: light rim, non-grass clothing, children, status icons | **done** |
-| 3.3 | Animation: per-id gait, gather/build/comfort poses, tree sway | **done**; two-frame water is later |
-| 3.4 | Rain, home window lights, dawn/dusk tint, winter tint | **partial** — rain, windows, dawn/dusk and season tint are in; snow tiles and white roofs are later |
+| 3.3 | Animation: per-id gait, gather/build/comfort poses, tree sway | **done**; two-frame water is **done** |
+| 3.4 | Rain, home window lights, dawn/dusk tint, winter tint | **done**; snow overlay and pale winter roofs are in |
 | 3.5 | Cyan/red sparks, great-miracle shake, reduce-flashing respected | **done** |
 
 ## Phase 4 — Performance
@@ -69,6 +80,9 @@ Legend: **done** · **partial** · **later**
 | Endless | **later** |
 | Same-seed challenge | **done** — seed on the end screen and result |
 | Save and resume | **done** — seed + command replay, hash-tested |
+| Save versioning, autosave, chunked Continue | **done** — map/rules fingerprint, dawn autosave, loading bar |
+| Phone landscape and tutorial | **done** — landscape orientation and an omen → Why tutorial; real-device test later |
+| Sound: volume slider | **done** |
 | Sound: new weather/animal layers | **partial** — existing wind, fire, bell, howl, death and click remain |
 
 ## Left for much later

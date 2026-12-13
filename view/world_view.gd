@@ -19,6 +19,7 @@ var decor_node: Node2D
 var vignette: Sprite2D
 var fire_glow: Sprite2D
 var shadow_tex: Texture2D
+var snow: Sprite2D
 
 var villager_view: VillagerView
 var fx: FxPool
@@ -38,6 +39,8 @@ var smoke_props: Array[Sprite2D] = []
 var tree_props: Array[Sprite2D] = []
 
 var _bush_ready_cache := PackedByteArray()
+var water_cells: Array[Vector2i] = []
+var _water_phase := 0
 var _altar_active := false
 var _shelter_stage := -1
 var _fire_lit := true
@@ -76,6 +79,7 @@ func build(sim_ref: Sim) -> void:
 	_build_ground()
 	_build_props()
 	_build_decor()
+	_build_snow()
 	_build_atmosphere()
 
 	villager_view = VillagerView.new()
@@ -166,7 +170,7 @@ func _make_tileset() -> TileSet:
 	var src := TileSetAtlasSource.new()
 	src.texture = load("res://assets/tiles.png")
 	src.texture_region_size = Vector2i(TILE, TILE)
-	for i in 56:
+	for i in 72:
 		src.create_tile(Vector2i(i % TILES_PER_ROW, i / TILES_PER_ROW))
 	ts.add_source(src, 0)
 	return ts
@@ -177,9 +181,11 @@ func _build_ground() -> void:
 		for x in sim.world.w:
 			var cell := Vector2i(x, y)
 			ground.set_cell(cell, 0, _ground_atlas(cell))
+			if sim.world.tile_at(cell) == Defs.Tile.WATER:
+				water_cells.append(cell)
 
 
-func _ground_atlas(cell: Vector2i) -> Vector2i:
+func _ground_atlas(cell: Vector2i, water_phase: int = 0) -> Vector2i:
 	var t := sim.world.tile_at(cell)
 	var idx := 0
 	match t:
@@ -189,7 +195,7 @@ func _ground_atlas(cell: Vector2i) -> Vector2i:
 				var n: Vector2i = cell + DIR4[side]
 				if sim.world.tile_at(n) != Defs.Tile.WATER:
 					mask |= 1 << side
-			idx = 40 + mask
+			idx = 40 + water_phase * 16 + mask
 		Defs.Tile.FOG:
 			idx = 16 + (cell.y % 2)
 		Defs.Tile.WELL, Defs.Tile.ALTAR, Defs.Tile.SHELTER, Defs.Tile.FIRE, Defs.Tile.DIRT:
@@ -244,6 +250,30 @@ func _build_decor() -> void:
 	ground_detail.position = Vector2.ZERO
 	ground_detail.z_index = 0
 	add_child(ground_detail)
+
+
+func _build_snow() -> void:
+	var w := sim.world
+	var img := Image.create(w.w * TILE, w.h * TILE, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var snow_col := Color(0.85, 0.89, 0.95, 0.72)
+	for y in w.h:
+		for x in w.w:
+			if w.tile_at(Vector2i(x, y)) != Defs.Tile.GRASS:
+				continue
+			var h := (x * 92837111) ^ (y * 689287499)
+			for k in 2:
+				if (h >> (k * 5)) % 100 < 26:
+					var px := x * TILE + (h + k * 3) % TILE
+					var py := y * TILE + (h + k * 5) % TILE
+					img.set_pixel(px, py, snow_col)
+	snow = Sprite2D.new()
+	snow.texture = ImageTexture.create_from_image(img)
+	snow.centered = false
+	snow.position = Vector2.ZERO
+	snow.z_index = 0
+	snow.visible = false
+	add_child(snow)
 
 
 func _build_atmosphere() -> void:
@@ -316,6 +346,7 @@ func refresh(dt: float) -> void:
 	villager_view.selected_id = -1
 	villager_view.refresh()
 	_refresh_bushes()
+	_refresh_water()
 	_refresh_altar()
 	_refresh_shelter()
 	_refresh_fire(dt)
@@ -337,6 +368,15 @@ func _refresh_bushes() -> void:
 		if _bush_ready_cache.size() > i and _bush_ready_cache[i] != ready:
 			_bush_ready_cache[i] = ready
 			bush_props[i].frame_coords = _prop_frame(4 if ready == 1 else 5)
+
+
+func _refresh_water() -> void:
+	var phase := int(sim.tick / 36) % 2
+	if phase == _water_phase:
+		return
+	_water_phase = phase
+	for c in water_cells:
+		ground.set_cell(c, 0, _ground_atlas(c, phase))
 
 
 func _refresh_altar() -> void:
@@ -416,6 +456,7 @@ func _refresh_homes() -> void:
 		s.visible = true
 		s.position = Vector2(c.x * 8 + 4, c.y * 8 + 7)
 		s.frame_coords = _prop_frame(23 + clampi(stage, 1, 3))
+		s.modulate = Color(0.84, 0.90, 1.0) if sim.is_winter() else Color(1, 1, 1)
 		var sm := smoke_props[i]
 		if stage >= 3:
 			sm.visible = true
@@ -452,6 +493,17 @@ func _refresh_trees(dt: float) -> void:
 	for i in tree_props.size():
 		var s := tree_props[i]
 		s.offset.x = 1.0 if sin(_sway_t * 1.1 + float(i) * 0.7) > 0.94 else 0.0
+		# fade a canopy when a villager is walking behind it
+		var alpha := 1.0
+		for v in sim.villagers:
+			if not v.alive:
+				continue
+			var vx := v.pos.x * 8.0
+			var vy := v.pos.y * 8.0
+			if absf(vx - s.position.x) <= 10.0 and vy < s.position.y and s.position.y - vy < 18.0:
+				alpha = 0.45
+				break
+		s.modulate.a = alpha
 
 
 func _refresh_season() -> void:
@@ -476,6 +528,8 @@ func _refresh_season() -> void:
 	if warm > 0.0:
 		col = col.lerp(Color(1.10, 0.94, 0.82), warm * 0.55)
 	tint.color = col
+	if snow != null:
+		snow.visible = sim.is_winter()
 
 
 func shake(seconds: float, amplitude: float) -> void:

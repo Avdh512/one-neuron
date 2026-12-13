@@ -65,6 +65,7 @@ func generate_chars() -> void:
 func load_map(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
+		push_error("One Neuron: could not open map '%s'; falling back to a generated test valley. Check export include_filter." % path)
 		return false
 	var rows: PackedStringArray = []
 	while not f.eof_reached():
@@ -73,6 +74,7 @@ func load_map(path: String) -> bool:
 			rows.append(line.strip_edges())
 	f.close()
 	if rows.size() < h:
+		push_error("One Neuron: map '%s' has %d rows, expected %d; falling back to a generated test valley." % [path, rows.size(), h])
 		return false
 	bushes.clear()
 	trees.clear()
