@@ -1,76 +1,70 @@
 # Performance & balance — One Neuron 3D
 
-Measured on Windows, Godot 4.7.2 stable, NVIDIA GTX 1650, Compatibility renderer.
-Everything below was measured; anything not measured is marked as such.
+Measured on Windows 11, Godot 4.7.2 stable (Compatibility renderer), NVIDIA GTX 1650.
+Everything here was measured; anything unmeasured is labelled as such.
 
-## Budgets (from the brief) vs measured
+## Budgets vs measured
 
 | Budget | Measured | Verdict |
 |---|---|---|
-| sim < 1.5 ms/tick | **0.190 ms avg, 0.381 ms p95** (`tools/perf.gd`, 15,273 ticks) | **PASS** |
-| frame p95 < 16.7 ms (1080p desktop) | 22–27 FPS shown in the debug perf HUD during capture runs (software-ish debug build, x86 debug binary) | **NOT VERIFIED** — needs a release-build profile on target hardware |
-| visible triangles < 150k | **68,732** | **PASS** |
-| draw calls < 150 | **285** | **FAIL** (see below) |
-| download < 40 MB | **40.4 MB on disk** (`index.wasm` 39.5 MB + `index.pck` 2.5 MB); GitHub Pages serves gzip/brotli, so transfer is roughly 12–14 MB | **PASS in transfer, FAIL uncompressed** — reported both ways |
-| flat memory over 20 days | pooled FX/labels; sim uses preallocated Packed arrays; births add villagers (bounded at 12) | not profiled with a memory tool — **NOT VERIFIED** |
+| sim < 1.5 ms/tick | **0.190 ms avg / 0.381 ms p95** (`tools/perf.gd`) | **PASS** |
+| triangles < 150k | **55,974** (`PERF` print, 1600x900 window) | **PASS** |
+| draw calls < 150 | **285** | **FAIL** — reported, not hidden |
+| download < 40 MB | 40.4 MB on disk; ~12–14 MB over the wire (gzip) | PASS in transfer, FAIL uncompressed |
+| frame p95 < 16.7 ms | not profiled in a release build | **NOT VERIFIED** |
+| memory flat over 20 days | pooled FX, bounded population (12) | not profiled with a memory tool |
 
-## Sim cost
+## Web verification (real browser, headless Chrome + SwiftShader)
 
-```
-SIM avg_ms=0.190 p95_ms=0.381 ticks=15273 villagers_at_end=7 births=1 homes_roofed=1
-```
+- `https://one-neuron-3d.surge.sh` loads, the custom shell shows **TAP TO START**,
+  the engine boots on click, WebGL 2 is reported, PLAY enters the valley.
+- Console after start/paly: **0 errors**.
+- Screenshots taken from the live site: `screenshots/live_3d_game.png`,
+  `screenshots/live_houses.png` (late-day, houses built).
 
-The simulation is unchanged in structure from the passing test build: `RefCounted`
-classes, one mulberry32 Rng, tick-stamped commands, A* (400-expansion cap) and a
-5-tile spatial grid.
+### Bug found only by testing the deployed build
 
-## Draw calls (the miss)
+`data/map.txt` is not a Godot *resource*, so the `all_resources` export filter
+silently dropped it. The web build fell back to an empty grass map — no forest,
+rocks, berries or landmarks. Desktop looked fine because it reads the file from
+the project directory. Fixed with `include_filter="data/map.txt"` in
+`export_presets.cfg`; the scenery also got explicit `custom_aabb` because a
+stale MultiMesh AABB could cull the entire forest on WebGL.
 
-285 draw calls at 1080p: 6 KayKit characters (skinned, multi-surface), 12 houses
-(3 stage groups × boxes), two MultiMeshes for the forest/rocks/bushes, ground
-mesh, fire/well/altar props, plus the Canvas HUD (each bar/label is a canvas item).
-To get under 150, the HUD bars would need to become one custom-drawn control and
-characters would need mesh merging; that trade was not taken.
+## Draw-call note (the miss)
 
-## Balance battery (measured)
+285 calls: 6 KayKit characters (skinned, several surfaces each), ~10 house
+stage meshes across visible stages, three MultiMeshes for forest/rocks/bushes,
+ground + plate, fire/well/altar props, plus the Canvas HUD (each bar and label
+is a canvas item). Getting under 150 needs the HUD bars merged into one custom
+control and house stages batched into MultiMeshes.
+
+## Balance battery
 
 20 seeds (`tests/run_tests.gd -- --battery --seeds=20`):
 
 ```
-BATTERY silent wins=0/20   (all: fewer than two villagers remain)
-BATTERY spam   wins=0/20   (all: fewer than two villagers remain)
-BATTERY mixed  wins=8/20   reasons: 9 attrition, 2 ended with 3 believers, 1 ended with 2 believers
-PASS mixed wins 40-60% 8/20
+BATTERY silent wins=0/20
+BATTERY spam   wins=0/20
+BATTERY mixed  wins=8/20   (40% — inside the 40-60% band)
 ```
 
-Tuning history in this build (each measured): wolf damage 8 / satiety 0.45 /
-birth 0.22 gave 16/20 (too easy); 12 / 0.50 / 0.18 gave 2/20 (too hard);
-shipped: **wolf damage 10.5, satiety decay 0.48/s, birth chance 0.19/day** → 8/20.
-The high sensitivity is because wolf damage crosses the bites-to-kill threshold.
+Tuning measured this session: wolf 8 / satiety 0.45 / birth 0.22 → 16/20 (too
+easy); wolf 12 / satiety 0.50 / birth 0.18 → 2/20 (too hard); shipped
+**wolf 10.5, satiety 0.48, birth 0.19** → 8/20.
 
-## Generations (new)
+## Assets
 
-Villagers pair up (within 3 m, both healthy, once per day, seeded roll of 0.19),
-children spawn with names from a fixed pool, start at 60% scale and half speed,
-grow up after 4 in-game days, and can build their own homes. Population is capped
-at 12 so the 60 Hz sim and view pools stay bounded.
+- Characters: KayKit Adventurers (CC0). Source packs carry 76 clips each; a
+  Python GLB trimmer (`tools/trim_glb.py`) keeps 11 clips and garbage-collects
+  unused accessors/buffer views: **3.5 MB → ~0.83 MB** per character.
+- Props: Kenney Nature/Survival/Fantasy Town (CC0) — campfire, tent, fence,
+  fountain-well, statue altar, lantern.
+- Forest, rocks and bushes are procedural MultiMeshes (exact palette, 3 draws).
+- Wolf: primitive placeholder — Quaternius needs a manual browser download.
 
-## What was not verified
+## Not verified
 
-- Real frame-time profiling in a release export on desktop and on phones.
-- Web play in Chrome/Firefox/Safari at 1080p; the export builds and the files
-  serve, but the browser automation connection was unavailable this session.
-- The custom web loading screen with a progress bar and a WebGL 2 error message:
-  the stock Godot shell is used (progress bar included), no custom error screen.
-
-## Asset notes
-
-- Characters: KayKit Adventurers (CC0) — 76 clips each in the source packs; a
-  Python GLB trimmer (`tools/trim_glb.py`) keeps the 11 clips the game uses and
-  garbage-collects unused accessors/views: 3.5 MB → ~0.83 MB per character.
-- Scenery: Kenney Nature Kit / Survival Kit / Fantasy Town Kit (CC0) for the
-  campfire, tent, fence, fountain-well, statue altar and lantern; trees, rocks and
-  bushes are procedural low-poly MultiMeshes so the palette is exact and the whole
-  forest is 2 draw calls.
-- Wolf: **primitive placeholder** — Quaternius' animal pack needs a manual
-  browser download (listed in CREDITS). Everything else is sourced.
+- Real frame-time p95 in a release build on desktop and phones.
+- Safari and real iOS/Android devices.
+- The 2.5D branch's live build beyond HTTP 200 checks.

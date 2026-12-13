@@ -480,9 +480,7 @@ func _build_props() -> void:
 	for mmi in [tree_mm, rock_mm, bush_mm]:
 		if mmi != null and mmi.get_parent() == null:
 			add_child(mmi)
-	if tree_mm != null:
-			" instances=", tree_mm.multimesh.instance_count,
-			" aabb=", tree_mm.get_aabb())
+
 
 # Clean low-poly scenery, batched into MultiMeshes (2 draw calls for the whole
 # forest). Built procedurally so the palette is exact and nothing depends on
