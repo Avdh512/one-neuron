@@ -634,15 +634,17 @@ func _walk_speed_for(v: Villager) -> float:
 func _update_learning(v: Villager) -> void:
 	if v.pending_target < 0.0 or v.learn_cd > 0.0:
 		return
-	var before := v.faith
+	# report what the lesson did to the snapshot, not the drift of the needs
+	var before := v.neuron.activate(v.pending_x)
 	var source := v.pending_source
 	v.neuron.learn(v.pending_x, v.pending_target, cfg.lr * v.pending_lr, cfg.weight_clamp)
+	var after := v.neuron.activate(v.pending_x)
 	v.pending_target = -1.0
 	v.pending_strength = -1.0
 	v.learn_cd = cfg.learn_cooldown
 	_update_features(v)
-	v.last_delta = v.faith - before
-	events.push(Defs.Ev.LEARN, v.id, source, v.last_delta, v.faith)
+	v.last_delta = after - before
+	events.push(Defs.Ev.LEARN, v.id, source, v.last_delta, after)
 
 
 func _update_features(v: Villager) -> void:

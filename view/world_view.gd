@@ -70,7 +70,6 @@ func build(sim_ref: Sim) -> void:
 	_build_ground()
 	_build_props()
 	_build_decor()
-	_build_canopy_shadows()
 	_build_atmosphere()
 
 	villager_view = VillagerView.new()
@@ -192,13 +191,23 @@ func _ground_atlas(cell: Vector2i) -> Vector2i:
 
 
 func _build_decor() -> void:
-	var tex: Texture2D = load("res://assets/decor.png")
+	# decor and canopy shadows are flat, static and never move: bake them into
+	# one full-map texture instead of ~200 Sprite2D nodes.
 	var w := sim.world
+	var img := Image.create(w.w * TILE, w.h * TILE, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var decor_img: Image = (load("res://assets/decor.png") as Texture2D).get_image()
+	var shadow_img: Image = (load("res://assets/canopy_shadow.png") as Texture2D).get_image()
 	for y in range(1, w.h - 1):
 		for x in range(w.w):
+			var h := (x * 73856093) ^ (y * 19349663)
+			if w.tile_at(Vector2i(x, y)) == Defs.Tile.WATER:
+				if h % 100 < 5:
+					img.blend_rect(decor_img, Rect2i((h % 4) * 16, 2 * 16, 16, 16),
+						Vector2i(x * TILE + 4 + (h % 3) - 1 - 8, y * TILE + 6 - 14))
+				continue
 			if w.tile_at(Vector2i(x, y)) != Defs.Tile.GRASS:
 				continue
-			var h := (x * 73856093) ^ (y * 19349663)
 			if h % 100 >= 4:
 				continue
 			var near_water := false
@@ -208,42 +217,18 @@ func _build_decor() -> void:
 			var frame := absi(h / 7) % 8
 			if near_water and frame > 2:
 				frame = 8
-			var d := Sprite2D.new()
-			d.texture = tex
-			d.hframes = 4
-			d.vframes = 3
-			d.frame = frame
-			d.centered = true
-			d.offset = Vector2(0, -6)
-			d.position = Vector2(x * TILE + 4 + (h % 3) - 1, y * TILE + 7 + (h % 2))
-			decor_node.add_child(d)
-	for y in range(1, w.h - 1):
-		for x in range(w.w):
-			if w.tile_at(Vector2i(x, y)) != Defs.Tile.WATER:
-				continue
-			var h := (x * 2654435761) ^ (y * 40503)
-			if h % 100 >= 5:
-				continue
-			var pad := Sprite2D.new()
-			pad.texture = tex
-			pad.hframes = 4
-			pad.vframes = 3
-			pad.frame = 9
-			pad.centered = true
-			pad.offset = Vector2(0, -6)
-			pad.position = Vector2(x * TILE + 4 + (h % 3) - 1, y * TILE + 6)
-			decor_node.add_child(pad)
-
-
-func _build_canopy_shadows() -> void:
-	var tex: Texture2D = load("res://assets/canopy_shadow.png")
-	for t in sim.world.trees:
-		var s := Sprite2D.new()
-		s.texture = tex
-		s.centered = true
-		s.offset = Vector2(0, -6)
-		s.position = Vector2(t.x * TILE + 4, t.y * TILE + 8)
-		shadows.add_child(s)
+			img.blend_rect(decor_img, Rect2i((frame % 4) * 16, (frame / 4) * 16, 16, 16),
+				Vector2i(x * TILE + 4 + (h % 3) - 1 - 8, y * TILE + 7 + (h % 2) - 14))
+	for t in w.trees:
+		img.blend_rect(shadow_img, Rect2i(0, 0, 32, 16),
+			Vector2i(t.x * TILE - 12, t.y * TILE - 6))
+	var tex := ImageTexture.create_from_image(img)
+	var ground_detail := Sprite2D.new()
+	ground_detail.texture = tex
+	ground_detail.centered = false
+	ground_detail.position = Vector2.ZERO
+	ground_detail.z_index = 0
+	add_child(ground_detail)
 
 
 func _build_atmosphere() -> void:

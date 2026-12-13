@@ -44,6 +44,15 @@ func bind(sim_ref: Sim) -> void:
 	sim = sim_ref
 
 
+func push_villager_event(id: int, line: String) -> void:
+	if id < 0 or id >= vlogs.size():
+		return
+	var arr: Array = vlogs[id]
+	arr.append(line)
+	while arr.size() > 3:
+		arr.pop_front()
+
+
 func refresh(dt: float) -> void:
 	if sim == null:
 		return

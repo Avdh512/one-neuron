@@ -1,206 +1,241 @@
-# One Neuron
+<div align="center">
 
-**A fake god with a miracle budget. Six villagers. Each mind is one artificial neuron whose output is their faith in you.**
+<h1>🧠 One Neuron</h1>
 
-Play: **https://avdh512.github.io/one-neuron/**
+<p><em>A fake god with a miracle budget.</em><br>
+Six villagers (and their children), one artificial neuron each, twenty days in a cold valley.<br>
+Their faith is the output — and you are the only thing that teaches it.</p>
 
-![One Neuron](docs/screenshot.png)
+<a href="https://avdh512.github.io/one-neuron/">
+  <img src="https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-GitHub%20Pages-39d0d8?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Play now">
+</a>
+<a href="https://github.com/Avdh512/one-neuron/blob/main/RESEARCH.md">
+  <img src="https://img.shields.io/badge/READ-THE%20STUDY-e8913a?style=for-the-badge&logo=readthedocs&logoColor=white" height="40" alt="Research">
+</a>
+<a href="https://github.com/Avdh512/one-neuron">
+  <img src="https://img.shields.io/badge/SOURCE-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Source">
+</a>
 
-| | |
-|---|---|
-| ![Title](docs/title.png) | ![Pause](docs/pause.png) |
-| ![Night](docs/night.png) | ![Rename](docs/rename.png) |
-| ![1920](docs/screenshot_1920.png) | |
+<br>
 
-Survive twenty days in a cold valley at the edge of dusk. Faith makes your
-villagers obedient and useless; survival makes them capable and skeptical.
-You have six acts and thirty points of presence. Spend them well.
+<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=600&size=19&pause=1100&color=D9D4C7&center=true&vCenter=true&width=620&lines=faith+is+learned%2C+not+given;every+villager+is+one+neuron;feed+them+or+be+believed;twenty+days+in+a+cold+valley" alt="typing animation">
 
-## Controls
+<br>
+
+<img src="docs/demo.gif" width="620" alt="One Neuron — one frame per in-game day">
+
+<br>
+
+<img src="docs/screenshot.png" width="620" alt="One Neuron — day five, the valley at dusk">
+
+<br><br>
+
+<a href="https://avdh512.github.io/one-neuron/"><b>Live 2.5D</b></a> &nbsp;·&nbsp;
+<a href="https://github.com/Avdh512/one-neuron/tree/3d"><b>3D branch</b></a> &nbsp;·&nbsp;
+<a href="RESEARCH.md"><b>Research</b></a> &nbsp;·&nbsp;
+<a href="PERF.md"><b>Performance</b></a> &nbsp;·&nbsp;
+<a href="DESIGN.md"><b>Design pass</b></a> &nbsp;·&nbsp;
+<a href="https://github.com/Avdh512/one-neuron"><b>Source</b></a>
+
+<br><br>
+
+![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)
+![Godot](https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-15%2F15-39d0d8?style=for-the-badge)
+![Deterministic](https://img.shields.io/badge/sim-deterministic-8a9a52?style=for-the-badge)
+![Palette](https://img.shields.io/badge/palette-16%20colours-d9d4c7?style=for-the-badge)
+![Stars](https://img.shields.io/github/stars/Avdh512/one-neuron?style=for-the-badge&color=39d0d8)
+
+</div>
+
+---
+
+<div align="center">
+
+> **“Faith is the output of a sigmoid you cannot see.”**
+
+</div>
+
+---
+
+## ✨ Features
+
+- 🧠 **One real neuron per villager** — eight inputs, eight weights, a bias, `y = σ(z)`. Faith is the output, not a number someone wrote
+- 🔁 **Learning by witnessing** — true omens raise faith, failed omens lower it, great miracles teach twice as hard, silence teaches nothing
+- 🎭 **Six acts, thirty presence** — omen, dream, small miracle, great miracle, punish and the best move, silence
+- 🏠 **A village that lives** — named folk claim and build their own homes, smoke rises from finished chimneys, children are born at dawn with inherited weights and new names
+- 🐺 **Real pressure** — wolves at night, rain, fever, starvation, cold; faith makes them obedient and useless, survival makes them capable and skeptical
+- 🌗 **A 2.5D valley** — y-sorted props with height and baked shadows, blended ground edges, a dithered night, one shader light pass
+- 🔬 **Instrumented** — the 15-minute play study, telemetry and every figure are in [`RESEARCH.md`](RESEARCH.md)
+- 🎯 **Deterministic** — same seed + same commands = the same state hash, tested; the simulation is plain `RefCounted` with no Node dependency
+- 🖼 **16 colours, no gradients** — every pixel is one of sixteen hex values, and the generator asserts the divine cyan never leaks
+- ⚡ **No addons, no backend** — Godot 4.7.2 standard build, Compatibility renderer, web-first
+
+## 🎮 Controls
 
 | Input | Action |
-|---|---|
-| `1`–`6` or click | Pick an act (omen, dream, small miracle, great miracle, punish, silence) |
-| Click / tap a villager | Target the act |
-| `Tab` | Cycle the selected villager |
-| `Space` | Pause |
-| Pause → `RENAME FOLK` | Rename any living villager |
-| `Esc` / right-click | Cancel targeting, or pause |
-| `P` | Performance HUD |
-| `M` | Mute |
-| `F` | Reduce flashing |
-| Touch | Tap act → tap target → tap again to confirm |
+|:---:|---|
+| <kbd>1</kbd>–<kbd>6</kbd> / click | Pick an act |
+| <kbd>click</kbd> / <kbd>tap</kbd> a villager | Target it (tap twice on touch to confirm) |
+| <kbd>Tab</kbd> | Cycle the selected villager |
+| <kbd>Space</kbd> | Pause |
+| <kbd>Esc</kbd> / right-click | Cancel targeting, or pause |
+| <kbd>P</kbd> | Performance HUD |
+| <kbd>M</kbd> / <kbd>F</kbd> | Mute / reduce flashing |
+| Pause → <kbd>RENAME FOLK</kbd> | Rename anyone |
 
-Mouse, keyboard and touch all reach everything; nothing is hover-only and no
-state is signalled by colour alone (disabled acts are hatched and say why).
+Everything works with mouse, keyboard or touch; nothing is hover-only, and no state is carried by colour alone.
 
-## The game
+## ⚡ The six acts
 
-- A day is 45 s (dawn, dusk, night). Survive 20 days — about 15 minutes.
-- **Win** on day 20 with at least 4 living villagers above 0.5 faith.
-- **Lose** with fewer than 2 alive, or mean faith under 0.05 after day 1.
-- Every villager has a name, a face and a home of their own. They pick a free
-  plot near the fire and raise it themselves, three stages, two wood at a time.
-  A finished home shelters its owner and is where the next generation starts.
-- Children are born at dawn when a finished home has two fed, calm adults. The
-  child takes a new random name, inherits both parents' weights with a small
-  mutation, and carries the next generation number.
-- Wolves hunt at night (1–3, more after day 10). The fire keeps them back.
-- The shelter has three build stages and protects whoever is inside.
-- Rain and fever arrive on seeded rolls. Miracles pick whichever effect is useful.
+| Key | Act | Cost | What it does |
+|:---:|:---|:---:|:---|
+| <kbd>1</kbd> | Omen | 2 | A glyph and a fixed phrase; resolves in 15 s, 1 in 5 lies |
+| <kbd>2</kbd> | Dream | 3 | Applies overnight; the target wakes with charisma 1.0 |
+| <kbd>3</kbd> | Small miracle | 5 | Relights the fire, stops the rain, or fills the nets |
+| <kbd>4</kbd> | Great miracle | 12 | Kills a wolf, breaks a fever, or fills the altar |
+| <kbd>5</kbd> | Punish | 8 | Blights the store, wounds someone, or dries the well |
+| <kbd>6</kbd> | Silence | 0 | Nothing. Often the best move. |
 
-| Key | Act | Cost | Effect |
-|---|---|---|---|
-| 1 | Omen | 2 | A glyph and one fixed phrase; resolves in 15 s, 1-in-5 chance to be false |
-| 2 | Dream | 3 | Applies overnight; the target wakes with charisma 1.0 |
-| 3 | Small miracle | 5 | Relights the fire, stops the rain, or fills the nets with food |
-| 4 | Great miracle | 12 | Kills a wolf, breaks a fever, or fills the altar with food |
-| 5 | Punish | 8 | Blights the store, wounds a villager, or dries the well |
-| 6 | Silence | 0 | Nothing. Often the best move. |
-
-## How the neuron works
-
-Each villager carries one neuron. Its input is their situation, its output is
-their faith, and every divine act teaches it whether that act was true.
+## 🧠 The neuron, exactly
 
 ```
 z    = b + Σ w[i]·x[i]          i = 0..7
-y    = 1 / (1 + exp(-z))        # faith
+y    = 1 / (1 + exp(-z))         # faith
 err  = target - y
-w[i] += LR · err · x[i]
+w[i] += LR · err · x[i]          # LR = 0.06, clamp ±3
 b    += LR · err
 ```
 
 | i | Feature | Value |
-|---|---|---|
+|:---:|:---|:---|
 | 0 | fear | fear / 100 |
 | 1 | hunger | (100 − satiety) / 100 |
 | 2 | recent miracle | 1 for 20 s after witnessing one |
-| 3 | omen fulfilled | 1 true, 0 false, 0.5 pending/none |
+| 3 | omen fulfilled | 1 true · 0 false · 0.5 pending or none |
 | 4 | peer faith | mean faith of others within 12 tiles |
-| 5 | trust | trust in the highest-faith other villager |
-| 6 | loneliness | 1 − (neighbours within 15 tiles / 3), clamped |
+| 5 | trust | trust in the highest-faith other |
+| 6 | loneliness | 1 − neighbours within 15 tiles / 3, clamped |
 | 7 | charisma | charisma of the last villager who spoke about you |
 
-Weights and bias start in [−0.5, 0.5]; `BIAS_OFFSET` is added to the bias so
-faith has to be earned. Weights are always clamped to [−3, 3]. `LR = 0.06`,
-at most one update per villager every 2 s, and the strongest pending event wins
-(measured as |target − y| at the moment of the act). The input vector is
-snapshotted when the act happens, so a failed omen is learned with the
-features that were present when it was believed.
+At most one update per villager every 2 s; the strongest pending event wins, and the eight inputs are snapshotted at the moment of the act, so a failed omen is learned with the features that were present when it was believed.
 
-**Targets:** omen true 1, false 0 · dream 1 (half LR) · small miracle 1 ·
-great miracle 1 (double LR) · punish 0 · witnessing a death while praying 0 ·
-surviving a wolf attack while praying 1 · silence: no update.
+The starving convert who prays instead of eating, the faith cascade, the lasting skeptic and the accidental prophet are not scripted. They fall out of those eight numbers.
 
-Nothing about the villagers' stories is scripted. The starving convert who
-prays instead of eating, the faith cascade, the lasting skeptic and the
-accidental prophet all fall out of those eight numbers.
+## 🔬 Research
 
-## Balance
+A 15-minute instrumented play session, its telemetry, the bug list and the 50-seed win-rate study are written up in **[RESEARCH.md](RESEARCH.md)** — with figures generated from the raw `run.json`.
 
-Every tunable number lives in `data/config.tres` (class `Config`). The current
-values are the ones that passed the bot runs below. Highlights:
+Headline: the mixed strategy wins **50 %** of 50 seeds (inside the 40–60 % design band), but doing nothing still wins **40 %**, because homes and births made the valley self-sufficient. The report says why and what to try next.
 
-- day 45 s · 20 days · win at 4 believers above 0.5
-- presence 10 start / 30 max / +1 every 4 s
-- needs drain: satiety 0.7/s, energy 0.5/s, warmth 1.2/s at night away from fire
-- wolves 1–2 a night (2–3 after day 10), 18 damage, 1.5 s cooldown
-- learning rate 0.06, clamp 3, one update per 2 s
+## 🚀 Quick start
 
-## Build
+Requires **Godot 4.7.2 stable** (standard build, not .NET).
 
-Requires **Godot 4.7.2 stable (standard build, not .NET)**.
-
-```
+```bash
+git clone https://github.com/Avdh512/one-neuron.git
+cd one-neuron
 godot --headless --editor --quit     # first import
-godot --path .                        # run desktop
-godot --headless -s tests/run_tests.gd
-godot --headless -s tests/bot.gd      # 50 seeds x 3 strategies
+godot --path .                        # play
 ```
 
-Web export uses `export_presets.cfg` (Web, no thread support, Compatibility):
+Tests and the balance bot:
 
+```bash
+godot --headless -s tests/run_tests.gd   # 15 checks
+godot --headless -s tests/bot.gd         # 50 seeds x 3 strategies
+godot --path . -s tools/playtest.gd      # 15 min session with telemetry
 ```
+
+## 🌍 Deploy
+
+Live at **[avdh512.github.io/one-neuron](https://avdh512.github.io/one-neuron/)**.
+Every push to `main` runs the tests, exports the web build, injects the loading
+screen and deploys to Pages (`.github/workflows/deploy.yml`).
+
+```bash
 godot --headless --export-release "Web" build/web/index.html
+python tools/polish_web.py build/web/index.html
 ```
 
-`.github/workflows/deploy.yml` runs the tests, exports and deploys to Pages on
-every push to `main`.
+## 🗺 How a run works
 
-## Tests
+```mermaid
+flowchart LR
+  A[🌅 dawn] --> B[🧠 each villager scores 14 actions]
+  B --> C[🚶 walks the best one]
+  C --> D{act succeeds?}
+  D -- seen --> E[✏️ neuron learns<br/>target 1 or 0]
+  D -- not seen --> F[🤷 no update]
+  E --> G[🌙 night · wolves]
+  F --> G
+  G --> H[🏠 homes shelter the faithful]
+  H --> I[👶 births at dawn]
+  I --> A
+  style A fill:#2f4a32,stroke:#8a9a52,color:#d9d4c7
+  style E fill:#24405c,stroke:#39d0d8,color:#d9d4c7
+  style G fill:#2a2438,stroke:#4a4458,color:#d9d4c7
+```
 
-`tests/run_tests.gd` checks, headless:
+## 📊 Balance at a glance
 
-- same seed → identical 900-tick state hash
-- same seed + same command list → identical hash
-- weights and bias stay inside [−3, 3]
-- a failed omen lowers y for identical x
-- a witnessed miracle raises y
-- a starving, terrified believer chooses prayer over food (40/40 trials)
-- berries/wood never go negative, the shelter never exceeds 3 stages
-- no NaN after 50 s, day rollover works, presence stays capped
+| Strategy (50 seeds) | Wins | Mean faith |
+|:---|:---:|:---:|
+| always silent | 20/50 (40 %) | 0.51 |
+| spam every affordable act | 25/50 (50 %) | 0.48 |
+| mixed | **25/50 (50 %)** | 0.53 |
 
-## Measured win rates
+## 🧾 Assumptions and deviations
 
-Bot: `tests/bot.gd`, 50 seeds per strategy, 20 days each, same policies that
-ship in the test file.
+The README of the build log lives in [`RESEARCH.md#7-bugs-and-deviations`](RESEARCH.md). The short version:
 
-| Strategy | Wins (50 seeds) |
-|---|---|
-| always silent | 20/50 (40%) |
-| spam every affordable act | 25/50 (50%) |
-| mixed (feed, clear wolves, omen/dream the weakest) | 25/50 (50%) |
+- health regenerates slowly when fed and warm; the spec had no healing
+- eating gets an urgency nudge below satiety 22, otherwise `gather` always outscores `eat`
+- gathering stops when the shared store is full
+- named villagers, personal homes and births were added at the owner's request, over the original "no named characters" rule
+- `bias_offset` ships at −1.0 and a wolf bite is 18, both tuned with the bot
 
-Mixed now hits the 40–60% band. Silent and spam do not: homes and births made
-the valley self-sufficient, so doing nothing still wins 40% of runs. `PERF.md`
-records the numbers, why they moved, and the next levers.
+## 🧭 Two builds, one valley
 
-## Assumptions and deviations
+This repository carries two takes on the same premise:
 
-- **2.5D presentation.** The world is still a 40×30 grid of 8 px tiles, but
-  trees, rocks, wells, altars, shelters, the fire and corpses are upright
-  props with height, front faces and baked shadows, rendered in a y-sorted
-  layer with the villagers and wolves. That is the "2.5D" the owner asked for.
-  `assets/props.png` and `assets/shadow.png` were added for it.
-- **Health regenerates** slowly (0.6/s) when a villager is fed and warm. The
-  spec has no healing at all, which made 20 days unwinnable once wolves landed
-  a single bite. This is the largest gameplay addition.
-- **Eating has an urgency bonus** below satiety 22. The literal score table
-  makes `gather` (0.8·hunger + 0.2) strictly better than `eat` (hunger²), so
-  villagers would gather forever and starve next to a full store. The bonus
-  is a feasibility nudge, not a different formula.
-- **Gathering stops when the shared store is full** (10 berries, 9 wood while
-  the shelter is unfinished). Same reason: otherwise gather is always chosen.
-- **Trust starts at 0 and charisma at 0–0.45**, not 0.5/1.0. The spec fixes
-  neither; starting high made silent runs win on a random draw alone.
-- **Omen success is rolled when it is cast** (seeded), not when it resolves,
-  so the same seed and commands always match.
-- `bias_offset` ships at **−1.0** instead of −0.8 after tuning; the comment in
-  `Config` records the spec value.
-- The shelter is one tile and protects within 1.6 tiles. A 3×3 building does
-  not fit the 320×240 map layout.
-- The panel shows the selected villager's portrait, action, faith, home and
-  generation instead of three event lines; the log shows 5 lines (6 expanded)
-  rather than 5→8, because the portrait and generation row live in the same
-  160×270 panel.
-- **Named villagers, personal homes and births** override Prompt 2's "no named
-  characters, no scripted drama". The owner asked for names, autonomous homes
-  and future generations after the first build; they are still emergent, not
-  scripted — the sim only offers the actions, villagers choose them.
-- Needs drain at 0.7 satiety/s and 0.5 energy/s (the spec says 0.9/0.6) and a
-  wolf bite is 18 (the spec says 25). These three numbers were the difference
-  between a 4 % and a 35 % win rate for a competent player; they are the first
-  place to retune.
-- Presence also grows from offerings (+1) and praying believers above 0.5
-  faith (+0.03/s each), as the design implies but does not number.
-- The title/end screens and pause menu are built in code with the theme; the
-  required `.tscn` files exist and hold their scripts.
-- `assets/preview.png` was rebuilt as a designed sheet (headings, labelled
-  strips, 2.5D props section) rather than a plain contact sheet.
+| Branch | Look | Status |
+|:---|:---|:---|
+| **main / 2.5d** | hand-drawn pixel art, y-sorted upright props, shader night | the build this README and the study describe |
+| **3d** | true 3D valley with modelled trees, characters and houses | sister branch, same simulation premise |
 
-## Font, engine, licence
+The 2.5D build is the one deployed at
+[avdh512.github.io/one-neuron](https://avdh512.github.io/one-neuron/); the 3D
+branch is browsable at
+[github.com/Avdh512/one-neuron/tree/3d](https://github.com/Avdh512/one-neuron/tree/3d).
 
-- Silkscreen by Jason Kottke, SIL Open Font License 1.1 (`assets/font/OFL.txt`).
-- Godot Engine 4.7.2, MIT.
-- Code and art in this repository: MIT (`LICENSE`).
+## 🌱 Standing on the shoulders of a valley
+
+<div align="center">
+
+**Engine** — [Godot 4.7.2](https://godotengine.org) · **Font** — [Silkscreen](https://fonts.google.com/specimen/Silkscreen) by Jason Kottke (OFL)
+<br>
+**Art and audio** — generated by `tools/make_assets.py`, no third-party sprites or samples
+<br>
+**Made with care by [Avdh512](https://github.com/Avdh512)**
+
+<br>
+
+<a href="https://opencode.ai"><img src="https://img.shields.io/badge/Built_with-OpenCode-111111?style=for-the-badge&logo=terminal&logoColor=white" alt="OpenCode"></a>
+<a href="https://deepseek.com"><img src="https://img.shields.io/badge/Model-DeepSeek_V4.1_Flash_1017_(high)-4D6BFE?style=for-the-badge&logo=openai&logoColor=white" alt="DeepSeek V4.1 Flash 1017"></a>
+
+<br><br>
+
+**License** — [MIT](LICENSE) · **Credits** — [CREDITS.md](CREDITS.md) · **Security** — none needed, it is a static page
+
+</div>
+
+---
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:39d0d8,100:2f4a32&height=90&section=footer" width="100%" alt="footer">
+
+<sub>⭐ If the valley made you feel something, star the repo — belief is contagious.</sub>
+
+</div>

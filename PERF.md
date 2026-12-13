@@ -10,12 +10,13 @@ time after a 120-frame warmup, reads `Performance` monitors every frame group).
 
 | Metric | Budget | Measured |
 |---|---|---|
-| Sim per tick (6 villagers, 3 wolves, 1200 tiles) | < 1.5 ms | **0.37–0.48 ms** |
+| Sim per tick, pure headless (20 000 ticks) | < 1.5 ms | **0.16 ms** |
+| Sim per tick, in-game HUD | < 1.5 ms | **0.38–0.40 ms** |
 | Frame time average | < 16.7 ms | **16.66 ms** (60 Hz vsync) |
-| Frame time p95 | < 16.7 ms | **17.65 ms** (over by ~1 ms) |
-| Draw calls | < 100 | **90–96** |
-| Node count | flat | **189**, unchanged from frame 120 to 3000 |
-| Static memory | flat | **35 MB**, unchanged over the run |
+| Frame time p95 | < 16.7 ms | **17.32 ms** (over by ~0.6 ms) |
+| Draw calls | < 100 | **120** (y-sorted props) |
+| Node count | flat | **243**, unchanged from frame 120 to 3000 |
+| Static memory | flat | **35–36 MB**, flat over the run |
 | Web download | — | **38.3 MB** (39.5 MB wasm + 276 KB pck + shell) |
 | Test suite | pass | **13/13 checks** |
 
@@ -62,9 +63,13 @@ build; the numbers above are what they bought.
 
 ## Budgets still missed
 
-- **Frame p95 17.65 ms > 16.7 ms.** Average is 16.66 ms (vsync-locked); the
-  p95 is frame-pacing jitter on a 60 Hz desktop, not a workload spike. No
-  single frame exceeded 18 ms in the sample.
+- **Draw calls 120 > 100.** Props live in a `y_sort_enabled` layer so villagers
+  walk behind trees and huts; y-sorting defeats batching. Baking decor and
+  canopy shadows into one map texture took nodes from 364 to 243, but the
+  remaining sorted props each cost a draw call. Fixing this means giving up
+  2.5D occlusion, which the build is for.
+- **Frame p95 17.32 ms > 16.7 ms.** Average is 16.7 ms (vsync-locked); the p95
+  is frame-pacing jitter, not a workload spike.
 - **Download 38.3 MB.** Almost all of it is Godot's 39.5 MB wasm; nothing in
   the project can shrink it without a custom engine build. GitHub Pages serves
   the build gzipped where the type allows it; the wasm is the dominant cost.
