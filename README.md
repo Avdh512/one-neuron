@@ -1,8 +1,10 @@
 # One Neuron
 
+> Branches: [`2.5d`](https://github.com/Avdh512/one-neuron/tree/2.5d) (this build) · [`3d`](https://github.com/Avdh512/one-neuron/tree/3d) (full 3D rebuild)
+
 **A fake god with a miracle budget. Six villagers. Each mind is one artificial neuron whose output is their faith in you.**
 
-Play: **https://avdh512.github.io/one-neuron/**
+Play: **https://one-neuron-2-5d.surge.sh** (this 2.5D build) · **https://one-neuron-3d.surge.sh** (the 3D build) · [source](https://github.com/Avdh512/one-neuron)
 
 ![One Neuron](docs/screenshot.png)
 
