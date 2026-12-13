@@ -282,6 +282,8 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 			return
 		Defs.Ev.BUILD:
 			line = "The shelter reaches stage %d." % b
+		Defs.Ev.MINE:
+			line = "%s mines stone." % _name(a)
 		Defs.Ev.BIRTH:
 			line = "%s and %s have a child, %s." % [_name(b), _name(c), _name(a)]
 		Defs.Ev.HOME:

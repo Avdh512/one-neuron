@@ -6,12 +6,12 @@ enum Tile { GRASS, DIRT, WATER, ROCK, TREE, BUSH, FOG, WELL, ALTAR, FIRE, SHELTE
 
 enum Action {
 	NONE, EAT, DRINK, SLEEP, WARM, GATHER, BUILD, PRAY, OFFER,
-	FOLLOW, COMFORT, MOURN, FLEE, IDLE, HOME,
+	FOLLOW, COMFORT, MOURN, FLEE, IDLE, HOME, MINE,
 }
 
 const ACTION_NAMES := [
 	"", "eat", "drink", "sleep", "warm", "gather", "build", "pray",
-	"offer", "follow", "comfort", "mourn", "flee", "idle", "home",
+	"offer", "follow", "comfort", "mourn", "flee", "idle", "home", "mine",
 ]
 
 enum Act { NONE, OMEN, DREAM, SMALL, GREAT, PUNISH, SILENCE }
@@ -23,7 +23,7 @@ enum Ev {
 	MIRACLE_SMALL, MIRACLE_GREAT, PUNISH, SILENCE, ACT_FAIL,
 	DEATH, WOLF_BITE, WOLF_DIED, LEARN, GATHER, BUILD, OFFER,
 	RAIN, FEVER, CURE, END, SLEEP, EAT, DRINK, HOME, BIRTH, DOUBT,
-	RUMOUR, DOUBTER, PROMISE, PROMISE_KEPT, PROMISE_BROKEN, SEASON, OMEN_BUSY, OBELISK,
+	RUMOUR, DOUBTER, PROMISE, PROMISE_KEPT, PROMISE_BROKEN, SEASON, OMEN_BUSY, OBELISK, MINE,
 }
 
 const PHRASES := [

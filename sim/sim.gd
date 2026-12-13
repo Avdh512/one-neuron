@@ -103,6 +103,7 @@ func reset(seed: int) -> void:
 	var offsets := [
 		Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
 		Vector2i(1, 1), Vector2i(0, -2), Vector2i(0, 2),
+		Vector2i(-2, 0), Vector2i(2, 0),
 	]
 	var pool: Array[int] = []
 	for i in NAMES.size():
@@ -110,14 +111,14 @@ func reset(seed: int) -> void:
 	_used_names.clear()
 	for i in MAX_VILLAGERS:
 		var v := Villager.new()
-		var cell: Vector2i = world.nearest_open(world.fire_cell + offsets[i % 6])
+		var cell: Vector2i = world.nearest_open(world.fire_cell + offsets[i % offsets.size()])
 		var chosen := ""
 		if i < 6:
 			var pick := rng.range_i(0, pool.size() - 1)
 			chosen = NAMES[pool[pick]]
 			pool.remove_at(pick)
 			_used_names[chosen] = true
-		v.setup(i, i, cell, rng, cfg, chosen)
+		v.setup(i, i % 6, cell, rng, cfg, chosen)
 		v.last_sign_day = 1
 		if i >= 6:
 			v.alive = false
@@ -127,6 +128,9 @@ func reset(seed: int) -> void:
 		villagers.append(v)
 	for i in 3:
 		wolves.append(Wolf.new())
+	for v in villagers:
+		if v.alive:
+			_home_site(v)
 	for v in villagers:
 		_update_features(v)
 	_update_stats()
@@ -522,7 +526,9 @@ func _choose_action(v: Villager) -> void:
 			else:
 				target_cell = world.adjacent_open(world.well_cell, v.pos)
 		Defs.Action.SLEEP:
-			if world.shelter_stage >= cfg.shelter_stages:
+			if is_night and v.has_home and v.home_cell.x >= 0:
+				target_cell = world.adjacent_open(v.home_cell, v.pos)
+			elif world.shelter_stage >= cfg.shelter_stages:
 				target_cell = world.adjacent_open(world.shelter_cell, v.pos)
 			else:
 				target_cell = world.adjacent_open(world.fire_cell, v.pos)
@@ -561,6 +567,10 @@ func _choose_action(v: Villager) -> void:
 			var corpse := world.nearest_corpse(v.pos, cfg.mourn_radius)
 			if corpse != Vector3.ZERO:
 				target_cell = world.nearest_open(Vector2i(floori(corpse.x), floori(corpse.y)))
+		Defs.Action.MINE:
+			var rock := world.nearest_rock(v.pos)
+			if rock.x >= 0:
+				target_cell = world.adjacent_open(rock, v.pos)
 		Defs.Action.FLEE:
 			var fire_d := v.pos.distance_to(world.centre(world.fire_cell))
 			var shel_d := v.pos.distance_to(world.centre(world.shelter_cell))
@@ -588,7 +598,7 @@ func _home_site(v: Villager) -> Vector2i:
 	if v.home_cell.x >= 0:
 		return v.home_cell
 	# claim the nearest free ring cell around the plaza, deterministically
-	for r in range(2, 8):
+	for r in range(4, 14):
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				if maxi(absi(dx), absi(dy)) != r:
@@ -596,13 +606,13 @@ func _home_site(v: Villager) -> Vector2i:
 				var c := world.fire_cell + Vector2i(dx, dy)
 				if not world.is_walkable(c):
 					continue
-				if c == world.altar_cell or c == world.well_cell or c == world.shelter_cell:
+				if c == world.altar_cell or c == world.well_cell or c == world.shelter_cell or c == world.obelisk_cell:
 					continue
 				if world.home_index(c) >= 0:
 					continue
 				var too_close := false
-				for o in villagers:
-					if o != v and o.alive and o.home_cell == c:
+				for hc in world.home_cells:
+					if world.centre(hc).distance_to(world.centre(c)) < cfg.home_min_distance:
 						too_close = true
 						break
 				if too_close:
@@ -689,8 +699,11 @@ func _do_action(v: Villager) -> void:
 				v.action_cd = 1.0
 		Defs.Action.BUILD:
 			if v.work_time == 0.0:
-				if world.shelter_stage < cfg.shelter_stages and world.store_wood >= cfg.build_wood_cost:
+				var stone_ok := not (world.shelter_stage == cfg.shelter_stages - 1 and world.store_stone < cfg.shelter_stone_cost)
+				if world.shelter_stage < cfg.shelter_stages and world.store_wood >= cfg.build_wood_cost and stone_ok:
 					world.store_wood -= cfg.build_wood_cost
+					if world.shelter_stage == cfg.shelter_stages - 1:
+						world.store_stone -= cfg.shelter_stone_cost
 					world.shelter_stage += 1
 					events.push(Defs.Ev.BUILD, v.id, world.shelter_stage)
 				v.work_time = 1.0
@@ -707,6 +720,14 @@ func _do_action(v: Villager) -> void:
 				v.work_time = 1.0
 				v.action = Defs.Action.IDLE
 				v.action_cd = 1.2
+		Defs.Action.MINE:
+			v.work_time += DT
+			if v.work_time >= cfg.gather_seconds:
+				v.work_time = 0.0
+				world.add_stone(1)
+				events.push(Defs.Ev.MINE, v.id, 0)
+				v.action = Defs.Action.IDLE
+				v.action_cd = 1.0
 		Defs.Action.PRAY:
 			v.praying = true
 			if v.faith > 0.5:
@@ -1233,6 +1254,7 @@ func state_hash() -> int:
 	h = _mix(h, int(god.presence * 100.0))
 	h = _mix(h, int(world.store_berries))
 	h = _mix(h, int(world.store_wood))
+	h = _mix(h, int(world.store_stone))
 	h = _mix(h, world.shelter_stage)
 	h = _mix(h, 1 if world.fire_lit else 0)
 	h = _mix(h, 1 if world.rain else 0)
@@ -1297,7 +1319,9 @@ func rules_hash() -> int:
 		cfg.bush_regrow, cfg.rain_chance, cfg.fever_chance, cfg.wolf_damage,
 		cfg.wound_damage, cfg.satiety_rate, cfg.warmth_rate, cfg.wolf_speed,
 		cfg.villager_speed, cfg.obelisk_period, cfg.obelisk_radius,
-		cfg.obelisk_growth, cfg.obelisk_berries,
+		cfg.obelisk_growth, cfg.obelisk_berries, cfg.home_stone_cost,
+		cfg.gather_min_stone, cfg.stone_cap, cfg.home_min_distance,
+		cfg.shelter_stone_cost,
 	]
 	for n in nums:
 		h = _mix(h, int(float(n) * 10000.0))

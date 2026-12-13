@@ -1,0 +1,36 @@
+{
+  "seeds": 40,
+  "flags": {},
+  "rows": [
+    {
+      "strategy": "silent",
+      "wins": 1,
+      "n": 40,
+      "pct": 2.5,
+      "faith": 0.23875000000000002,
+      "alive": 4.1,
+      "day": 19.575,
+      "deaths": 156
+    },
+    {
+      "strategy": "spam",
+      "wins": 17,
+      "n": 40,
+      "pct": 42.5,
+      "faith": 0.5574999999999999,
+      "alive": 5.1,
+      "day": 20.925,
+      "deaths": 116
+    },
+    {
+      "strategy": "mixed",
+      "wins": 25,
+      "n": 40,
+      "pct": 62.5,
+      "faith": 0.7125,
+      "alive": 4.775,
+      "day": 20.925,
+      "deaths": 129
+    }
+  ]
+}

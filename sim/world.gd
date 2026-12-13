@@ -17,12 +17,14 @@ var bushes: Array[Vector2i] = []
 var bush_ready: PackedByteArray = PackedByteArray()
 var bush_timer: PackedFloat32Array = PackedFloat32Array()
 var trees: Array[Vector2i] = []
+var rocks: Array[Vector2i] = []
 
 var fire_lit: bool = true
 var well_dry: bool = false
 var shelter_stage: int = 0
 var store_berries: int = 6
 var store_wood: int = 3
+var store_stone: int = 0
 var rain: bool = false
 var corpses: Array[Vector3] = []   # x, y, tick
 var graves: Array[Vector2] = []
@@ -62,6 +64,11 @@ func generate_chars() -> void:
 	set_tile(shelter_cell, Defs.Tile.SHELTER)
 	store_berries = cfg.start_berries
 	store_wood = cfg.start_wood
+	store_stone = cfg.start_stone
+	rocks.clear()
+	for c in [Vector2i(6, 12), Vector2i(7, 12), Vector2i(6, 13)]:
+		set_tile(c, Defs.Tile.ROCK)
+		rocks.append(c)
 
 
 func load_map(path: String) -> bool:
@@ -80,6 +87,7 @@ func load_map(path: String) -> bool:
 		return false
 	bushes.clear()
 	trees.clear()
+	rocks.clear()
 	for y in h:
 		var line: String = rows[y] if y < rows.size() else ""
 		for x in w:
@@ -103,6 +111,8 @@ func load_map(path: String) -> bool:
 					bushes.append(Vector2i(x, y))
 				Defs.Tile.TREE:
 					trees.append(Vector2i(x, y))
+				Defs.Tile.ROCK:
+					rocks.append(Vector2i(x, y))
 				Defs.Tile.WELL:
 					well_cell = Vector2i(x, y)
 				Defs.Tile.ALTAR:
@@ -119,6 +129,7 @@ func load_map(path: String) -> bool:
 	bush_timer.fill(0.0)
 	store_berries = cfg.start_berries
 	store_wood = cfg.start_wood
+	store_stone = cfg.start_stone
 	fire_lit = true
 	well_dry = false
 	rain = false
@@ -310,6 +321,21 @@ func add_berry(n: int) -> void:
 
 func add_wood(n: int) -> void:
 	store_wood = mini(store_wood + n, cfg.wood_cap)
+
+
+func add_stone(n: int) -> void:
+	store_stone = mini(store_stone + n, cfg.stone_cap)
+
+
+func nearest_rock(from: Vector2) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_d := 1e9
+	for r in rocks:
+		var d := centre(r).distance_squared_to(from)
+		if d < best_d:
+			best_d = d
+			best = r
+	return best
 
 
 func nearest_corpse(from: Vector2, radius: float) -> Vector3:

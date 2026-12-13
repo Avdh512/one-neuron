@@ -24,7 +24,7 @@ extends Resource
 @export var learn_cooldown: float = 2.0
 @export var dream_lr_scale: float = 0.5
 @export var great_lr_scale: float = 2.0
-@export var omen_fail_chance: float = 0.25
+@export var omen_fail_chance: float = 0.2
 @export var miracle_boost_seconds: float = 20.0
 
 @export_group("Balance")
@@ -85,7 +85,10 @@ extends Resource
 @export var shelter_stages: int = 3
 @export var home_stages: int = 3
 @export var home_wood_cost: int = 2
+@export var home_stone_cost: int = 0
+@export var home_min_distance: float = 4.0
 @export var home_protect_radius: float = 1.3
+@export var shelter_stone_cost: int = 2
 @export var comfort_fear_scale: float = 2.0
 @export var follow_radius: float = 3.0
 @export var mourn_radius: float = 8.0
@@ -100,8 +103,8 @@ extends Resource
 @export var path_max_nodes: int = 400
 
 @export_group("World")
-@export var map_width: int = 48
-@export var map_height: int = 30
+@export var map_width: int = 60
+@export var map_height: int = 40
 @export var tile_px: int = 8
 @export var shelter_protect_radius: float = 1.6
 @export var corpse_radius: float = 6.0
@@ -117,7 +120,7 @@ extends Resource
 @export var wolves_base: int = 1
 @export var wolves_extra: int = 2
 @export var wolves_more_after_day: int = 10
-@export var wolf_damage: float = 18.0
+@export var wolf_damage: float = 14.0
 @export var wolf_bite_cooldown: float = 1.5
 
 @export_group("God")
@@ -141,10 +144,13 @@ extends Resource
 @export var dream_charisma: float = 1.0
 
 @export_group("Store")
-@export var start_berries: int = 8
-@export var start_wood: int = 3
+@export var start_berries: int = 10
+@export var start_wood: int = 6
+@export var start_stone: int = 0
 @export var berry_cap: int = 20
 @export var wood_cap: int = 20
+@export var stone_cap: int = 20
+@export var gather_min_stone: int = 2
 
 @export_group("View")
 @export var ui_hz: float = 10.0

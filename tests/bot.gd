@@ -118,8 +118,8 @@ func _mixed(sim: Sim) -> void:
 	if sim.god.promise_pending and sim.god.presence >= sim.god.cost_of(sim.god.promise_act, sim.cfg):
 		sim.enqueue(sim.god.promise_act, -1)
 		return
-	# 1. clear two wolves or more before they cost a life
-	if wolves >= 2 and sim.god.presence >= sim.cfg.great_cost:
+	# 1. clear a wolf before it costs a life when the village is small
+	if wolves >= 1 and sim.alive_count <= 6 and sim.god.presence >= sim.cfg.great_cost:
 		sim.enqueue(Defs.Act.GREAT, -1)
 		return
 	# 2. keep the store from emptying, but do not let food outrank belief

@@ -87,7 +87,7 @@ func _play() -> void:
 	if sim.god.promise_pending and presence >= sim.god.cost_of(sim.god.promise_act, sim.cfg):
 		sim.enqueue(sim.god.promise_act, -1)
 		casts["small" if sim.god.promise_act == Defs.Act.SMALL else "great"] += 1
-	elif wolves >= 2 and presence >= sim.cfg.great_cost:
+	elif wolves >= 1 and presence >= sim.cfg.great_cost and sim.alive_count <= 6:
 		sim.enqueue(Defs.Act.GREAT, -1)
 		casts["great"] += 1
 	elif sim.world.store_berries < 6 and presence >= sim.cfg.small_cost:

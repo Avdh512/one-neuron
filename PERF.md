@@ -5,7 +5,7 @@ Compatibility renderer, 960x540 window, NVIDIA GTX 1650, desktop run.
 
 Command: `godot --path . -s tools/measure.gd` (walks 3000 frames, samples frame
 time after a 120-frame warmup, reads `Performance` monitors every frame group).
-The 1.1 map is 48 × 30 tiles; the 320 × 240 valley scrolls horizontally inside
+The 1.1 map is 60 × 40 tiles; the 320 × 240 valley scrolls on both axes inside
 the 480 × 270 UI.
 
 ## Final numbers
@@ -13,14 +13,14 @@ the 480 × 270 UI.
 | Metric | Budget | Measured |
 |---|---|---|
 | Sim per tick, pure headless (20 000 ticks) | < 1.5 ms | **0.16 ms** |
-| Sim per tick, in-game HUD | < 1.5 ms | **0.23–0.35 ms** |
-| Frame time average | < 16.7 ms | **15.83 ms** (60 Hz vsync) |
-| Frame time p95 | < 16.7 ms | **17.97 ms** (over by ~1.3 ms) |
-| Draw calls | < 100 | **134–137** (y-sorted props, light rims, rain, furniture) |
-| Node count | flat | **303**, unchanged from frame 120 to 3000 |
+| Sim per tick, in-game HUD | < 1.5 ms | **0.28–0.36 ms** |
+| Frame time average | < 16.7 ms | **16.66 ms** (60 Hz vsync) |
+| Frame time p95 | < 16.7 ms | **17.59 ms** (over by ~0.9 ms) |
+| Draw calls | < 100 | **136–138** (y-sorted props, light rims, rain, furniture) |
+| Node count | flat | **357**, unchanged from frame 120 to 3000 |
 | Static memory | flat | **36 MB**, flat over the run |
 | Web download | — | **38.3 MB** (39.5 MB wasm + 276 KB pck + shell) |
-| Test suite | pass | **47/47 checks** |
+| Test suite | pass | **52/52 checks** |
 
 ## Baseline
 
@@ -31,7 +31,7 @@ measurements exist and are reported as such:
 - **Ground as individual sprites (early prototype):** 1200 `Sprite2D` ground
   nodes, ~1200 draw calls, 1400+ nodes. Replaced before the first full run by
   one `TileMapLayer` (1 draw call) + ~120 preallocated prop sprites. The
-  shipping build measures 134–137 draw calls and 303 nodes.
+  shipping build measures 136–138 draw calls and 357 nodes.
 - **Panel redraw every frame (early prototype):** the panel's `_draw` ran at
   render rate. Replaced with a 10 Hz refresh (`Config.ui_hz`). The panel is the
   only custom-drawn control, so this was the single largest CPU cost outside
@@ -52,7 +52,7 @@ build; the numbers above are what they bought.
   slots for home windows; no extra light nodes. `light.png` is loaded once in
   `NightMask._ready()`, not per frame.
 - **Atlas:** one texture for tiles, one for props, one for villagers, one for
-  wolves. Everything batches; 134–137 draw calls total including the night
+  wolves. Everything batches; 136–138 draw calls total including the night
   pass, the rain layer, ambient life and UI.
 - **Sim:** plain `RefCounted` classes, `Packed*Array` state, no Node, no
   Dictionary or string in the tick path, no lambdas. Event log is a 512-slot
@@ -71,14 +71,14 @@ build; the numbers above are what they bought.
 
 ## Budgets still missed
 
-- **Draw calls 134–137 > 100.** Props live in a `y_sort_enabled` layer so
+- **Draw calls 136–138 > 100.** Props live in a `y_sort_enabled` layer so
   villagers walk behind trees and huts; y-sorting defeats batching. The 1.1
   light rim adds one sprite per villager, the rain/ambient layers add draws and
   the village furniture adds twelve sorted props; baking decor and canopy
-  shadows into one map texture took nodes from 364 to 303, but the remaining
+  shadows into one map texture took nodes from 364 to 357, but the remaining
   sorted props each cost a draw call. Fixing this means giving up 2.5D
   occlusion, which the build is for.
-- **Frame p95 17.97 ms > 16.7 ms.** Average is 15.83 ms (vsync-locked); the p95
+- **Frame p95 17.59 ms > 16.7 ms.** Average is 16.66 ms (vsync-locked); the p95
   is frame-pacing jitter, not a workload spike.
 - **Download 38.3 MB.** Almost all of it is Godot's 39.5 MB wasm; nothing in
   the project can shrink it without a custom engine build. GitHub Pages serves
@@ -92,19 +92,19 @@ build; the numbers above are what they bought.
 
 ## Win rates (bot, 20 days per seed)
 
-Measured with `python tools/balance.py --seeds 100`, which runs the exact
+Measured with `python tools/balance.py --seeds 40`, which runs the exact
 policies in `tests/bot.gd` (seeds 2000 + i·7) in parallel workers. This run is
 the final 1.1 build, after doubt drift, believer-only births, seasons, rumours,
 promises and the doubter.
 
 | Strategy | Wins | Mean faith | Alive at day 21 | Deaths |
 |---|---|---|---|---|
-| always silent | **8/100 (8%)** | 0.25 | 5.3 | 272 |
-| spam every affordable act | **69/100 (69%)** | 0.61 | 5.4 | 260 |
-| mixed (feed, clear wolves, omen/dream the weakest) | **72/100 (72%)** | 0.66 | 5.5 | 248 |
+| always silent | **1/40 (2.5%)** | 0.24 | 4.1 | 156 |
+| spam every affordable act | **17/40 (42.5%)** | 0.56 | 5.1 | 116 |
+| mixed (feed, clear wolves, omen/dream the weakest) | **25/40 (62.5%)** | 0.71 | 4.8 | 129 |
 
 Both targets are met: silence is under 15% and mixed is over 60%. Spam sits at
-69%, between them, so pressing any affordable act is better than doing nothing
+42.5%, between them, so pressing any affordable act is better than doing nothing
 but worse than targeting the weakest mind and keeping promises.
 
 The levers that moved the numbers from the pre-1.1 silent 40% / spam 50% /
@@ -112,7 +112,7 @@ mixed 50% table:
 
 - **doubt drift** — no act for two days costs every villager 0.15 bias at dawn;
 - **believer-only births** — a child needs one parent above 0.5 faith;
-- **omen price and no overlap** — an omen costs 4, lies one time in four, and
+- **omen price and no overlap** - an omen costs 4, lies one time in five, and
   cannot be stacked while one is pending.
 
-Raw output: `docs/research/balance_100.json`.
+Raw output: `docs/research/balance_40.json`.

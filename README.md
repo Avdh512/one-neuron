@@ -48,7 +48,7 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 
 ![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-47%2F47-39d0d8?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-52%2F52-39d0d8?style=for-the-badge)
 ![Deterministic](https://img.shields.io/badge/sim-deterministic-8a9a52?style=for-the-badge)
 ![Palette](https://img.shields.io/badge/palette-16%20colours-d9d4c7?style=for-the-badge)
 ![Stars](https://img.shields.io/github/stars/Avdh512/one-neuron?style=for-the-badge&color=39d0d8)
@@ -74,7 +74,9 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 - 🏠 **A village that lives** — named folk claim and build their own homes, smoke rises from finished chimneys, children are watchful for two days and then inherit weights, names and a title
 - 🎭 **Rumours, promises and a doubter** — a false omen spreads distrust, an omen can demand a miracle before a timer, and a charismatic traveller arrives on day 8 with negative weights
 - 🍂 **Four seasons** — spring regrowth, summer hunger, the autumn harvest and a colder, hungrier winter with more wolves, plus seasonal foliage, snow and ambient life
-- 🗿 **A central obelisk** — a 48 × 30 valley with a scrolling camera and a humming stone that periodically wakes the bushes around it
+- 🏘 **A built village** — six homes are pre-claimed on spaced plots around the plaza; villagers gather wood, build them through three stages, and mine stone for the communal shelter
+- 🪨 **Stone** — rocks are a real resource; the mine action fills the stone store and the final shelter stage consumes it
+- 🗿 **A central obelisk** — a 60 × 40 valley with a two-axis camera and a humming stone north of the plaza that periodically wakes the bushes around it
 - 🏠 **Homes that render** — the house sprites are in the atlas again, with construction and finished states
 - 🐺 **Real pressure** — wolves at night, rain, fever, starvation, cold; faith makes them obedient and useless, survival makes them capable and skeptical
 - 🌗 **A 2.5D valley** — y-sorted props with height and baked shadows, a light rim on every villager, rain, two-phase water, winter snow, warm home windows, a dithered night, one shader light pass, and a dawn-to-dusk tint
@@ -109,7 +111,7 @@ Everything works with mouse, keyboard or touch; nothing is hover-only, and no st
 
 | Key | Act | Cost | What it does |
 |:---:|:---|:---:|:---|
-| <kbd>1</kbd> | Omen | 4 | A glyph and a fixed phrase; resolves in 15 s, 1 in 4 lies |
+| <kbd>1</kbd> | Omen | 4 | A glyph and a fixed phrase; resolves in 15 s, 1 in 5 lies |
 | <kbd>2</kbd> | Dream | 3 | Applies overnight; the target wakes with charisma 1.0 |
 | <kbd>3</kbd> | Small miracle | 5 | Relights the fire, stops the rain, or fills the nets |
 | <kbd>4</kbd> | Great miracle | 12 | Kills a wolf, breaks a fever, or fills the altar |
@@ -169,9 +171,9 @@ Nothing here changes the simulation. The panel reads the same state the neuron u
 
 ## 🔬 Research
 
-A 15-minute instrumented play session, its telemetry, the bug list, and a 100-seed re-test of the 1.1 rules are written up in **[RESEARCH.md](RESEARCH.md)** — with figures generated from the raw `run.json`.
+A 15-minute instrumented play session, its telemetry, the bug list, and a 40-seed re-test of the 1.1 rules are written up in **[RESEARCH.md](RESEARCH.md)** — with figures generated from the raw `run.json`.
 
-Headline: in the 1.1 100-seed re-test, doing nothing wins **8 %**, spamming every affordable act wins **69 %**, and the mixed strategy wins **72 %** — the first build where silence is a losing strategy and an active god has to keep working for it.
+Headline: in the 1.1 40-seed re-test, doing nothing wins **2.5 %**, spamming every affordable act wins **42.5 %**, and the mixed strategy wins **62.5 %** — the first build where silence is a losing strategy and an active god has to keep working for it.
 
 ## 🚀 Quick start
 
@@ -187,7 +189,7 @@ godot --path .                        # play
 Tests and the balance bot:
 
 ```bash
-godot --headless -s tests/run_tests.gd   # 47 checks
+godot --headless -s tests/run_tests.gd   # 52 checks
 godot --headless -s tests/bot.gd         # 50 seeds x 3 strategies
 python tools/balance.py --seeds 200      # the same bot, split across processes
 godot --path . -s tools/playtest.gd      # 15 min session with telemetry
@@ -230,11 +232,11 @@ flowchart LR
 
 ## 📊 Balance at a glance
 
-| Strategy (100 seeds) | Wins | Mean faith |
+| Strategy (40 seeds) | Wins | Mean faith |
 |:---|:---:|:---:|
-| always silent | 8/100 (8 %) | 0.25 |
-| spam every affordable act | 69/100 (69 %) | 0.61 |
-| mixed | **72/100 (72 %)** | 0.66 |
+| always silent | 1/40 (2.5 %) | 0.24 |
+| spam every affordable act | 17/40 (42.5 %) | 0.56 |
+| mixed | **25/40 (62.5 %)** | 0.71 |
 
 ## 🧾 Assumptions and deviations
 

@@ -57,6 +57,8 @@ var _shake_t := 0.0
 var _shake_amp := 0.0
 var _camera_x := 0.0
 var _camera_target := 0.0
+var _camera_y := 0.0
+var _camera_target_y := 0.0
 
 
 func build(sim_ref: Sim) -> void:
@@ -176,7 +178,9 @@ func build(sim_ref: Sim) -> void:
 
 	_camera_x = clampf((sim.world.w * TILE - VIEW_W) * 0.5, 0.0, maxf(0.0, sim.world.w * TILE - VIEW_W))
 	_camera_target = _camera_x
-	position = Vector2(-_camera_x, 0)
+	_camera_y = clampf((sim.world.h * TILE - VIEW_H) * 0.5, 0.0, maxf(0.0, sim.world.h * TILE - VIEW_H))
+	_camera_target_y = _camera_y
+	position = Vector2(-_camera_x, -_camera_y)
 
 	_bush_ready_cache.resize(sim.world.bushes.size())
 	_bush_ready_cache.fill(2)
@@ -388,6 +392,7 @@ func refresh(dt: float) -> void:
 	if sim == null:
 		return
 	_camera_x = lerpf(_camera_x, _camera_target, clampf(dt * 7.0, 0.0, 1.0))
+	_camera_y = lerpf(_camera_y, _camera_target_y, clampf(dt * 7.0, 0.0, 1.0))
 	villager_view.refresh(dt)
 	_refresh_bushes()
 	_refresh_water()
@@ -607,7 +612,9 @@ func _refresh_season() -> void:
 
 func focus_on_cell(cell: Vector2i) -> void:
 	var max_x := maxf(0.0, sim.world.w * TILE - VIEW_W)
+	var max_y := maxf(0.0, sim.world.h * TILE - VIEW_H)
 	_camera_target = clampf(cell.x * TILE + TILE * 0.5 - VIEW_W * 0.5, 0.0, max_x)
+	_camera_target_y = clampf(cell.y * TILE + TILE * 0.5 - VIEW_H * 0.5, 0.0, max_y)
 
 
 func shake(seconds: float, amplitude: float) -> void:
@@ -623,7 +630,7 @@ func _refresh_shake(dt: float) -> void:
 		shake = Vector2(sin(sim.tick * 2.3), cos(sim.tick * 3.1)).round() * a
 		if _shake_t <= 0.0:
 			_shake_amp = 0.0
-	position = Vector2(-_camera_x, 0.0) + shake
+	position = Vector2(-_camera_x, -_camera_y) + shake
 
 
 func world_to_cell(local: Vector2) -> Vector2i:

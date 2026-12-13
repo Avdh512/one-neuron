@@ -111,6 +111,8 @@ static func score(cfg: Config, v: Villager, world: World, is_night: bool, wolf_n
 		Defs.Action.BUILD:
 			if shelter_stage >= cfg.shelter_stages or world.store_wood < cfg.build_wood_cost:
 				return 0.0
+			if shelter_stage == cfg.shelter_stages - 1 and world.store_stone < cfg.shelter_stone_cost:
+				return 0.0
 			return (0.6 * fear + 0.4 * cold) * (1.0 - y)
 		Defs.Action.PRAY:
 			return 1.6 * y * y + 0.5 * y * fear
@@ -137,7 +139,17 @@ static func score(cfg: Config, v: Villager, world: World, is_night: bool, wolf_n
 		Defs.Action.HOME:
 			if v.home_stage >= cfg.home_stages or world.store_wood < cfg.home_wood_cost:
 				return 0.0
-			return (0.55 * fear + 0.45 * cold + 0.15) * (1.1 if is_night else 1.0) * (1.0 - 0.4 * y)
+			if v.satiety < 30.0:
+				return 0.0
+			return (0.55 * fear + 0.45 * cold + 0.45) * (1.1 if is_night else 1.0) * (1.0 - 0.4 * y)
+		Defs.Action.MINE:
+			if world.rocks.is_empty() or world.store_stone >= cfg.shelter_stone_cost:
+				return 0.0
+			if shelter_stage < cfg.shelter_stages - 1:
+				return 0.0
+			if v.satiety < 30.0 or v.fear > 60.0:
+				return 0.0
+			return 0.75
 		Defs.Action.IDLE:
 			return 0.05
 	return 0.0
@@ -147,7 +159,7 @@ static func best_action(cfg: Config, v: Villager, world: World, is_night: bool,
 		wolf_near: bool, shelter_stage: int, rng: Rng) -> int:
 	var best := Defs.Action.IDLE
 	var best_score := 0.05
-	for a in range(1, 15):
+	for a in range(1, 16):
 		v.action_candidate = a
 		var sc := score(cfg, v, world, is_night, wolf_near, shelter_stage)
 		if sc > 0.0:

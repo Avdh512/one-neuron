@@ -18,6 +18,7 @@ func _init() -> void:
 	_test_world_invariants(cfg)
 	_test_map(cfg)
 	_test_obelisk(cfg)
+	_test_stone(cfg)
 	_test_day_rollover(cfg)
 	_test_homes(cfg)
 	_test_miracle_snapshot(cfg)
@@ -170,6 +171,24 @@ func _test_obelisk(cfg: Config) -> void:
 	sim._update_obelisk()
 	ok(sim.obelisk_last_tick == sim.tick, "the obelisk emits a growth pulse")
 	ok(sim.obelisk_next > sim.tick, "the next obelisk pulse is scheduled")
+
+
+func _test_stone(cfg: Config) -> void:
+	var sim := Sim.new(cfg, 23)
+	ok(sim.world.store_stone == cfg.start_stone, "stone starts at the configured value")
+	ok(sim.world.rocks.size() > 0, "the map has minable rocks (%d)" % sim.world.rocks.size())
+	ok(sim.world.home_cells.size() >= 5, "homes are pre-claimed at reset (%d)" % sim.world.home_cells.size())
+	var spaced := true
+	for i in sim.world.home_cells.size():
+		for j in range(i + 1, sim.world.home_cells.size()):
+			if sim.world.centre(sim.world.home_cells[i]).distance_to(sim.world.centre(sim.world.home_cells[j])) < cfg.home_min_distance - 0.01:
+				spaced = false
+	ok(spaced, "house plots keep their minimum spacing")
+	var v: Villager = sim.villagers[0]
+	v.action = Defs.Action.MINE
+	v.work_time = cfg.gather_seconds
+	sim._do_action(v)
+	ok(sim.world.store_stone > cfg.start_stone, "mining adds stone")
 
 
 func _test_day_rollover(cfg: Config) -> void:
