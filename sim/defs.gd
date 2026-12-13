@@ -22,7 +22,8 @@ enum Ev {
 	NONE, DAY, NIGHT, DAWN, OMEN, OMEN_TRUE, OMEN_FALSE, DREAM,
 	MIRACLE_SMALL, MIRACLE_GREAT, PUNISH, SILENCE, ACT_FAIL,
 	DEATH, WOLF_BITE, WOLF_DIED, LEARN, GATHER, BUILD, OFFER,
-	RAIN, FEVER, CURE, END, SLEEP, EAT, DRINK, HOME, BIRTH,
+	RAIN, FEVER, CURE, END, SLEEP, EAT, DRINK, HOME, BIRTH, DOUBT,
+	RUMOUR, DOUBTER, PROMISE, PROMISE_KEPT, PROMISE_BROKEN, SEASON, OMEN_BUSY,
 }
 
 const PHRASES := [
@@ -47,9 +48,12 @@ const GREAT_TEXT := ["the wolf dies", "the fever breaks", "the altar is full"]
 enum PunishKind { BLIGHT, WOUND, DRY_WELL }
 const PUNISH_TEXT := ["the stores rot", "a wound opens", "the well runs dry"]
 
-enum LearnSource { OMEN_TRUE, OMEN_FALSE, DREAM, SMALL, GREAT, PUNISH, DEATH, WOLF, MOURN }
+enum LearnSource { OMEN_TRUE, OMEN_FALSE, DREAM, SMALL, GREAT, PUNISH, DEATH, WOLF, MOURN, RUMOUR, PROMISE }
 
 const FEATURES := ["fear", "hunger", "miracle", "omen", "peers", "trust", "lonely", "charisma"]
+
+const SEASON_NAMES := ["SPRING", "SUMMER", "AUTUMN", "WINTER"]
+enum Season { SPRING, SUMMER, AUTUMN, WINTER }
 
 
 static func action_name(a: int) -> String:

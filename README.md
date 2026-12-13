@@ -48,7 +48,7 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 
 ![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)
 ![Godot](https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-15%2F15-39d0d8?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-36%2F36-39d0d8?style=for-the-badge)
 ![Deterministic](https://img.shields.io/badge/sim-deterministic-8a9a52?style=for-the-badge)
 ![Palette](https://img.shields.io/badge/palette-16%20colours-d9d4c7?style=for-the-badge)
 ![Stars](https://img.shields.io/github/stars/Avdh512/one-neuron?style=for-the-badge&color=39d0d8)
@@ -68,11 +68,16 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 ## ✨ Features
 
 - 🧠 **One real neuron per villager** — eight inputs, eight weights, a bias, `y = σ(z)`. Faith is the output, not a number someone wrote
-- 🔁 **Learning by witnessing** — true omens raise faith, failed omens lower it, great miracles teach twice as hard, silence teaches nothing
+- 🔁 **Learning by witnessing** — true omens raise faith, failed omens lower it, great miracles teach twice as hard, silence teaches nothing and an absent god is slowly disbelieved
+- 🔍 **Read the mind** — a *why?* view sorts `w[i]·x[i]` by influence, a learning flash shows every before/after, a dawn faith graph and an eight-event story belong to each villager, and two minds can be compared side by side
 - 🎭 **Six acts, thirty presence** — omen, dream, small miracle, great miracle, punish and the best move, silence
-- 🏠 **A village that lives** — named folk claim and build their own homes, smoke rises from finished chimneys, children are born at dawn with inherited weights and new names
+- 🏠 **A village that lives** — named folk claim and build their own homes, smoke rises from finished chimneys, children are watchful for two days and then inherit weights, names and a title
+- 🎭 **Rumours, promises and a doubter** — a false omen spreads distrust, an omen can demand a miracle before a timer, and a charismatic traveller arrives on day 8 with negative weights
+- 🍂 **Four seasons** — spring regrowth, summer hunger, the autumn harvest and a colder, hungrier winter with more wolves
 - 🐺 **Real pressure** — wolves at night, rain, fever, starvation, cold; faith makes them obedient and useless, survival makes them capable and skeptical
-- 🌗 **A 2.5D valley** — y-sorted props with height and baked shadows, blended ground edges, a dithered night, one shader light pass
+- 🌗 **A 2.5D valley** — y-sorted props with height and baked shadows, a light rim on every villager, rain, warm home windows, a dithered night, one shader light pass, and a dawn-to-dusk tint
+- 💾 **Runs that come back** — save and resume replays the seed plus the exact command list, and the save test asserts the same state hash
+- ⏩ **Play at your pace** — 1×, 2× and 4× speed, observer mode, and the seed on every result
 - 🔬 **Instrumented** — the 15-minute play study, telemetry and every figure are in [`RESEARCH.md`](RESEARCH.md)
 - 🎯 **Deterministic** — same seed + same commands = the same state hash, tested; the simulation is plain `RefCounted` with no Node dependency
 - 🖼 **16 colours, no gradients** — every pixel is one of sixteen hex values, and the generator asserts the divine cyan never leaks
@@ -85,11 +90,16 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 | <kbd>1</kbd>–<kbd>6</kbd> / click | Pick an act |
 | <kbd>click</kbd> / <kbd>tap</kbd> a villager | Target it (tap twice on touch to confirm) |
 | <kbd>Tab</kbd> | Cycle the selected villager |
-| <kbd>Space</kbd> | Pause |
+| <kbd>W</kbd> / tap the portrait | Why? — sort the inputs by influence |
+| <kbd>C</kbd> / tap <kbd>WHY</kbd> then <kbd>CMP</kbd> | Compare two villagers' weights |
+| <kbd>Space</kbd> | Pause (speed, observer, save) |
+| <kbd>−</kbd> / <kbd>=</kbd> | Speed 1× / 2× / 4× |
+| <kbd>O</kbd> | Observer mode (actions off) |
 | <kbd>Esc</kbd> / right-click | Cancel targeting, or pause |
 | <kbd>P</kbd> | Performance HUD |
 | <kbd>M</kbd> / <kbd>F</kbd> | Mute / reduce flashing |
 | Pause → <kbd>RENAME FOLK</kbd> | Rename anyone |
+| Pause → <kbd>SAVE RUN</kbd> | Resume from the title screen |
 
 Everything works with mouse, keyboard or touch; nothing is hover-only, and no state is carried by colour alone.
 
@@ -97,12 +107,21 @@ Everything works with mouse, keyboard or touch; nothing is hover-only, and no st
 
 | Key | Act | Cost | What it does |
 |:---:|:---|:---:|:---|
-| <kbd>1</kbd> | Omen | 2 | A glyph and a fixed phrase; resolves in 15 s, 1 in 5 lies |
+| <kbd>1</kbd> | Omen | 4 | A glyph and a fixed phrase; resolves in 15 s, 1 in 4 lies |
 | <kbd>2</kbd> | Dream | 3 | Applies overnight; the target wakes with charisma 1.0 |
 | <kbd>3</kbd> | Small miracle | 5 | Relights the fire, stops the rain, or fills the nets |
 | <kbd>4</kbd> | Great miracle | 12 | Kills a wolf, breaks a fever, or fills the altar |
 | <kbd>5</kbd> | Punish | 8 | Blights the store, wounds someone, or dries the well |
-| <kbd>6</kbd> | Silence | 0 | Nothing. Often the best move. |
+| <kbd>6</kbd> | Silence | 0 | Nothing. Often the best move — but an absent god is slowly disbelieved. |
+
+An omen sometimes carries a **promise**: cast the named small or great miracle before the timer fades. A kept promise teaches the valley harder; a broken one teaches it the other way.
+
+## 💾 Saving
+
+Pause → <kbd>SAVE RUN</kbd> stores the seed and the exact command list in
+`user://save.json`. The title screen then offers <kbd>CONTINUE</kbd>, which
+replays those commands to the saved tick. Because every random draw is seeded,
+the restored state has the same `state_hash()`; the test suite asserts it.
 
 ## 🧠 The neuron, exactly
 
@@ -125,15 +144,29 @@ b    += LR · err
 | 6 | loneliness | 1 − neighbours within 15 tiles / 3, clamped |
 | 7 | charisma | charisma of the last villager who spoke about you |
 
-At most one update per villager every 2 s; the strongest pending event wins, and the eight inputs are snapshotted at the moment of the act, so a failed omen is learned with the features that were present when it was believed.
+At most one update per villager every 2 s; the strongest pending event wins. Miracles and deaths snapshot the eight inputs at the moment they are witnessed. An omen snapshots at **resolution**, because the label itself is `x[3]`: a failed omen is learned with `omen = 0`, a true one with `omen = 1`, and the learner's trust is already updated.
 
 The starving convert who prays instead of eating, the faith cascade, the lasting skeptic and the accidental prophet are not scripted. They fall out of those eight numbers.
 
+## 🔍 Reading a mind
+
+| Where | What you see |
+|:---|:---|
+| The eight rows | feature bar `x[i]`, weight bar `w[i]`, and the signed weight |
+| Tap the portrait / <kbd>W</kbd> | **WHY** sorts `w[i]·x[i]` by influence, and shows the bias and `z` |
+| <kbd>C</kbd> or footer <kbd>CMP</kbd> | two villagers' weights in the same row, bone vs fire |
+| A learning flash | old faith → new faith, and every changed weight lights up |
+| Tap <kbd>LOG</kbd> | the selected villager's dawn faith graph and last eight events |
+
+<img src="docs/screenshot_why.png" width="620" alt="Why view: the eight contributions sorted by influence">
+
+Nothing here changes the simulation. The panel reads the same state the neuron uses.
+
 ## 🔬 Research
 
-A 15-minute instrumented play session, its telemetry, the bug list and the 50-seed win-rate study are written up in **[RESEARCH.md](RESEARCH.md)** — with figures generated from the raw `run.json`.
+A 15-minute instrumented play session, its telemetry, the bug list, and a 200-seed re-test of the 1.1 rules are written up in **[RESEARCH.md](RESEARCH.md)** — with figures generated from the raw `run.json`.
 
-Headline: the mixed strategy wins **50 %** of 50 seeds (inside the 40–60 % design band), but doing nothing still wins **40 %**, because homes and births made the valley self-sufficient. The report says why and what to try next.
+Headline: in the 1.1 200-seed re-test, doing nothing wins **8 %**, spamming every affordable act wins **58 %**, and the mixed strategy wins **64.5 %** — the first build where silence is a losing strategy and an active god has to keep working for it.
 
 ## 🚀 Quick start
 
@@ -149,8 +182,9 @@ godot --path .                        # play
 Tests and the balance bot:
 
 ```bash
-godot --headless -s tests/run_tests.gd   # 15 checks
+godot --headless -s tests/run_tests.gd   # 36 checks
 godot --headless -s tests/bot.gd         # 50 seeds x 3 strategies
+python tools/balance.py --seeds 200      # the same bot, split across processes
 godot --path . -s tools/playtest.gd      # 15 min session with telemetry
 ```
 
@@ -186,11 +220,11 @@ flowchart LR
 
 ## 📊 Balance at a glance
 
-| Strategy (50 seeds) | Wins | Mean faith |
+| Strategy (200 seeds) | Wins | Mean faith |
 |:---|:---:|:---:|
-| always silent | 20/50 (40 %) | 0.51 |
-| spam every affordable act | 25/50 (50 %) | 0.48 |
-| mixed | **25/50 (50 %)** | 0.53 |
+| always silent | 16/200 (8 %) | 0.27 |
+| spam every affordable act | 116/200 (58 %) | 0.60 |
+| mixed | **129/200 (64.5 %)** | 0.66 |
 
 ## 🧾 Assumptions and deviations
 
@@ -201,6 +235,8 @@ The README of the build log lives in [`RESEARCH.md#7-bugs-and-deviations`](RESEA
 - gathering stops when the shared store is full
 - named villagers, personal homes and births were added at the owner's request, over the original "no named characters" rule
 - `bias_offset` ships at −1.0 and a wolf bite is 18, both tuned with the bot
+- omen cost 4, one lie in four, no overlapping omens; doubt drift and believer-only births are the 1.1 rebalance
+- promises, rumours, the day-8 doubter and four seasons are roadmap additions
 
 ## 🧭 Two builds, one valley
 

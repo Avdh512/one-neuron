@@ -15,6 +15,11 @@ var dream_target: int = -1
 var last_act: int = 0
 var last_target: int = -1
 
+var promise_pending: bool = false
+var promise_act: int = 0
+var promise_deadline: int = 0
+var promise_kept: bool = false
+
 
 func setup(cfg: Config) -> void:
 	presence = cfg.presence_start
@@ -22,6 +27,10 @@ func setup(cfg: Config) -> void:
 	omen_active = false
 	omen_target = -1
 	dream_target = -1
+	promise_pending = false
+	promise_act = 0
+	promise_deadline = 0
+	promise_kept = false
 
 
 func cost_of(act: int, cfg: Config) -> float:

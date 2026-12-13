@@ -22,13 +22,15 @@ answers three questions.
 
 We played one full 15-minute session (the length of a twenty-day run) with an
 automated player, logging telemetry every in-game day and every cast, captured
-stderr, and measured 50 seeds per strategy with a headless bot. The session
-reached **21 days** with **5 alive** and **0.70 mean faith**
-(a win). The bot study puts the mixed strategy at **50 %** over 50 seeds,
-inside the 40–60 % design band, but *doing nothing* still wins **40 %** — the
-central balance finding of this study. We also found and fixed a defect that
-raised a script error on **every learning event**, which the unit tests could
-not see because they never render the HUD.
+stderr, and measured 200 seeds per strategy with a headless bot. The session
+reached **21 days** with **5 alive** and **0.70 mean faith** (a win). The
+pre-1.1 bot study put the mixed strategy at **50 %** over 50 seeds, but
+*doing nothing* still won **40 %** — the central balance finding that started
+the 1.1 rebalance. The 1.1 rules put the 200-seed numbers at **silent 8 %,
+spam 58 %, mixed 64.5 %**: silence now loses, while active play has to keep
+paying for belief. We also found and fixed a defect that raised a script error
+on **every learning event**, which the unit tests could not see because they
+never render the HUD.
 
 **Keywords:** artificial neuron, game balance, determinism, emergent behaviour,
 instrumented playtesting.
@@ -65,9 +67,10 @@ b    += LR · err
 
 `LR = 0.06`, weights and bias clamped to ±3, at most one update per villager
 every 2 s. When several events are pending, the one with the largest
-`|target − y|` wins. The input vector is **snapshotted at the moment of the
-act**, so a failed omen is learned with the features that were present when it
-was believed.
+`|target − y|` wins. Miracles and deaths snapshot the input vector at the moment
+they are witnessed. An omen snapshots **at resolution**, because `x[3]` is the
+result itself: the lesson carries `omen = 1` for a true omen and `omen = 0` for
+a false one (the pre-fix build learned every omen at the pending value, 0.5).
 
 ### 2.2 Inputs
 
@@ -100,7 +103,7 @@ was believed.
 
 A 40 × 30 grid of 8 px tiles, fixed camera at 480 × 270, 45 s per day, twenty
 days. Six villagers, up to eight with births, each scoring fourteen actions
-every 1.5 s. Six acts: omen (2), dream (3), small miracle (5), great miracle
+every 1.5 s. Six acts: omen (4), dream (3), small miracle (5), great miracle
 (12), punish (8), silence (0), on a presence budget of 10 start / 30 max /
 +1 per 4 s.
 
@@ -111,6 +114,22 @@ enter a queue stamped with the tick. `Sim.state_hash()` mixes tick, day,
 presence, store, every villager (position, needs, faith, weights, bias, action,
 home) and the wolves. The test suite asserts that the same seed and the same
 commands produce the same hash, and that weights stay inside ±3.
+
+### 2.6 The 1.1 systems
+
+The build measured here adds four pressures on top of the original loop. All of
+them are seeded, hashed and covered by tests where they change state.
+
+- **Doubt drift.** If no act is cast for two days, every living villager loses
+  0.15 bias at dawn. Silence now has a cost; an active god resets the clock.
+- **Believer-only births.** A child is born only if at least one parent is above
+  the 0.5 faith line, so generations follow belief instead of replacing loss.
+- **Rumour, promise, doubter.** A villager who saw a false omen can lower a
+  listener's trust once a day. An omen can carry a promise (cast a small or
+  great miracle before it fades) that teaches harder on success and failure. A
+  charismatic traveller with negative weights arrives on day 8.
+- **Seasons.** Five days each: spring regrowth, summer hunger, autumn harvest,
+  winter cold and an extra wolf. Seasons change the rates, never the rules.
 
 ---
 
@@ -127,9 +146,10 @@ pixel font are fixed assets; nothing in the study is a mock-up.
 `tools/playtest.gd` opens the real game window, plays with a mixed policy, and
 writes one JSON plus one screenshot per in-game day.
 
-- **Policy** (every 3 s): great miracle if a wolf is alive and no more than four
-  villagers remain; small miracle if the berry store is below 8; dream the
-  weakest mind below 0.35 faith; omen the weakest below 0.5; otherwise silence.
+- **Policy** (every 3 s): honour a pending promise if affordable; great miracle
+  with two wolves; small miracle below 6 berries; omen the weakest mind below
+  0.6 only when no omen is already pending; dream below 0.3; top the store up
+  below 10; otherwise silence.
 - **Telemetry**: day, alive, mean faith, presence, berries, wood, homes, shelter,
   rain, cumulative deaths and births.
 - **Screenshots**: the actual framebuffer at each dawn (`build/play/day_NN.png`),
@@ -138,7 +158,8 @@ writes one JSON plus one screenshot per in-game day.
   error below was found.
 
 `tools/make_charts.py` renders the figures from the same JSON, with the game's
-palette and font. `tests/bot.gd` plays 50 seeds per strategy headless;
+palette and font. `tests/bot.gd` plays 50 seeds per strategy headless by default;
+`tools/balance.py` runs the same bot over 200 seeds in parallel workers.
 `tools/measure.gd` samples 3 000 frames for performance.
 
 ### 3.3 Protocol
@@ -162,7 +183,8 @@ percentile of frame time over the session (3600-sample window).
 ### 4.1 The session
 
 Seed **363064**, **21 days**, **900.0 s**, **5 alive**,
-**5 believing**, mean faith **0.70** → **a win**.
+**5 believing**, mean faith **0.70** → **a win**. This session is from the
+pre-1.1 rules; the final 200-seed re-test is in 4.2.
 
 ![Mean faith and population](research/faith.png)
 
@@ -183,32 +205,34 @@ The valley started with six and ended with 5. 3 villagers died and 3 children we
 
 The player spent the session on 2 small miracles, 109 omens, 6 dreams, 0 great miracles and 181 silences. Every omen is a label the valley can believe; every silence is a day the neuron learns nothing.
 
-### 4.2 Win rate over 50 seeds
+### 4.2 Win rate over 200 seeds (1.1)
 
 ![Win rate with Wilson intervals](research/winrate.png)
 
 | Strategy | Wins | Mean faith | Alive at day 21 | Deaths |
 |:---|:---:|:---:|:---:|:---:|
-| always silent | 20/50 (40 %) | 0.51 | 5.7 | 113 |
-| spam every affordable act | 25/50 (50 %) | 0.48 | 6.2 | 91 |
-| mixed | 25/50 (50 %) | 0.53 | 6.4 | 79 |
+| always silent | 16/200 (8 %) | 0.27 | 5.1 | 576 |
+| spam every affordable act | 116/200 (58 %) | 0.60 | 5.2 | 565 |
+| mixed | **129/200 (64.5 %)** | 0.66 | 5.3 | 529 |
 
-The mixed strategy sits inside the target band. The silent strategy does not
-sit where the design wants it: a player who never presses a key wins two runs
-in five.
+The 1.1 rules meet both targets: silence is under 15 % and mixed is over 60 %.
+The 50-seed pre-1.1 table (silent 40 %, spam 50 %, mixed 50 %) is in the git
+history; this table is the final build. Raw output: `docs/research/balance_200.json`.
 
 ### 4.3 Performance
 
-| Metric | Budget | Measured |
+| Metric | Budget | Measured (1.1) |
 |:---|:---|:---|
-| Sim per tick | < 1.5 ms | 0.37–0.48 ms |
-| Frame p95 | < 16.7 ms | 16.67 ms (session) / 17.65 ms (desktop harness) |
-| Draw calls | < 100 | 90–96 |
-| Nodes | flat | 189 |
-| Memory | flat | 35 MB |
+| Sim per tick | < 1.5 ms | 0.26–0.32 ms |
+| Frame p95 | < 16.7 ms | 17.12 ms (desktop harness) |
+| Draw calls | < 100 | 126–131 |
+| Nodes | flat | 258 |
+| Memory | flat | 36 MB |
 | Download | — | 38.3 MB |
 
-The session averaged 73 fps and 1.80 ms of simulation per tick.
+The 1.1 harness averages 16.66 ms (60 Hz vsync) and 0.26–0.32 ms of
+simulation per tick. The rise from the pre-1.1 90–96 draw calls is the eight
+light-rim sprites and the rain layer; the y-sorted props remain the cost.
 
 ### 4.4 Defects found during the study
 
@@ -223,6 +247,8 @@ The session averaged 73 fps and 1.80 ms of simulation per tick.
 | 7 | Rename dialog showed a row for an unborn villager | rows were built for all 8 slots, hidden only on the edit control | fixed earlier |
 | 8 | Seed line overlapped the last pause button | fixed 140 × 20 layout did not fit six buttons | fixed earlier |
 | 9 | Feature labels ran under their bars; 8-row list collided with the portrait | panel layout built for six rows at 7 px, then extended to eight villagers | fixed earlier |
+| 10 | A witnessed miracle was learned with `miracle = 0` | `_witness_learn` set `witness_boost` and then queued the stale `x` | **fixed** in 1.1: features refresh before the snapshot |
+| 11 | Every omen was learned as *pending* (`omen = 0.5`) | `queue_learn` ran before the omen result was written into the features | **fixed** in 1.1: features refresh after the result and trust change |
 
 Defects 1 and 2 were both found by playing, not by testing. The first is a
 missing method; the second is a reporting bug that made a good act look
@@ -261,12 +287,10 @@ works".
 
 ### 4.5 Open issues
 
-- **Silent wins 40 %.** Homes and births made the valley self-sufficient; see
-  the discussion.
-- **Log lines are clipped at 30 characters.** Long names and phrases end in `..`.
-- **Draw calls are 120 against a 100 budget** (y-sorted props), and frame p95 is
-  17.32 ms on the desktop harness, ~0.6 ms over budget; the average is
-  vsync-locked at 16.7 ms.
+- **Active play is still strong.** Spam wins 58 % and mixed 64.5 %; the mixed
+  bot is a near-optimal, 3-second actor, so a human will usually do worse.
+- **Draw calls are 126–131 against a 100 budget** (y-sorted props, light rims
+  and rain); frame p95 is 17.12 ms, ~0.4 ms over budget.
 - **The web build was not played in a real browser here.** It exports, serves
   and loads its shell, but the interactive check remains for a human.
 
@@ -291,25 +315,24 @@ bonus below satiety 22 so the body wins at the edge of death, and the report
 keeps that as a deviation because the literal table would make `gather`
 strictly better than `eat` at every hunger level.
 
-### 5.3 Why silence wins 40 %
+### 5.3 Why silence no longer wins
 
-Homes shelter their owners from wolves and cold, and births replace the dead
-with children who inherit weights. The valley became self-sufficient: survival
-no longer depends on the god, and inherited faith hovers around the win line.
-The bot numbers moved from silent 20 % / mixed 24 % (before homes and births)
-to silent 40 % / mixed 50 % (after). The fiction improved; the god's leverage
-fell.
+The pre-1.1 valley was self-sufficient: homes sheltered their owners, births
+replaced the dead with children who inherited weights, and a player who never
+pressed a key still won two runs in five. The 1.1 rebalance attacks that from
+two sides.
 
-The next three levers, in order of expected effect:
+1. **Doubt drift** — after two days with no act, every villager loses 0.15 bias
+   at dawn. Silence now has a visible cost; any successful act resets the clock.
+2. **Believer-only births** — a child needs at least one parent above 0.5 faith,
+   so generations follow belief instead of replacing loss.
+3. **Omen price and honesty** — an omen costs 4, lies one time in four, and a
+   second omen cannot overwrite a pending one. The player pays for every label,
+   and a spammer wastes presence on overlapping attempts.
 
-1. **Believer-only births** — require at least one parent above 0.5 faith, so
-   generations follow the god instead of replacing loss.
-2. **Doubt drift** — nudge the bias down each day without a witnessed omen or
-   miracle, so silence has a cost.
-3. **Wolf pressure** — homes currently make nights soft; wolves could probe
-   outside the protected radius.
-
-None of these are measured yet; they are the honest next experiment.
+The 200-seed table moves silent 40 % → 8 % and mixed 50 % → 64.5 %. Spam sits
+at 58 %, between them: pressing buttons is better than doing nothing, but
+targeting the weakest mind and keeping promises is better still.
 
 ### 5.4 Determinism as an instrument
 
@@ -321,12 +344,12 @@ it.
 ### 5.5 Threats to validity
 
 - **One session, one policy.** The 15-minute run is a case study, not a sample;
-  the 50-seed bot supplies the distribution.
+  the 200-seed bot supplies the distribution.
 - **The auto-player is not a human.** It acts every 3 s and never reacts to a
   wolf between ticks. A human can do better or worse.
 - **One machine.** Performance is a GTX 1650 desktop; phones are unmeasured.
 - **The bot's mixed policy is not optimal.** A stronger policy could lift the
-  mixed number; the 50 % is a floor, not a ceiling.
+  mixed number; 64.5 % is a floor, not a ceiling.
 
 ---
 
@@ -336,11 +359,11 @@ it.
 git clone https://github.com/Avdh512/one-neuron.git
 cd one-neuron
 godot --headless --editor --quit
-godot --headless -s tests/run_tests.gd      # 15 checks
+godot --headless -s tests/run_tests.gd      # 36 checks
 godot --path . -s tools/playtest.gd         # 15 min + JSON + screenshots
 python tools/make_charts.py build/play/run.json
 python tools/summarize_run.py build/play    # prints the run, writes demo.gif
-godot --headless -s tests/bot.gd            # 50 seeds x 3, ~22 min
+python tools/balance.py --seeds 200          # 200 seeds x 3, in parallel
 godot --path . -s tools/measure.gd          # frame time, draw calls, memory
 ```
 
@@ -363,8 +386,16 @@ Gameplay deviations from the original brief, with reasons:
   over the brief's "no named characters" rule. They remain emergent: the sim
   offers the actions, villagers choose them.
 - **`bias_offset` ships at −1.0** and a wolf bite at 18, both tuned with the bot.
-- **The selected panel shows a portrait, home and generation rather than three
-  event lines**; the log shows five lines (six expanded) rather than 5→8.
+- **Omens cost 4 and lie one time in four**, and a second omen cannot overwrite a
+  pending one. The 200-seed re-test needed both changes to keep spam below mixed.
+- **Doubt drift** takes 0.15 bias from every living villager at dawn after two
+  days with no successful act. This is the main reason silence falls to 8 %.
+- **Believer-only births, promises, rumours, the day-8 doubter and four seasons**
+  are 1.1 additions requested by the roadmap, not the original brief. All use
+  the seeded `Rng` and are covered by `state_hash()` where they change state.
+- **The selected panel shows a portrait, title, feature/weight rows and a
+  footer**; the log wraps three entries and expands into the selected villager's
+  faith graph and last eight events.
 
 ---
 

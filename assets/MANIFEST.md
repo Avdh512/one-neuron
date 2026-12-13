@@ -9,7 +9,7 @@ asserted by the generator.
 | File | Frame | Frames | Order |
 |---|---|---|---|
 | `tiles.png` | 8x8 | 24 (8x3) | 0:grass_a, 1:grass_b, 2:grass_c, 3:dirt_a, 4:dirt_b, 5:water_0, 6:water_1, 7:rock_big, 8:rock_small, 9:tree_pine, 10:tree_round, 11:bush_full, 12:bush_empty, 13:well, 14:altar_idle, 15:altar_active, 16:fog_0, 17:fog_1, 18:shelter_0, 19:shelter_1, 20:shelter_2, 21:corpse, 22:grass_flower, 23:blank |
-| `villagers.png` | 8x12 | 13x6 | walk 0-3, idle 0-1, pray 0-1, sleep, eat, flee 0-1, dead |
+| `villagers.png` | 8x12 | 16x6 | walk 0-3, idle 0-1, pray 0-1, sleep, eat, flee 0-1, dead, gather, build, comfort |
 | `wolf.png` | 12x8 | 7 | walk 0-3, attack 0-1, dead |
 | `fire.png` | 8x12 | 5 | lit 0-3, unlit |
 | `omen.png` | 8x8 | 6 | rotating glyph 0-5 |

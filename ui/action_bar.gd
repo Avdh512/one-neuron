@@ -11,6 +11,7 @@ var sim: Sim
 var selected: int = 0
 var hover: int = -1
 var pressed: int = -1
+var promise_act: int = 0
 var font: Font
 var icons: Texture2D
 
@@ -53,6 +54,8 @@ func _draw() -> void:
 		draw_rect(r.grow(-0.5), Pal.DIVINE if selected == act else Pal.OUTLINE, false, 1.0)
 		if selected == act:
 			draw_rect(Rect2(r.position.x + 1, r.position.y + BTN_H - 2, BTN_W - 2, 2), Pal.DIVINE)
+		if promise_act == act:
+			draw_rect(Rect2(r.position.x + 2, r.position.y + 2, BTN_W - 4, 2), Pal.FIRE)
 		if not enabled:
 			for k in range(2, 50, 4):
 				draw_line(Vector2(r.position.x + k, r.position.y + 2),
@@ -83,8 +86,8 @@ func _short_name(act: int) -> String:
 		Defs.Act.DREAM: return "DREAM"
 		Defs.Act.SMALL: return "SMALL"
 		Defs.Act.GREAT: return "GREAT"
-		Defs.Act.PUNISH: return "PUNISH"
-		Defs.Act.SILENCE: return "SILENT"
+		Defs.Act.PUNISH: return "SMITE"
+		Defs.Act.SILENCE: return "HUSH"
 	return ""
 
 

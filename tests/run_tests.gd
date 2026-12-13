@@ -18,6 +18,15 @@ func _init() -> void:
 	_test_world_invariants(cfg)
 	_test_day_rollover(cfg)
 	_test_homes(cfg)
+	_test_miracle_snapshot(cfg)
+	_test_omen_snapshot(cfg)
+	_test_inheritance(cfg)
+	_test_long_run(cfg)
+	_test_save_replay(cfg)
+	_test_seasons(cfg)
+	_test_rumour(cfg)
+	_test_doubter(cfg)
+	_test_promise(cfg)
 	print("checks: %d, failures: %d" % [checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -151,3 +160,175 @@ func _test_day_rollover(cfg: Config) -> void:
 		sim.step()
 	ok(sim.day == 2, "day advances to 2 after one full day (day=%d)" % sim.day)
 	ok(sim.god.presence <= cfg.presence_max, "presence stays capped")
+
+
+func _test_miracle_snapshot(cfg: Config) -> void:
+	var sim := Sim.new(cfg, 321)
+	for v in sim.villagers:
+		v.learn_cd = 10000.0
+	sim.enqueue(Defs.Act.SMALL)
+	sim.step()
+	var witnesses := 0
+	var wrong := 0
+	for v in sim.villagers:
+		if not v.alive or v.pending_target < 0.0:
+			continue
+		witnesses += 1
+		if absf(v.pending_x[2] - 1.0) > 0.0001:
+			wrong += 1
+	ok(witnesses > 0, "a small miracle reaches witnesses (%d)" % witnesses)
+	ok(wrong == 0, "miracle witnesses snapshot x[2] = 1")
+
+
+func _test_omen_snapshot(cfg: Config) -> void:
+	for truth in [true, false]:
+		var c: Config = cfg.duplicate()
+		c.omen_fail_chance = 0.0 if truth else 1.0
+		var sim := Sim.new(c, 77)
+		for v in sim.villagers:
+			v.learn_cd = 100000.0
+		sim.enqueue(Defs.Act.OMEN, 0)
+		sim.step()
+		var guard := 0
+		while sim.god.omen_active and guard < 2000:
+			guard += 1
+			sim.step()
+		var value := 1.0 if truth else 0.0
+		var checked := 0
+		var wrong := 0
+		for v in sim.villagers:
+			if not v.alive or v.pending_target < 0.0:
+				continue
+			if v.pending_source != Defs.LearnSource.OMEN_TRUE and v.pending_source != Defs.LearnSource.OMEN_FALSE:
+				continue
+			checked += 1
+			if absf(v.pending_x[3] - value) > 0.0001:
+				wrong += 1
+		ok(checked > 0 and wrong == 0,
+			"a %s omen trains x[3] = %.0f (%d checked)" % ["true" if truth else "false", value, checked])
+
+
+func _test_inheritance(cfg: Config) -> void:
+	var sim := Sim.new(cfg, 606)
+	var a: Villager = sim.villagers[0]
+	var b: Villager = sim.villagers[1]
+	a.faith = 0.9
+	b.faith = 0.9
+	var cell := sim.world.fire_cell + Vector2i(2, 2)
+	sim.world.add_home(cell, a.id)
+	sim._birth(a, b, cell, 0)
+	var child: Villager = sim.villagers[6]
+	var in_range := true
+	for i in child.neuron.n:
+		if absf(child.neuron.w[i]) > cfg.weight_clamp + 0.0001:
+			in_range = false
+	ok(in_range and absf(child.neuron.b) <= cfg.weight_clamp + 0.0001,
+		"a child inherits weights inside the clamp")
+	ok(child.child_until_day == sim.day + cfg.child_days, "a newborn watches before working")
+
+
+func _test_long_run(cfg: Config) -> void:
+	var c: Config = cfg.duplicate()
+	c.day_seconds = 1.0
+	c.days_to_survive = 100
+	c.lose_alive = 0
+	c.lose_mean_faith = 0.0
+	var sim := Sim.new(c, 5)
+	var limit := int(101.0 * 60.0) + 600
+	while not sim.over and sim.tick < limit:
+		sim.step()
+	var finite := true
+	for v in sim.villagers:
+		if is_nan(v.faith) or is_inf(v.faith) or is_nan(v.pos.x) or is_nan(v.pos.y):
+			finite = false
+	ok(sim.day >= 100, "a 100-day run reaches day %d" % sim.day)
+	ok(finite, "a 100-day run has no NaN or infinity")
+
+
+func _test_save_replay(cfg: Config) -> void:
+	var a := Sim.new(cfg, 909)
+	for i in 2400:
+		if i == 60:
+			a.enqueue(Defs.Act.SMALL)
+		if i == 400:
+			a.enqueue(Defs.Act.OMEN, 0)
+		if i == 900:
+			a.enqueue(Defs.Act.DREAM, 1)
+		a.step()
+	var data := a.save_state()
+	var parsed: Variant = JSON.parse_string(JSON.stringify(data))
+	var b := Sim.new(cfg, 1)
+	var restored := b.restore_state(parsed)
+	ok(restored, "a save replays to the saved tick")
+	ok(restored and a.state_hash() == b.state_hash(),
+		"a loaded save ends with the same hash (%d vs %d)" % [a.state_hash(), b.state_hash()])
+
+
+func _test_seasons(cfg: Config) -> void:
+	var sim := Sim.new(cfg, 12)
+	sim.day = 1
+	ok(sim.season() == Defs.Season.SPRING, "day 1 is spring")
+	sim.day = 6
+	ok(sim.season() == Defs.Season.SUMMER, "day 6 is summer")
+	sim.day = 11
+	ok(sim.season() == Defs.Season.AUTUMN, "day 11 is autumn")
+	sim.day = 16
+	ok(sim.season() == Defs.Season.WINTER, "day 16 is winter")
+	ok(sim.regrow_scale() < 1.0, "winter slows bush regrowth")
+
+
+func _test_rumour(cfg: Config) -> void:
+	var sim := Sim.new(cfg, 13)
+	var speaker: Villager = sim.villagers[0]
+	var listener: Villager = sim.villagers[1]
+	listener.charisma = 0.0
+	speaker.charisma = 0.8
+	listener.pos = speaker.pos + Vector2(1, 0)
+	listener.cell = speaker.cell
+	listener.trust = 0.5
+	speaker.last_omen_day = sim.day
+	speaker.last_omen_true = false
+	sim.rumour_day = -1
+	sim._chat()
+	ok(listener.trust < 0.5 and sim.rumour_day == sim.day,
+		"a false omen becomes a rumour that lowers trust")
+
+
+func _test_doubter(cfg: Config) -> void:
+	var sim := Sim.new(cfg, 14)
+	sim.day = cfg.doubter_day
+	sim._spawn_doubter()
+	var d: Villager = null
+	for v in sim.villagers:
+		if v.is_doubter:
+			d = v
+			break
+	ok(d != null, "the doubter arrives")
+	if d != null:
+		var negative := true
+		for i in d.neuron.n:
+			if d.neuron.w[i] >= 0.0:
+				negative = false
+		ok(negative, "the doubter starts with negative weights")
+		ok(d.charisma >= 0.9, "the doubter is charismatic")
+
+
+func _test_promise(cfg: Config) -> void:
+	var c: Config = cfg.duplicate()
+	c.promise_chance = 1.0
+	c.omen_fail_chance = 0.0
+	c.omen_duration = 2.0
+	c.promise_seconds = 6.0
+	var sim := Sim.new(c, 15)
+	sim.god.presence = 50.0
+	sim.enqueue(Defs.Act.OMEN, 0)
+	sim.step()
+	ok(sim.god.promise_pending, "an omen can carry a promise")
+	var act := sim.god.promise_act
+	sim.enqueue(act, -1)
+	var guard := 0
+	while sim.god.promise_pending and guard < 1000:
+		guard += 1
+		sim.step()
+	ok(not sim.god.promise_pending and sim.god.promise_kept,
+		"casting the promised act keeps the promise")

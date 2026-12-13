@@ -25,8 +25,13 @@ func _initialize() -> void:
 	if mode == "end":
 		Menus.show_end = true
 		Menus.end_won = false
-		Menus.end_epitaph = "Day 14 - V1 died to a wolf.\nDay 18 - V4 doubted the omen.\n\nTHE VALLEY FORGETS YOUR NAME.\nSEED 482913"
-		Menus.end_seed = "482913"
+		Menus.end_epitaph = OS.get_environment("SHOT_EPITAPH") if not OS.get_environment("SHOT_EPITAPH").is_empty() else "First to believe: Mara, day 6.\nLast skeptic: Corin (0.18).\n4 miracles in 20 days.  SEED 482913"
+		Menus.end_seed = OS.get_environment("SHOT_SEED") if not OS.get_environment("SHOT_SEED").is_empty() else "482913"
+		if Menus.end_faith.is_empty():
+			for i in 21:
+				Menus.end_faith.append(0.28 + 0.02 * i + 0.04 * sin(i * 1.7))
+			Menus.end_miracles = [3, 7, 12, 17]
+			Menus.end_days = 20
 	var ps: PackedScene = load(scene_path)
 	if ps != null:
 		var inst: Node = ps.instantiate()
@@ -53,6 +58,18 @@ func _process(_delta: float) -> bool:
 		if hr != null:
 			hr.paused = true
 			hr._open_rename()
+	if frames == 20 and _game_node != null:
+		var panel_mode := OS.get_environment("SHOT_PANEL")
+		if not panel_mode.is_empty():
+			var hud2 = _game_node.get("hud")
+			if hud2 != null:
+				var p = hud2.get("panel")
+				if panel_mode == "why":
+					p.why_mode = true
+				elif panel_mode == "cmp":
+					p.toggle_compare()
+				elif panel_mode == "story":
+					p.expanded = true
 	if frames == 20 and _pause_mode and _game_node != null:
 		var h = _game_node.get("hud")
 		if h != null:

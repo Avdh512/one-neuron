@@ -35,9 +35,21 @@ var mean_faith: float = 0.5
 var seed_value: int = 0
 
 var commands: Array[Vector3i] = []
+var history: Array[Vector3i] = []
 var _used_names: Dictionary = {}
 var chat_cd: float = 6.0
 var last_wolf_day: int = -1
+var traveller_spawned: bool = false
+var rumour_day: int = -1
+var last_season: int = -1
+var last_act_day: int = 1
+
+var faith_history: Array[float] = []
+var miracle_days: Array[int] = []
+var first_believer_day: int = -1
+var first_believer_name: String = ""
+var biggest_skeptic_name: String = ""
+var biggest_skeptic_faith: float = 1.0
 
 
 func _init(config: Config, seed: int = 1) -> void:
@@ -67,6 +79,17 @@ func reset(seed: int) -> void:
 	commands.clear()
 	chat_cd = cfg.chat_interval
 	last_wolf_day = -1
+	last_season = 0
+	last_act_day = 1
+	traveller_spawned = false
+	rumour_day = -1
+	history.clear()
+	faith_history.clear()
+	miracle_days.clear()
+	first_believer_day = -1
+	first_believer_name = ""
+	biggest_skeptic_name = ""
+	biggest_skeptic_faith = 1.0
 
 	var offsets := [
 		Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
@@ -86,6 +109,7 @@ func reset(seed: int) -> void:
 			pool.remove_at(pick)
 			_used_names[chosen] = true
 		v.setup(i, i, cell, rng, cfg, chosen)
+		v.last_sign_day = 1
 		if i >= 6:
 			v.alive = false
 			v.unborn = true
@@ -102,6 +126,35 @@ func reset(seed: int) -> void:
 
 func day_progress() -> float:
 	return clampf(float(day_tick) / float(ticks_per_day), 0.0, 1.0)
+
+
+func season() -> int:
+	var span := maxi(1, cfg.season_days)
+	return ((day - 1) / span) % 4
+
+
+func season_name() -> String:
+	return Defs.SEASON_NAMES[season()]
+
+
+func regrow_scale() -> float:
+	match season():
+		Defs.Season.SPRING:
+			return cfg.spring_regrow_scale
+		Defs.Season.WINTER:
+			return cfg.winter_regrow_scale
+	return 1.0
+
+
+func is_winter() -> bool:
+	return season() == Defs.Season.WINTER
+
+
+func _satiety_rate() -> float:
+	var rate := cfg.satiety_rate
+	if season() == Defs.Season.SUMMER:
+		rate *= cfg.summer_hunger_scale
+	return rate
 
 
 func step() -> void:
@@ -124,8 +177,9 @@ func step() -> void:
 		_update_features(v)
 	_update_wolves()
 	_update_omen()
+	_update_promise()
 	_update_presence()
-	world.update_bushes(DT)
+	world.update_bushes(DT * regrow_scale())
 	if tick % 120 == 0:
 		world.prune_corpses(tick)
 	chat_cd -= DT
@@ -138,7 +192,9 @@ func step() -> void:
 
 # --------------------------------------------------------------- commands ---
 func enqueue(act: int, target_id: int = -1) -> void:
-	commands.append(Vector3i(tick + 1, act, target_id))
+	var c := Vector3i(tick + 1, act, target_id)
+	commands.append(c)
+	history.append(c)
 
 
 func _apply_commands() -> void:
@@ -156,6 +212,9 @@ func _apply_act(act: int, target_id: int) -> void:
 	if act != Defs.Act.SILENCE and not god.can_afford(act, cfg):
 		events.push(Defs.Ev.ACT_FAIL, act, int(god.cost_of(act, cfg) - god.presence))
 		return
+	if god.promise_pending and act == god.promise_act and not god.promise_kept:
+		god.promise_kept = true
+		events.push(Defs.Ev.PROMISE_KEPT, act)
 	var target: Villager = null
 	if target_id >= 0 and target_id < villagers.size() and villagers[target_id].alive:
 		target = villagers[target_id]
@@ -165,12 +224,23 @@ func _apply_act(act: int, target_id: int) -> void:
 			if target == null:
 				events.push(Defs.Ev.ACT_FAIL, act, 0)
 				return
+			if god.omen_active:
+				events.push(Defs.Ev.OMEN_BUSY, target.id)
+				return
 			god.spend(act, cfg)
 			god.omen_active = true
 			god.omen_target = target.id
 			god.omen_phrase = rng.range_i(0, Defs.PHRASES.size() - 1)
 			god.omen_resolve_tick = tick + int(cfg.omen_duration * 60.0)
 			god.omen_true = not rng.chance(cfg.omen_fail_chance)
+			# sometimes the omen is a contract: keep it and the valley learns harder
+			if not god.promise_pending:
+				god.promise_pending = rng.chance(cfg.promise_chance)
+				god.promise_kept = false
+				if god.promise_pending:
+					god.promise_act = Defs.Act.SMALL if rng.chance(0.75) else Defs.Act.GREAT
+					god.promise_deadline = tick + int(cfg.promise_seconds * 60.0)
+					events.push(Defs.Ev.PROMISE, god.promise_act, target.id)
 			for v in villagers:
 				if not v.alive:
 					continue
@@ -200,6 +270,7 @@ func _apply_act(act: int, target_id: int) -> void:
 			else:
 				world.add_berry(cfg.small_food)
 			events.push(Defs.Ev.MIRACLE_SMALL, kind)
+			miracle_days.append(day)
 			_witness_learn(centre, 1.0, 1.0, Defs.LearnSource.SMALL, true)
 		Defs.Act.GREAT:
 			god.spend(act, cfg)
@@ -226,6 +297,7 @@ func _apply_act(act: int, target_id: int) -> void:
 				else:
 					world.add_berry(cfg.great_food)
 			events.push(Defs.Ev.MIRACLE_GREAT, kind)
+			miracle_days.append(day)
 			_witness_learn(centre, 1.0, cfg.great_lr_scale, Defs.LearnSource.GREAT, true)
 		Defs.Act.PUNISH:
 			god.spend(act, cfg)
@@ -247,6 +319,8 @@ func _apply_act(act: int, target_id: int) -> void:
 			_witness_learn(centre, 0.0, 1.0, Defs.LearnSource.PUNISH, false)
 		Defs.Act.SILENCE:
 			events.push(Defs.Ev.SILENCE)
+	if act >= Defs.Act.OMEN and act <= Defs.Act.PUNISH:
+		last_act_day = day
 
 
 func _witness_learn(at: Vector2, target: float, lr_scale: float, source: int, boost: bool) -> void:
@@ -256,7 +330,9 @@ func _witness_learn(at: Vector2, target: float, lr_scale: float, source: int, bo
 		if world.can_see(v.pos, at, cfg.witness_radius):
 			if boost:
 				v.witness_boost = cfg.miracle_boost_seconds
-			v.queue_learn(target, lr_scale, source, v.x)
+				# x[2] must be 1 when the lesson is snapshotted, not next tick
+				_update_features(v)
+			v.queue_learn(target, lr_scale, source, v.x, day)
 
 
 # ------------------------------------------------------------------ clock ---
@@ -285,6 +361,12 @@ func _rollover() -> void:
 	day += 1
 	day_tick = 0
 	world.prune_corpses(tick)
+	var this_season := season()
+	if this_season != last_season:
+		last_season = this_season
+		events.push(Defs.Ev.SEASON, this_season)
+	if day == cfg.doubter_day:
+		_spawn_doubter()
 	for w in wolves:
 		w.alive = false
 	for v in villagers:
@@ -298,10 +380,18 @@ func _rollover() -> void:
 			v.dream_active = true
 			v.dream_day = day
 			v.charisma = cfg.dream_charisma
-			v.queue_learn(1.0, cfg.dream_lr_scale, Defs.LearnSource.DREAM, v.x)
+			v.queue_learn(1.0, cfg.dream_lr_scale, Defs.LearnSource.DREAM, v.x, day)
 		if v.fever and rng.chance(0.4):
 			v.fever = false
 			events.push(Defs.Ev.CURE, v.id)
+	if cfg.doubt_enabled and day - last_act_day >= cfg.doubt_days:
+		# silence has a cost: an absent god is slowly disbelieved by everyone
+		for v in villagers:
+			if not v.alive:
+				continue
+			v.neuron.b = maxf(-cfg.weight_clamp, v.neuron.b - cfg.doubt_rate)
+			_update_features(v)
+		events.push(Defs.Ev.DOUBT, -1, day - last_act_day)
 	world.rain = rng.chance(cfg.rain_chance)
 	if world.rain:
 		world.fire_lit = false
@@ -319,6 +409,11 @@ func _rollover() -> void:
 			villagers[pick].fever = true
 			events.push(Defs.Ev.FEVER, pick)
 	_try_births()
+	_update_stats()
+	faith_history.append(mean_faith)
+	for v in villagers:
+		if v.alive:
+			v.history.append(v.faith)
 	events.push(Defs.Ev.DAY, day)
 	if day > cfg.days_to_survive:
 		_finish(_win_now())
@@ -334,10 +429,12 @@ func _update_needs(v: Villager) -> void:
 	if not sheltered and world.shelter_stage >= cfg.shelter_stages:
 		sheltered = v.pos.distance_to(world.centre(world.shelter_cell)) <= cfg.shelter_protect_radius
 
-	v.satiety = maxf(0.0, v.satiety - cfg.satiety_rate * DT)
+	v.satiety = maxf(0.0, v.satiety - _satiety_rate() * DT)
 	v.energy = maxf(0.0, v.energy - cfg.energy_rate * DT)
 	if is_night and not near_fire and not sheltered:
 		var cold_rate := cfg.warmth_rate
+		if is_winter():
+			cold_rate *= cfg.winter_cold_scale
 		if world.rain:
 			cold_rate += cfg.rain_warmth_extra
 		v.warmth = maxf(0.0, v.warmth - cold_rate * DT)
@@ -398,6 +495,11 @@ func _choose_action(v: Villager) -> void:
 	var wolf_near := _wolf_within(v.pos, cfg.flee_wolf_radius)
 	var best := Systems.best_action(cfg, v, world, is_night, wolf_near,
 		world.shelter_stage, rng)
+	if v.is_child(day):
+		# children watch before they work
+		match best:
+			Defs.Action.GATHER, Defs.Action.BUILD, Defs.Action.HOME, Defs.Action.OFFER, Defs.Action.PRAY, Defs.Action.MOURN:
+				best = Defs.Action.FOLLOW if v.neighbours > 0 else Defs.Action.IDLE
 	var target_cell: Vector2i = v.cell
 	var gather_cell := Vector2i(-1, -1)
 	var gather_kind := 0
@@ -568,7 +670,7 @@ func _do_action(v: Villager) -> void:
 			if v.work_time >= cfg.gather_seconds:
 				v.work_time = 0.0
 				if v.gather_kind == 0 and v.gather_cell.x >= 0 and world.harvest_bush(v.gather_cell):
-					world.add_berry(1)
+					world.add_berry(1 + (cfg.autumn_harvest_extra if season() == Defs.Season.AUTUMN else 0))
 					events.push(Defs.Ev.GATHER, v.id, 0)
 				elif v.gather_kind == 1 and v.gather_cell.x >= 0:
 					world.add_wood(1)
@@ -613,7 +715,7 @@ func _do_action(v: Villager) -> void:
 				v.work_time = 0.0
 				for o in villagers:
 					if o.alive and o.pos.distance_to(v.pos) <= 4.0:
-						o.queue_learn(1.0, 0.5, Defs.LearnSource.MOURN, o.x)
+						o.queue_learn(1.0, 0.5, Defs.LearnSource.MOURN, o.x, day)
 		Defs.Action.COMFORT:
 			var scared := _most_scared_other(v)
 			if scared != null and v.pos.distance_to(scared.pos) <= 2.0:
@@ -688,6 +790,18 @@ func _chat() -> void:
 				var speaker: Villager = o if o.charisma >= v.charisma else v
 				var listener: Villager = v if speaker == o else o
 				listener.last_speaker_charisma = speaker.charisma
+				if rumour_day != day:
+					if speaker.is_doubter:
+						# the traveller is charming and certain; one listener a day
+						listener.trust = maxf(0.0, listener.trust - cfg.rumour_trust)
+						_update_features(listener)
+						listener.queue_learn(0.0, 0.6, Defs.LearnSource.RUMOUR, listener.x, day)
+						rumour_day = day
+						events.push(Defs.Ev.RUMOUR, speaker.id, listener.id)
+					elif day - speaker.last_omen_day <= 1 and not speaker.last_omen_true:
+						listener.trust = maxf(0.0, listener.trust - cfg.rumour_trust)
+						rumour_day = day
+						events.push(Defs.Ev.RUMOUR, speaker.id, listener.id)
 				break
 
 
@@ -704,13 +818,29 @@ func _update_omen() -> void:
 			continue
 		v.omen_pending = false
 		v.last_omen = value
-		v.queue_learn(value, 1.0, Defs.LearnSource.OMEN_TRUE if god.omen_true else Defs.LearnSource.OMEN_FALSE, v.x)
+		v.last_omen_day = day
+		v.last_omen_true = god.omen_true
 		if _highest_faith_other(v) != null:
 			if god.omen_true:
 				v.trust = minf(1.0, v.trust + 0.15)
 			else:
 				v.trust = maxf(0.0, v.trust - 0.2)
+		# the label is only known now, so snapshot now: x[3] must be the result
 		_update_features(v)
+		v.queue_learn(value, 1.0, Defs.LearnSource.OMEN_TRUE if god.omen_true else Defs.LearnSource.OMEN_FALSE, v.x, day)
+
+
+func _update_promise() -> void:
+	if not god.promise_pending or tick < god.promise_deadline:
+		return
+	god.promise_pending = false
+	var kept := god.promise_kept
+	if not kept:
+		events.push(Defs.Ev.PROMISE_BROKEN, god.promise_act)
+	for v in villagers:
+		if not v.alive:
+			continue
+		v.queue_learn(1.0 if kept else 0.0, cfg.promise_lr_scale, Defs.LearnSource.PROMISE, v.x, day)
 
 
 # ------------------------------------------------------------------ wolves ---
@@ -718,6 +848,10 @@ func _spawn_wolves() -> void:
 	var n := cfg.wolves_base + rng.range_i(0, 1)
 	if day > cfg.wolves_more_after_day:
 		n = 2 + rng.range_i(0, 1)
+	if cfg.rain_wolf_extra and world.rain:
+		n += 1
+	if is_winter():
+		n += 1
 	var points := [Vector2i(6, 1), Vector2i(20, 1), Vector2i(33, 1)]
 	for i in wolves.size():
 		wolves[i].alive = false
@@ -782,7 +916,11 @@ func _bite(wolf: Wolf, target: Villager) -> void:
 	if target.health <= 0.0:
 		_die(target, 2)
 	elif target.praying:
-		target.queue_learn(1.0, 1.0, Defs.LearnSource.WOLF, target.x)
+		target.queue_learn(1.0, 1.0, Defs.LearnSource.WOLF, target.x, day)
+		# the faithful watch the spared believer and learn a little too
+		for o in villagers:
+			if o != target and o.alive and world.can_see(o.pos, target.pos, cfg.witness_radius):
+				o.queue_learn(1.0, 0.3, Defs.LearnSource.WOLF, o.x, day)
 
 
 func _wolf_within(pos: Vector2, radius: float) -> bool:
@@ -833,7 +971,7 @@ func _die(v: Villager, cause: int) -> void:
 		if o.pos.distance_to(v.pos) <= cfg.witness_radius:
 			o.fear = minf(100.0, o.fear + cfg.fear_death)
 			if o.praying:
-				o.queue_learn(0.0, 1.0, Defs.LearnSource.DEATH, o.x)
+				o.queue_learn(0.0, 1.0, Defs.LearnSource.DEATH, o.x, day)
 
 
 # ---------------------------------------------------------------- presence ---
@@ -873,6 +1011,55 @@ func _free_villager_slot() -> Villager:
 	return null
 
 
+func _spawn_doubter() -> void:
+	if traveller_spawned:
+		return
+	_update_stats()
+	if alive_count >= MAX_VILLAGERS:
+		return
+	var d := _free_villager_slot()
+	if d == null:
+		return
+	var edge := world.nearest_open(Vector2i(1, rng.range_i(3, world.h - 4)))
+	var slot := d.id
+	d.setup(slot, rng.range_i(0, 5), edge, rng, cfg, _next_name())
+	d.alive = true
+	d.unborn = false
+	d.is_doubter = true
+	d.gen = 0
+	d.pos = world.centre(edge)
+	d.cell = edge
+	d.satiety = 85.0
+	d.warmth = 85.0
+	d.energy = 90.0
+	d.fear = 5.0
+	d.health = 100.0
+	d.charisma = cfg.doubter_charisma
+	d.base_charisma = cfg.doubter_charisma
+	for i in d.neuron.n:
+		d.neuron.w[i] = clampf(rng.range_f(-2.7, -1.3), -cfg.weight_clamp, cfg.weight_clamp)
+	d.neuron.b = -2.0
+	d.home_cell = Vector2i(-1, -1)
+	d.home_stage = 0
+	d.has_home = false
+	d.child_until_day = 0
+	d.last_sign_day = day
+	d.last_omen_day = -10
+	d.last_omen_true = true
+	d.history.clear()
+	d.pending_target = -1.0
+	d.pending_strength = -1.0
+	d.learn_cd = 0.0
+	d.fever = false
+	d.praying = false
+	d.sleeping = false
+	d.dream_pending = false
+	d.dream_active = false
+	_update_features(d)
+	traveller_spawned = true
+	events.push(Defs.Ev.DOUBTER, d.id)
+
+
 func _try_births() -> void:
 	if alive_count >= MAX_VILLAGERS:
 		return
@@ -894,6 +1081,8 @@ func _try_births() -> void:
 				partner = o
 				break
 		if partner == null:
+			continue
+		if cfg.birth_believer_only and owner.faith <= cfg.win_faith and partner.faith <= cfg.win_faith:
 			continue
 		if world.store_berries < 2:
 			continue
@@ -920,6 +1109,17 @@ func _birth(a: Villager, b: Villager, cell: Vector2i, home_i: int) -> void:
 	child.fear = 20.0
 	child.health = 100.0
 	child.action_cd = 0.5
+	child.trust = 0.0
+	child.last_omen = 0.5
+	child.omen_pending = false
+	child.witness_boost = 0.0
+	child.pending_target = -1.0
+	child.pending_strength = -1.0
+	child.learn_cd = 0.0
+	child.last_sign_day = day
+	child.first_believed_day = -1
+	child.history.clear()
+	child.child_until_day = day + cfg.child_days
 	for i in 8:
 		child.neuron.w[i] = clampf((a.neuron.w[i] + b.neuron.w[i]) * 0.5 + rng.range_f(-0.15, 0.15),
 			-cfg.weight_clamp, cfg.weight_clamp)
@@ -943,6 +1143,11 @@ func _update_stats() -> void:
 		if v.alive:
 			alive += 1
 			sum += v.faith
+			if v.faith > cfg.win_faith and v.first_believed_day < 0:
+				v.first_believed_day = day
+				if first_believer_day < 0:
+					first_believer_day = day
+					first_believer_name = v.vname
 	alive_count = alive
 	mean_faith = sum / float(alive) if alive > 0 else 0.0
 
@@ -972,6 +1177,12 @@ func _check_end() -> void:
 func _finish(win: bool) -> void:
 	over = true
 	won = win
+	biggest_skeptic_name = ""
+	biggest_skeptic_faith = 1.0
+	for v in villagers:
+		if v.alive and v.faith < biggest_skeptic_faith:
+			biggest_skeptic_faith = v.faith
+			biggest_skeptic_name = v.vname
 	events.push(Defs.Ev.END, 1 if win else 0, day, mean_faith)
 
 
@@ -991,6 +1202,14 @@ func state_hash() -> int:
 	h = _mix(h, world.shelter_stage)
 	h = _mix(h, 1 if world.fire_lit else 0)
 	h = _mix(h, 1 if world.rain else 0)
+	h = _mix(h, 1 if god.promise_pending else 0)
+	h = _mix(h, god.promise_act)
+	h = _mix(h, god.promise_deadline)
+	h = _mix(h, 1 if god.promise_kept else 0)
+	h = _mix(h, 1 if traveller_spawned else 0)
+	h = _mix(h, rumour_day)
+	h = _mix(h, last_season)
+	h = _mix(h, last_act_day)
 	h = _mix(h, rng.s)
 	for v in villagers:
 		h = _mix(h, v.id)
@@ -1010,6 +1229,13 @@ func state_hash() -> int:
 		h = _mix(h, v.home_stage)
 		h = _mix(h, 1 if v.has_home else 0)
 		h = _mix(h, int(v.pending_target * 100.0))
+		h = _mix(h, int(v.trust * 1000.0))
+		h = _mix(h, int(v.last_omen * 100.0))
+		h = _mix(h, v.last_sign_day)
+		h = _mix(h, v.child_until_day)
+		h = _mix(h, v.last_omen_day)
+		h = _mix(h, 1 if v.last_omen_true else 0)
+		h = _mix(h, 1 if v.is_doubter else 0)
 	for w in wolves:
 		h = _mix(h, 1 if w.alive else 0)
 		h = _mix(h, int(w.pos.x * 100.0))
@@ -1018,6 +1244,39 @@ func state_hash() -> int:
 
 
 # --------------------------------------------------------------- utilities ---
+func save_state() -> Dictionary:
+	var cmds: Array = []
+	for c in history:
+		cmds.append([c.x, c.y, c.z])
+	return {
+		"seed": seed_value,
+		"tick": tick,
+		"day": day,
+		"history": cmds,
+	}
+
+
+func restore_state(data: Dictionary) -> bool:
+	# Replay seed + command list. All randomness is seeded, so this reaches the
+	# exact same tick and hash without serialising every villager field.
+	var saved_seed := int(data.get("seed", 1))
+	var target := int(data.get("tick", 0))
+	reset(saved_seed)
+	var entries: Array = data.get("history", [])
+	for e in entries:
+		if not (e is Array) or e.size() < 3:
+			continue
+		var c := Vector3i(int(e[0]), int(e[1]), int(e[2]))
+		commands.append(c)
+		history.append(c)
+	var guard := 0
+	var limit := target + 2000
+	while tick < target and not over and guard < limit:
+		guard += 1
+		step()
+	return tick >= target
+
+
 func _highest_faith_other(v: Villager) -> Villager:
 	var best: Villager = null
 	var best_faith := -1.0

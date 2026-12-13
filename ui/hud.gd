@@ -15,11 +15,14 @@ var world_view: WorldView
 var panel: SidePanel
 var bar: ActionBar
 var status: Label
+var status_bg: ColorRect
 var pause_layer: Control
 var rotate_layer: Control
 var pause_btn: Button
 var mute_btn: Button
 var flash_btn: Button
+var speed_btn: Button
+var observer_btn: Button
 var seed_label: Label
 var rename_layer: Control
 var name_edits: Array[LineEdit] = []
@@ -36,6 +39,8 @@ var mute: bool = false
 var reduce_flashing: bool = false
 var show_perf: bool = false
 var sim_ms: float = 0.0
+var sim_speed: int = 1
+var observer: bool = false
 
 var _ui_acc: float = 0.0
 var _perf_t: float = 0.0
@@ -49,10 +54,18 @@ var _finished: bool = false
 var _touch_target: int = -1
 var _touch_time: float = -1.0
 var _rotate_acc: float = 0.0
+var _help_hidden: bool = false
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	status_bg = ColorRect.new()
+	status_bg.position = Vector2(0, 0)
+	status_bg.size = Vector2(320, 13)
+	status_bg.color = Color(Pal.SHADOW.r, Pal.SHADOW.g, Pal.SHADOW.b, 0.82)
+	status_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status_bg.modulate.a = 0.0
+	add_child(status_bg)
 	status = Label.new()
 	status.position = Vector2(4, 1)
 	status.size = Vector2(312, 12)
@@ -145,6 +158,7 @@ func _process(delta: float) -> void:
 		if _ui_acc >= 1.0 / sim.cfg.ui_hz:
 			_ui_acc = 0.0
 			panel.refresh(delta)
+			bar.promise_act = sim.god.promise_act if sim.god.promise_pending else 0
 			bar.queue_redraw()
 			_villager_targets()
 		_perf_t += delta
@@ -158,11 +172,18 @@ func _process(delta: float) -> void:
 	if _rotate_acc >= 0.5:
 		_rotate_acc = 0.0
 		_update_rotate()
+	if not _help_hidden and sim.day > 1:
+		_help_hidden = true
+		if status.text.begins_with("1-6 ACTS"):
+			status.text = ""
+			status.modulate.a = 0.0
+			status_bg.modulate.a = 0.0
 
 
 func _villager_targets() -> void:
 	if world_view != null:
 		world_view.villager_view.targeting = targeting != 0
+		world_view.villager_view.selected_id = selected if targeting == 0 else -1
 
 
 func _fire_audio() -> void:
@@ -229,6 +250,8 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 			line = "You said nothing."
 		Defs.Ev.ACT_FAIL:
 			line = "Not enough presence (%d short)." % a
+		Defs.Ev.OMEN_BUSY:
+			line = "An omen is already pending."
 		Defs.Ev.DEATH:
 			var cause: String = ["", "a wolf", "a wolf", "hunger and cold"][clampi(b, 0, 3)]
 			line = "%s died to %s." % [_name(a), cause]
@@ -241,9 +264,11 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 			if absf(c) < 0.004:
 				return
 			line = "%s %s" % [_learn_text(a, b), "Faith %+.2f" % c]
-			panel.push_villager_event(a, "D%d %s %+.2f" % [day, _learn_text(a, b), c])
+			panel.push_villager_event(a, day, b, c)
+			panel.show_learning(d - c, d)
 			if world_view != null and a >= 0 and a < sim.villagers.size():
 				world_view.fx.float_text(sim.villagers[a].pos * 8.0, "%+.2f" % c, c > 0.0)
+				world_view.fx.play_spark(sim.villagers[a].pos * 8.0, c > 0.0)
 		Defs.Ev.GATHER:
 			return
 		Defs.Ev.EAT:
@@ -263,6 +288,24 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 			line = "%s leaves an offering." % _name(a)
 		Defs.Ev.RAIN:
 			line = "Rain." if a == 1 else "The rain passes."
+		Defs.Ev.DOUBT:
+			if a < 0:
+				line = "The valley doubts an absent god (%d days unheard)." % b
+			else:
+				line = "%s begins to doubt (%d days unheard)." % [_name(a), b]
+		Defs.Ev.SEASON:
+			line = "The valley turns to %s." % Defs.SEASON_NAMES[clampi(a, 0, 3)].to_lower()
+		Defs.Ev.RUMOUR:
+			line = "%s spreads doubt to %s." % [_name(a), _name(b)]
+		Defs.Ev.DOUBTER:
+			line = "%s, a traveller, arrives and doubts everything." % _name(a)
+			_sfx_play("res://assets/audio/howl.wav")
+		Defs.Ev.PROMISE:
+			line = "A promise: a %s before it fades." % ("small miracle" if a == Defs.Act.SMALL else "great miracle")
+		Defs.Ev.PROMISE_KEPT:
+			line = "The promise is kept. The valley remembers."
+		Defs.Ev.PROMISE_BROKEN:
+			line = "The promise is broken. The valley remembers that too."
 		Defs.Ev.FEVER:
 			line = "%s has a fever." % _name(a)
 		Defs.Ev.CURE:
@@ -281,6 +324,8 @@ func _burst(kind: int, great: bool) -> void:
 	if kind == Defs.SmallKind.RELIGHT:
 		at = sim.world.centre(sim.world.fire_cell) * 8.0
 	world_view.fx.play_burst(at, 1 if great else 0)
+	if great and not reduce_flashing:
+		world_view.shake(0.28, 2.0)
 
 
 func _learn_text(id: int, source: int) -> String:
@@ -295,6 +340,8 @@ func _learn_text(id: int, source: int) -> String:
 		Defs.LearnSource.DEATH: return v + " lost faith at a death."
 		Defs.LearnSource.WOLF: return v + " survived a wolf."
 		Defs.LearnSource.MOURN: return v + " mourned with the others."
+		Defs.LearnSource.RUMOUR: return v + " listened to a rumour."
+		Defs.LearnSource.PROMISE: return v + " weighed a promise."
 	return v + " changed."
 
 
@@ -333,6 +380,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_P:
 				show_perf = not show_perf
 				panel.show_perf = show_perf
+			KEY_W:
+				if not paused:
+					panel.toggle_why()
+			KEY_C:
+				if not paused:
+					panel.toggle_compare()
+			KEY_MINUS:
+				_set_speed(maxi(1, int(sim_speed / 2)))
+			KEY_EQUAL:
+				_set_speed(mini(4, sim_speed * 2))
+			KEY_O:
+				_toggle_observer()
 			KEY_M:
 				_toggle_mute()
 			KEY_F:
@@ -383,6 +442,11 @@ func _on_act_clicked(act: int) -> void:
 
 func _select_act(act: int) -> void:
 	if sim == null:
+		return
+	if observer:
+		targeting = 0
+		_villager_targets()
+		_set_status("OBSERVER MODE - ACTIONS ARE OFF (O TO RESUME)", 2.5)
 		return
 	bar.set_selected(act)
 	var cost := sim.god.cost_of(act, sim.cfg)
@@ -458,9 +522,12 @@ func _set_status(text: String, seconds: float) -> void:
 		return
 	status.text = text
 	status.modulate.a = 1.0
+	if status_bg != null:
+		status_bg.modulate.a = 1.0
 	var tween := create_tween()
 	tween.tween_interval(maxf(0.1, seconds))
 	tween.tween_property(status, "modulate:a", 0.0, 0.4)
+	tween.parallel().tween_property(status_bg, "modulate:a", 0.0, 0.4)
 
 
 # ------------------------------------------------------------------- pause ---
@@ -477,25 +544,39 @@ func _build_pause() -> void:
 	pause_layer.add_child(dim)
 
 	var box := VBoxContainer.new()
-	box.position = Vector2(170, 48)
-	box.size = Vector2(140, 160)
+	box.position = Vector2(80, 48)
+	box.size = Vector2(150, 160)
 	box.add_theme_constant_override("separation", 3)
 	pause_layer.add_child(box)
+
+	var box2 := VBoxContainer.new()
+	box2.position = Vector2(250, 48)
+	box2.size = Vector2(150, 160)
+	box2.add_theme_constant_override("separation", 3)
+	pause_layer.add_child(box2)
 
 	var title := Label.new()
 	title.text = "PAUSED"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	title.position = Vector2(170, 28)
+	title.size = Vector2(140, 12)
+	pause_layer.add_child(title)
 
 	pause_btn = _make_button("RESUME", _toggle_pause)
 	box.add_child(pause_btn)
-	box.add_child(_make_button("RESTART RUN", func(): emit_signal("restart_requested")))
-	mute_btn = _make_button("SOUND: ON", _toggle_mute)
-	box.add_child(mute_btn)
-	flash_btn = _make_button("FLASHING: ON", _toggle_flashing)
-	box.add_child(flash_btn)
+	speed_btn = _make_button("SPEED: 1x", _toggle_speed)
+	box.add_child(speed_btn)
+	observer_btn = _make_button("OBSERVER: OFF", _toggle_observer)
+	box.add_child(observer_btn)
+	box.add_child(_make_button("SAVE RUN", _save_run))
 	box.add_child(_make_button("RENAME FOLK", _open_rename))
 	box.add_child(_make_button("QUIT TO TITLE", func(): emit_signal("quit_requested")))
+
+	mute_btn = _make_button("SOUND: ON", _toggle_mute)
+	box2.add_child(mute_btn)
+	flash_btn = _make_button("FLASHING: ON", _toggle_flashing)
+	box2.add_child(flash_btn)
+	box2.add_child(_make_button("RESTART RUN", func(): emit_signal("restart_requested")))
 
 	seed_label = Label.new()
 	seed_label.text = "SEED " + seed_text
@@ -654,6 +735,42 @@ func _toggle_flashing() -> void:
 	_save_settings()
 
 
+func _toggle_speed() -> void:
+	_set_speed(1 if sim_speed >= 4 else sim_speed * 2)
+
+
+func _set_speed(value: int) -> void:
+	sim_speed = clampi(value, 1, 4)
+	if speed_btn != null:
+		speed_btn.text = "SPEED: %dx" % sim_speed
+	_set_status("SPEED %dx" % sim_speed, 1.5)
+
+
+func _toggle_observer() -> void:
+	observer = not observer
+	if observer:
+		targeting = 0
+		bar.set_selected(0)
+		_villager_targets()
+	if observer_btn != null:
+		observer_btn.text = "OBSERVER: ON" if observer else "OBSERVER: OFF"
+	_set_status("OBSERVER MODE" if observer else "ACTIONS ON", 2.0)
+
+
+func _save_run() -> void:
+	if sim == null:
+		return
+	var data := sim.save_state()
+	data["seed_text"] = seed_text
+	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+	if f == null:
+		_set_status("COULD NOT SAVE", 2.0)
+		return
+	f.store_string(JSON.stringify(data))
+	f.close()
+	_set_status("RUN SAVED - CONTINUE FROM THE TITLE", 2.5)
+
+
 # ------------------------------------------------------------------- perf ---
 func _update_perf() -> void:
 	var draw_calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
@@ -667,16 +784,17 @@ func _update_perf() -> void:
 
 # ---------------------------------------------------------------- epitaph ---
 func _epitaph() -> String:
-	var lines: Array[String] = []
-	var start := maxi(0, log_lines.size() - 3)
-	for i in range(start, log_lines.size()):
-		lines.append(log_lines[i])
-	var tail := ""
-	if sim.won:
-		tail = "FOUR STILL BELIEVE. THE VALLEY KEEPS ITS GOD."
+	var story := ""
+	if sim.first_believer_day > 0:
+		story += "First to believe: %s, day %d.\n" % [sim.first_believer_name, sim.first_believer_day]
 	else:
-		tail = "THE VALLEY FORGETS YOUR NAME."
-	return "\n".join(lines) + "\n\n" + tail + "\nSEED " + seed_text
+		story += "No one ever believed.\n"
+	if not sim.biggest_skeptic_name.is_empty():
+		story += "Last skeptic: %s (%.2f).\n" % [sim.biggest_skeptic_name, sim.biggest_skeptic_faith]
+	story += "%d miracles in %d days.  SEED %s" % [sim.miracle_days.size(), sim.day, seed_text]
+	if sim.won:
+		story += "\nFOUR STILL BELIEVE."
+	return story
 
 
 # ---------------------------------------------------------------- settings ---

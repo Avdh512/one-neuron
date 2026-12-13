@@ -3,6 +3,8 @@
 *.tmp
 # builds and local captures
 build/
+# Python cache
+__pycache__/
 # OS noise
 .DS_Store
 Thumbs.db

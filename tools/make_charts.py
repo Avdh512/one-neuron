@@ -157,10 +157,10 @@ def main() -> int:
     style(ax, "Acts cast by the player this session", None, "casts")
     save(fig, "actions.png")
 
-    # 5. win rates with Wilson intervals (50 seeds, tests/bot.gd)
+    # 5. win rates with Wilson intervals (200 seeds, tools/balance.py)
     strategies = ["silent", "spam", "mixed"]
-    wins = [20, 25, 25]
-    n = 50
+    wins = [16, 116, 129]
+    n = 200
     fig, ax = plt.subplots(figsize=(7.4, 3.4))
     fig.patch.set_facecolor(BG)
     lows, highs = zip(*[wilson(w, n) for w in wins])
@@ -171,13 +171,13 @@ def main() -> int:
         ax.plot([lows[i], highs[i]], [i + 0.32, i + 0.32], linestyle="none", marker="|",
                 color=TEXT, markersize=6)
         ax.plot([w / n], [i + 0.32], marker="o", color=TEXT, markersize=4)
-        ax.text(w / n, i - 0.22, f"{w}/50", va="center", ha="center", color=TEXT,
+        ax.text(w / n, i - 0.22, f"{w}/{n}", va="center", ha="center", color=TEXT,
                 fontsize=9, fontproperties=FONT)
     ax.set_xlim(0, 0.8)
     ax.set_ylim(-0.6, 2.6)
     ax.axvline(0.6, color=FIRE, linestyle=":", linewidth=1)
     ax.text(0.61, -0.5, "design target 60%", color=FIRE, fontsize=8, fontproperties=FONT)
-    style(ax, "Win rate, 50 seeds each (95% Wilson interval)", "win rate", None)
+    style(ax, "Win rate, 200 seeds each (95% Wilson interval)", "win rate", None)
     save(fig, "winrate.png")
 
     print("charts done")

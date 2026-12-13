@@ -599,16 +599,17 @@ def build_canopy_shadow():
 
 
 # ----------------------------------------------------------- villagers 8x12 ---
-ROBES = [GRASS, DIRT, STONE_D, BONE, WATER, BLOOD]
+ROBES = [DIRT, STONE_D, BONE, WATER, BLOOD, WOOD]
 POSES = ["walk0", "walk1", "walk2", "walk3", "idle0", "idle1",
-         "pray0", "pray1", "sleep", "eat", "flee0", "flee1", "dead"]
+         "pray0", "pray1", "sleep", "eat", "flee0", "flee1", "dead",
+         "gather0", "build0", "comfort0"]
 
 
 def villager(seed, variant, pose):
     """8x12, 3/4 top-down. Standing poses keep their feet on row 11."""
     rng = random.Random(SEED * 131 + seed * 17 + variant * 7 + POSES.index(pose))
     robe = ROBES[variant]
-    robe_light = [GRASS_L, SKIN, STONE_L, BONE, WATER, BLOOD][variant]
+    robe_light = [SKIN, STONE_L, BONE, WATER, BLOOD, DIRT][variant]
     robe_dark = SHADOW
     hair = WOOD
     skin = SKIN
@@ -671,6 +672,27 @@ def villager(seed, variant, pose):
         c.px(6, 5, skin)                  # forearm to the chin
         c.px(5, 5, skin)                  # hand
         c.px(6, 6, BLOOD)                 # berry
+    elif pose == "gather0":
+        c.rect(1, body_y + 1, 1, 2, robe)
+        c.rect(6, body_y + 1, 1, 2, robe)
+        c.px(2, body_y + 4, skin)
+        c.px(5, body_y + 4, skin)
+        c.rect(2, body_y + 5, 4, 2, WOOD)  # basket
+        c.px(3, body_y + 5, GRASS_L)
+        c.px(4, body_y + 5, GRASS_L)
+    elif pose == "build0":
+        c.rect(1, body_y + 1, 1, 3, robe)
+        c.rect(6, body_y, 1, 2, robe)
+        c.px(7, body_y - 1, WOOD)          # raised hammer
+        c.px(7, body_y - 2, STONE_L)
+        c.px(7, body_y + 2, skin)
+    elif pose == "comfort0":
+        c.rect(0, body_y + 1, 1, 2, robe)  # arms open
+        c.rect(7, body_y + 1, 1, 2, robe)
+        c.px(0, body_y + 3, skin)
+        c.px(7, body_y + 3, skin)
+        c.px(3, body_y + 3, BONE)
+        c.px(4, body_y + 3, BONE)
     elif kneeling:
         c.rect(1, body_y, 1, 3, robe)
         c.rect(6, body_y, 1, 3, robe)
@@ -1755,7 +1777,7 @@ asserted by the generator.
 | File | Frame | Frames | Order |
 |---|---|---|---|
 | `tiles.png` | 8x8 | 24 (8x3) | {tiles} |
-| `villagers.png` | 8x12 | 13x6 | walk 0-3, idle 0-1, pray 0-1, sleep, eat, flee 0-1, dead |
+| `villagers.png` | 8x12 | 16x6 | walk 0-3, idle 0-1, pray 0-1, sleep, eat, flee 0-1, dead, gather, build, comfort |
 | `wolf.png` | 12x8 | 7 | walk 0-3, attack 0-1, dead |
 | `fire.png` | 8x12 | 5 | lit 0-3, unlit |
 | `omen.png` | 8x8 | 6 | rotating glyph 0-5 |

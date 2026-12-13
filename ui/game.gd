@@ -12,11 +12,16 @@ func _ready() -> void:
 	cfg = load("res://data/config.tres")
 	ScreenFit.apply(get_window())
 	var text := Menus.pending_seed
+	var resumed := Menus.continue_save
+	if resumed:
+		Menus.continue_save = false
+		text = _consume_save()
 	if text.strip_edges().is_empty():
 		text = str(randi() % 1000000)
 		Menus.pending_seed = text
 	var seed_value := _seed_from_text(text)
-	sim = Sim.new(cfg, seed_value)
+	if not (resumed and sim != null):
+		sim = Sim.new(cfg, seed_value)
 	var world := WorldView.new()
 	add_child(world)
 	world.build(sim)
@@ -31,6 +36,21 @@ func _ready() -> void:
 	hud.quit_requested.connect(_on_quit)
 
 
+func _consume_save() -> String:
+	var f := FileAccess.open("user://save.json", FileAccess.READ)
+	if f == null:
+		return ""
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not (parsed is Dictionary):
+		return ""
+	sim = Sim.new(cfg, int(parsed.get("seed", 1)))
+	if not sim.restore_state(parsed):
+		sim = null
+		return ""
+	return str(parsed.get("seed_text", parsed.get("seed", "")))
+
+
 func _seed_from_text(text: String) -> int:
 	var t := text.strip_edges()
 	if t.is_valid_int():
@@ -42,9 +62,11 @@ func _physics_process(_delta: float) -> void:
 	if sim == null or hud == null or hud.paused:
 		return
 	var t0 := Time.get_ticks_usec()
-	sim.step()
+	var steps: int = maxi(1, hud.sim_speed)
+	for i in steps:
+		sim.step()
 	_sim_time_us += Time.get_ticks_usec() - t0
-	_steps += 1
+	_steps += steps
 	if _steps >= 30:
 		hud.sim_ms = float(_sim_time_us) / 1000.0 / float(_steps)
 		_sim_time_us = 0
@@ -52,10 +74,14 @@ func _physics_process(_delta: float) -> void:
 
 
 func _on_run_finished(won: bool, epitaph: String) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
 	Menus.show_end = true
 	Menus.end_won = won
 	Menus.end_epitaph = epitaph
 	Menus.end_seed = hud.seed_text
+	Menus.end_faith = sim.faith_history.duplicate()
+	Menus.end_miracles = sim.miracle_days.duplicate()
+	Menus.end_days = sim.day
 	get_tree().change_scene_to_file("res://ui/menus.tscn")
 
 

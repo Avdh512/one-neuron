@@ -24,8 +24,28 @@ extends Resource
 @export var learn_cooldown: float = 2.0
 @export var dream_lr_scale: float = 0.5
 @export var great_lr_scale: float = 2.0
-@export var omen_fail_chance: float = 0.2
+@export var omen_fail_chance: float = 0.25
 @export var miracle_boost_seconds: float = 20.0
+
+@export_group("Balance")
+@export var birth_believer_only: bool = true
+@export var doubt_enabled: bool = true
+@export var doubt_days: int = 2
+@export var doubt_rate: float = 0.15
+@export var rain_wolf_extra: bool = true
+@export var child_days: int = 2
+@export var season_days: int = 5
+@export var summer_hunger_scale: float = 1.25
+@export var winter_cold_scale: float = 1.3
+@export var spring_regrow_scale: float = 1.4
+@export var winter_regrow_scale: float = 0.7
+@export var autumn_harvest_extra: int = 1
+@export var rumour_trust: float = 0.08
+@export var doubter_day: int = 8
+@export var doubter_charisma: float = 1.0
+@export var promise_chance: float = 0.25
+@export var promise_seconds: float = 20.0
+@export var promise_lr_scale: float = 1.5
 
 @export_group("Villager needs")
 @export var start_satiety: float = 70.0
@@ -100,7 +120,7 @@ extends Resource
 @export var presence_start: float = 10.0
 @export var presence_max: float = 30.0
 @export var presence_regen_period: float = 4.0
-@export var omen_cost: float = 2.0
+@export var omen_cost: float = 4.0
 @export var dream_cost: float = 3.0
 @export var small_cost: float = 5.0
 @export var great_cost: float = 12.0

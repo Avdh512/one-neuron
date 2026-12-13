@@ -23,6 +23,8 @@ var shadow_tex: Texture2D
 var villager_view: VillagerView
 var fx: FxPool
 var night: NightMask
+var rain: RainLayer
+var tint: CanvasModulate
 
 var fire_prop: Sprite2D
 var altar_prop: Sprite2D
@@ -33,6 +35,7 @@ var wolf_shadows: Array[Sprite2D] = []
 var corpse_props: Array[Sprite2D] = []
 var home_props: Array[Sprite2D] = []
 var smoke_props: Array[Sprite2D] = []
+var tree_props: Array[Sprite2D] = []
 
 var _bush_ready_cache := PackedByteArray()
 var _altar_active := false
@@ -40,6 +43,9 @@ var _shelter_stage := -1
 var _fire_lit := true
 var _fire_t := 0.0
 var _toggle := 0.0
+var _sway_t := 0.0
+var _shake_t := 0.0
+var _shake_amp := 0.0
 
 
 func build(sim_ref: Sim) -> void:
@@ -138,6 +144,15 @@ func build(sim_ref: Sim) -> void:
 	night.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	night.z_index = 5
 	add_child(night)
+
+	rain = RainLayer.new()
+	rain.z_index = 6
+	add_child(rain)
+	rain.build(sim.world.w * TILE, sim.world.h * TILE, 72)
+
+	tint = CanvasModulate.new()
+	tint.color = Color(1, 1, 1)
+	add_child(tint)
 
 	_bush_ready_cache.resize(sim.world.bushes.size())
 	_bush_ready_cache.fill(2)
@@ -276,7 +291,8 @@ func _build_props() -> void:
 			var cell := Vector2i(x, y)
 			match w.tile_at(cell):
 				Defs.Tile.TREE:
-					_new_prop(0 if (cell.x * 5 + cell.y) % 2 == 0 else 1, cell)
+					var t := _new_prop(0 if (cell.x * 5 + cell.y) % 2 == 0 else 1, cell)
+					tree_props.append(t)
 				Defs.Tile.ROCK:
 					_new_prop(2 if (cell.x + cell.y) % 2 == 0 else 3, cell)
 				Defs.Tile.BUSH:
@@ -306,7 +322,11 @@ func refresh(dt: float) -> void:
 	_refresh_wolves()
 	_refresh_corpses()
 	_refresh_homes()
+	_refresh_trees(dt)
+	rain.tick(dt, sim.world.rain)
+	_refresh_season()
 	_refresh_night()
+	_refresh_shake(dt)
 	fx.tick(dt)
 
 
@@ -415,9 +435,64 @@ func _refresh_night() -> void:
 		dark = 0.62 * t
 	night.set_light(0, sim.world.centre(sim.world.fire_cell) * TILE, 1.0 if sim.world.fire_lit else 0.35)
 	night.set_light(1, sim.world.centre(sim.world.altar_cell) * TILE, 0.7 if sim.god.omen_active else 0.0)
-	night.set_light(2, Vector2.ZERO, 0.0)
-	night.set_light(3, Vector2.ZERO, 0.0)
+	# the two free slots are the first two finished homes: warm windows at night
+	var lit := 0
+	for i in mini(sim.world.home_cells.size(), 2):
+		if sim.world.home_stages[i] < sim.cfg.home_stages:
+			continue
+		night.set_light(2 + lit, sim.world.centre(sim.world.home_cells[i]) * TILE, 0.45 if dark > 0.05 else 0.0)
+		lit += 1
+	for i in range(lit, 2):
+		night.set_light(2 + i, Vector2.ZERO, 0.0)
 	night.set_darkness(dark)
+
+
+func _refresh_trees(dt: float) -> void:
+	_sway_t += dt
+	for i in tree_props.size():
+		var s := tree_props[i]
+		s.offset.x = 1.0 if sin(_sway_t * 1.1 + float(i) * 0.7) > 0.94 else 0.0
+
+
+func _refresh_season() -> void:
+	if tint == null:
+		return
+	var col := Color(1.0, 1.0, 1.0)
+	match sim.season():
+		Defs.Season.SPRING:
+			col = Color(1.0, 1.0, 1.0)
+		Defs.Season.SUMMER:
+			col = Color(1.04, 1.0, 0.94)
+		Defs.Season.AUTUMN:
+			col = Color(1.03, 0.96, 0.86)
+		Defs.Season.WINTER:
+			col = Color(0.88, 0.94, 1.02)
+	var p := sim.day_progress()
+	var warm := 0.0
+	if p < sim.cfg.dawn_end:
+		warm = 1.0 - p / maxf(0.001, sim.cfg.dawn_end)
+	elif p > sim.cfg.dusk_start and p < sim.cfg.night_start:
+		warm = (p - sim.cfg.dusk_start) / maxf(0.001, sim.cfg.night_start - sim.cfg.dusk_start)
+	if warm > 0.0:
+		col = col.lerp(Color(1.10, 0.94, 0.82), warm * 0.55)
+	tint.color = col
+
+
+func shake(seconds: float, amplitude: float) -> void:
+	_shake_t = maxf(_shake_t, seconds)
+	_shake_amp = maxf(_shake_amp, amplitude)
+
+
+func _refresh_shake(dt: float) -> void:
+	if _shake_t <= 0.0:
+		position = Vector2.ZERO
+		return
+	_shake_t -= dt
+	var a := _shake_amp * clampf(_shake_t * 4.0, 0.0, 1.0)
+	position = Vector2(sin(sim.tick * 2.3), cos(sim.tick * 3.1)).round() * a
+	if _shake_t <= 0.0:
+		position = Vector2.ZERO
+		_shake_amp = 0.0
 
 
 func world_to_cell(local: Vector2) -> Vector2i:
@@ -425,12 +500,13 @@ func world_to_cell(local: Vector2) -> Vector2i:
 
 
 func villager_at(local: Vector2) -> int:
+	var p := local - position
 	var best := -1
 	var best_d := 0.9
 	for v in sim.villagers:
 		if not v.alive:
 			continue
-		var d := v.pos.distance_to(local / TILE)
+		var d := v.pos.distance_to(p / TILE)
 		if d < best_d:
 			best_d = d
 			best = v.id

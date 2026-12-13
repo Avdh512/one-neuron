@@ -15,6 +15,11 @@ var _omen_elapsed := 0.0
 var _burst_t: Array[float] = []
 var _burst_speed: Array[float] = []
 var _label_t: Array[float] = []
+var _spark_pos := PackedVector2Array()
+var _spark_vel := PackedVector2Array()
+var _spark_t := PackedFloat32Array()
+var _spark_col := PackedColorArray()
+var _spark_n := 0
 var _omen_tex: Texture2D
 var _miracle_tex: Texture2D
 var _punish_tex: Texture2D
@@ -54,6 +59,13 @@ func _ready() -> void:
 		add_child(l)
 		labels.append(l)
 		_label_t.append(-1.0)
+
+	_spark_pos.resize(16)
+	_spark_vel.resize(16)
+	_spark_t.resize(16)
+	_spark_col.resize(16)
+	_spark_t.fill(-1.0)
+	_spark_n = 0
 
 
 func play_omen(at: Vector2, seconds: float) -> void:
@@ -98,6 +110,26 @@ func float_text(at: Vector2, text: String, positive: bool) -> void:
 		return
 
 
+func play_spark(at: Vector2, positive: bool) -> void:
+	# six one-pixel sparks: cyan for rising faith, red for falling
+	var col := Color(0.223529, 0.815686, 0.847059, 1.0) if positive else Color(0.659, 0.227, 0.196, 1.0)
+	for k in 6:
+		var i := -1
+		for j in _spark_t.size():
+			if _spark_t[j] <= 0.0:
+				i = j
+				break
+		if i < 0:
+			return
+		var a := float(_spark_n * 2.399) + float(k) * 1.047
+		_spark_n += 1
+		_spark_pos[i] = at
+		_spark_vel[i] = Vector2(cos(a), sin(a) - 0.4) * 18.0
+		_spark_t[i] = 0.5 + 0.05 * float(k % 3)
+		_spark_col[i] = col
+	queue_redraw()
+
+
 func tick(dt: float) -> void:
 	if omen != null and _omen_t > 0.0:
 		_omen_t -= dt
@@ -123,3 +155,22 @@ func tick(dt: float) -> void:
 		l.modulate.a = clampf(_label_t[i] * 2.0, 0.0, 1.0)
 		if _label_t[i] <= 0.0:
 			l.visible = false
+	var any := false
+	for i in _spark_t.size():
+		if _spark_t[i] <= 0.0:
+			continue
+		any = true
+		_spark_t[i] -= dt
+		_spark_pos[i] += _spark_vel[i] * dt
+		_spark_vel[i].y += 34.0 * dt
+	if any:
+		queue_redraw()
+
+
+func _draw() -> void:
+	for i in _spark_t.size():
+		if _spark_t[i] <= 0.0:
+			continue
+		var c := _spark_col[i]
+		c.a = clampf(_spark_t[i] * 2.4, 0.0, 1.0)
+		draw_rect(Rect2(_spark_pos[i].round(), Vector2(1, 1)), c)

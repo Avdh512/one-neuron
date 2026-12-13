@@ -4,6 +4,7 @@ extends ColorRect
 ## dusk tint. Two light sources at most (fire, altar).
 
 var _mat: ShaderMaterial
+var _light_tex: Texture2D
 var _pos := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _strength := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 
@@ -12,6 +13,8 @@ func _ready() -> void:
 	var shader: Shader = load("res://view/night.gdshader")
 	_mat = ShaderMaterial.new()
 	_mat.shader = shader
+	_light_tex = load("res://assets/light.png")
+	_mat.set_shader_parameter("light_tex", _light_tex)
 	material = _mat
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	color = Color(1, 1, 1, 1)
@@ -30,4 +33,3 @@ func set_darkness(value: float) -> void:
 	_mat.set_shader_parameter("darkness", clampf(value, 0.0, 0.95))
 	_mat.set_shader_parameter("light_pos", _pos)
 	_mat.set_shader_parameter("light_strength", _strength)
-	_mat.set_shader_parameter("light_tex", load("res://assets/light.png"))

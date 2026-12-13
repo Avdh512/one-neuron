@@ -44,6 +44,20 @@ func _process(_delta: float) -> bool:
 	_check(hud.paused, "pause toggles")
 	hud._toggle_pause()
 	_check(not hud.paused, "pause toggles back")
+	# speed and observer
+	hud._set_speed(4)
+	_check(hud.sim_speed == 4, "speed reaches 4x")
+	hud._toggle_observer()
+	_check(hud.observer, "observer mode turns on")
+	hud._set_status("", 0.1)
+	hud._toggle_observer()
+	_check(not hud.observer, "observer mode turns off")
+	# save writes a replayable file
+	hud._save_run()
+	var save_path := ProjectSettings.globalize_path("user://save.json")
+	_check(FileAccess.file_exists(save_path), "save writes user://save.json")
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(save_path)
 	print("flow failures: ", failures)
 	game.free()
 	quit(0 if failures == 0 else 1)

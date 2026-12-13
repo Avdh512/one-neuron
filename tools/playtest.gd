@@ -84,18 +84,24 @@ func _play() -> void:
 			lowest_faith = v.faith
 			lowest = v.id
 	var presence := sim.god.presence
-	if wolves >= 1 and presence >= sim.cfg.great_cost and sim.alive_count <= 4:
+	if sim.god.promise_pending and presence >= sim.god.cost_of(sim.god.promise_act, sim.cfg):
+		sim.enqueue(sim.god.promise_act, -1)
+		casts["small" if sim.god.promise_act == Defs.Act.SMALL else "great"] += 1
+	elif wolves >= 2 and presence >= sim.cfg.great_cost:
 		sim.enqueue(Defs.Act.GREAT, -1)
 		casts["great"] += 1
-	elif sim.world.store_berries < 8 and presence >= sim.cfg.small_cost:
+	elif sim.world.store_berries < 6 and presence >= sim.cfg.small_cost:
 		sim.enqueue(Defs.Act.SMALL, -1)
 		casts["small"] += 1
-	elif lowest >= 0 and lowest_faith < 0.35 and presence >= sim.cfg.dream_cost:
-		sim.enqueue(Defs.Act.DREAM, lowest)
-		casts["dream"] += 1
-	elif lowest >= 0 and lowest_faith < 0.5 and presence >= sim.cfg.omen_cost:
+	elif not sim.god.omen_active and lowest >= 0 and lowest_faith < 0.6 and presence >= sim.cfg.omen_cost:
 		sim.enqueue(Defs.Act.OMEN, lowest)
 		casts["omen"] += 1
+	elif lowest >= 0 and lowest_faith < 0.3 and presence >= sim.cfg.dream_cost:
+		sim.enqueue(Defs.Act.DREAM, lowest)
+		casts["dream"] += 1
+	elif sim.world.store_berries < 10 and presence >= sim.cfg.small_cost:
+		sim.enqueue(Defs.Act.SMALL, -1)
+		casts["small"] += 1
 	else:
 		casts["silence"] += 1
 

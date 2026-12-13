@@ -32,6 +32,11 @@ var peer_faith: float = 0.0
 var neighbours: int = 0
 var loneliness: float = 0.0
 var last_speaker_charisma: float = 0.0
+var last_sign_day: int = 1
+var last_omen_day: int = -10
+var last_omen_true: bool = true
+var first_believed_day: int = -1
+var history: Array[float] = []
 
 # learning queue (one event at a time, strongest wins)
 var pending_target: float = -1.0
@@ -70,6 +75,8 @@ var gen: int = 1
 var unborn: bool = false
 var comforted: bool = false
 var speak_cd: float = 0.0
+var child_until_day: int = 0
+var is_doubter: bool = false
 
 
 func setup(index: int, variant_index: int, start_cell: Vector2i, rng: Rng, cfg: Config, display_name: String = "") -> void:
@@ -111,10 +118,12 @@ func fear01() -> float:
 	return clampf(fear / 100.0, 0.0, 1.0)
 
 
-func queue_learn(target: float, lr_scale: float, source: int, now_features: PackedFloat32Array) -> void:
+func queue_learn(target: float, lr_scale: float, source: int, now_features: PackedFloat32Array, day: int = -1) -> void:
 	# strongest pending event wins; x is snapshotted at the moment of the act
 	var strength: float = absf(target - faith)
 	if strength <= pending_strength:
+		if day > 0:
+			last_sign_day = day
 		return
 	pending_target = target
 	pending_lr = lr_scale
@@ -122,6 +131,28 @@ func queue_learn(target: float, lr_scale: float, source: int, now_features: Pack
 	pending_source = source
 	for i in pending_x.size():
 		pending_x[i] = now_features[i]
+	if day > 0:
+		last_sign_day = day
+
+
+func is_child(day: int) -> bool:
+	return day < child_until_day
+
+
+func title(day: int) -> String:
+	if is_child(day):
+		return "child"
+	if is_doubter:
+		return "doubter" if faith < 0.4 else "convert"
+	if faith >= 0.8:
+		return "prophet"
+	if faith <= 0.2:
+		return "skeptic"
+	if first_believed_day >= 0:
+		return "convert"
+	if gen >= 2:
+		return "inheritor"
+	return ""
 
 
 func clear_path() -> void:

@@ -11,14 +11,14 @@ time after a 120-frame warmup, reads `Performance` monitors every frame group).
 | Metric | Budget | Measured |
 |---|---|---|
 | Sim per tick, pure headless (20 000 ticks) | < 1.5 ms | **0.16 ms** |
-| Sim per tick, in-game HUD | < 1.5 ms | **0.38–0.40 ms** |
+| Sim per tick, in-game HUD | < 1.5 ms | **0.26–0.32 ms** |
 | Frame time average | < 16.7 ms | **16.66 ms** (60 Hz vsync) |
-| Frame time p95 | < 16.7 ms | **17.32 ms** (over by ~0.6 ms) |
-| Draw calls | < 100 | **120** (y-sorted props) |
-| Node count | flat | **243**, unchanged from frame 120 to 3000 |
-| Static memory | flat | **35–36 MB**, flat over the run |
+| Frame time p95 | < 16.7 ms | **17.12 ms** (over by ~0.4 ms) |
+| Draw calls | < 100 | **126–131** (y-sorted props, light rims, rain) |
+| Node count | flat | **258**, unchanged from frame 120 to 3000 |
+| Static memory | flat | **36 MB**, flat over the run |
 | Web download | — | **38.3 MB** (39.5 MB wasm + 276 KB pck + shell) |
-| Test suite | pass | **13/13 checks** |
+| Test suite | pass | **36/36 checks** |
 
 ## Baseline
 
@@ -29,7 +29,7 @@ measurements exist and are reported as such:
 - **Ground as individual sprites (early prototype):** 1200 `Sprite2D` ground
   nodes, ~1200 draw calls, 1400+ nodes. Replaced before the first full run by
   one `TileMapLayer` (1 draw call) + ~120 preallocated prop sprites. The
-  shipping build measures 90–96 draw calls and 189 nodes.
+  shipping build measures 126–131 draw calls and 258 nodes.
 - **Panel redraw every frame (early prototype):** the panel's `_draw` ran at
   render rate. Replaced with a 10 Hz refresh (`Config.ui_hz`). The panel is the
   only custom-drawn control, so this was the single largest CPU cost outside
@@ -42,10 +42,16 @@ build; the numbers above are what they bought.
 
 - **Ground:** one `TileMapLayer`, built once at bind, never rebuilt per frame.
 - **Props and actors:** all sprites are preallocated at bind. Node count is
-  constant (189) from frame 120 to 3000; no `new()`/`free()` during play.
+  constant from frame 120 to 3000; no `new()`/`free()` during play. The light
+  rim is a second preallocated sprite per villager, not a shader pass.
+- **Weather:** one `RainLayer` with a fixed 72-streak pool and a single custom
+  draw; the layer is hidden entirely when it is not raining.
+- **Seasons and light:** a `CanvasModulate` tint and two free night-shader
+  slots for home windows; no extra light nodes. `light.png` is loaded once in
+  `NightMask._ready()`, not per frame.
 - **Atlas:** one texture for tiles, one for props, one for villagers, one for
-  wolves. Everything batches; 90–96 draw calls total including the night pass
-  and UI.
+  wolves. Everything batches; 126–131 draw calls total including the night
+  pass, the rain layer and UI.
 - **Sim:** plain `RefCounted` classes, `Packed*Array` state, no Node, no
   Dictionary or string in the tick path, no lambdas. Event log is a 512-slot
   ring of five flat arrays.
@@ -63,12 +69,13 @@ build; the numbers above are what they bought.
 
 ## Budgets still missed
 
-- **Draw calls 120 > 100.** Props live in a `y_sort_enabled` layer so villagers
-  walk behind trees and huts; y-sorting defeats batching. Baking decor and
-  canopy shadows into one map texture took nodes from 364 to 243, but the
-  remaining sorted props each cost a draw call. Fixing this means giving up
-  2.5D occlusion, which the build is for.
-- **Frame p95 17.32 ms > 16.7 ms.** Average is 16.7 ms (vsync-locked); the p95
+- **Draw calls 126–131 > 100.** Props live in a `y_sort_enabled` layer so
+  villagers walk behind trees and huts; y-sorting defeats batching. The 1.1
+  light rim adds one sprite per villager and the rain layer adds one draw;
+  baking decor and canopy shadows into one map texture took nodes from 364 to
+  258, but the remaining sorted props each cost a draw call. Fixing this means
+  giving up 2.5D occlusion, which the build is for.
+- **Frame p95 17.12 ms > 16.7 ms.** Average is 16.66 ms (vsync-locked); the p95
   is frame-pacing jitter, not a workload spike.
 - **Download 38.3 MB.** Almost all of it is Godot's 39.5 MB wasm; nothing in
   the project can shrink it without a custom engine build. GitHub Pages serves
@@ -82,29 +89,27 @@ build; the numbers above are what they bought.
 
 ## Win rates (bot, 20 days per seed)
 
-Measured with `godot --headless -s tests/bot.gd`, 50 seeds per strategy, the
-exact policies in `tests/bot.gd` (seeds 2000 + i·7). This run is **after** the
-names/homes/generations pass.
+Measured with `python tools/balance.py --seeds 200`, which runs the exact
+policies in `tests/bot.gd` (seeds 2000 + i·7) in parallel workers. This run is
+the final 1.1 build, after doubt drift, believer-only births, seasons, rumours,
+promises and the doubter.
 
 | Strategy | Wins | Mean faith | Alive at day 21 | Deaths |
 |---|---|---|---|---|
-| always silent | **20/50 (40%)** | 0.51 | 5.7 | 113 |
-| spam every affordable act | **25/50 (50%)** | 0.48 | 6.2 | 91 |
-| mixed (feed, clear wolves, omen/dream the weakest) | **25/50 (50%)** | 0.53 | 6.4 | 79 |
+| always silent | **16/200 (8%)** | 0.27 | 5.1 | 576 |
+| spam every affordable act | **116/200 (58%)** | 0.60 | 5.2 | 565 |
+| mixed (feed, clear wolves, omen/dream the weakest) | **129/200 (64.5%)** | 0.66 | 5.3 | 529 |
 
-**Mixed now lands in the 40–60% band**, which was the tuning target.
-**Silent and spam are still not rare enough**, and that is the honest gap left:
-personal homes plus births make the valley self-sufficient, so a player who
-does nothing still keeps 5–6 villagers alive and roughly half of them above 0.5
-faith. The god matters less than the design intends.
+Both targets are met: silence is under 15% and mixed is over 60%. Spam sits at
+58%, between them, so pressing any affordable act is better than doing nothing
+but worse than targeting the weakest mind and keeping promises.
 
-What changed the numbers versus the previous table (silent 20%, spam 30%,
-mixed 24%): villagers now claim and build their own homes, which shelter them
-from wolves and cold, and children are born at dawn with inherited weights, so
-the population grows instead of only declining. That is good for the fiction
-and bad for the god's leverage.
+The levers that moved the numbers from the pre-1.1 silent 40% / spam 50% /
+mixed 50% table:
 
-The next lever to try, in order: make births require a believer parent
-(faith > 0.5) so generations follow faith rather than replace loss; add a small
-"doubt" drift to the bias when no omen or miracle has been witnessed for two
-days; then re-run this table. None of those are measured yet.
+- **doubt drift** — no act for two days costs every villager 0.15 bias at dawn;
+- **believer-only births** — a child needs one parent above 0.5 faith;
+- **omen price and no overlap** — an omen costs 4, lies one time in four, and
+  cannot be stacked while one is pending.
+
+Raw output: `docs/research/balance_200.json`.

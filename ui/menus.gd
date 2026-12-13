@@ -7,6 +7,10 @@ static var show_end: bool = false
 static var end_won: bool = false
 static var end_epitaph: String = ""
 static var end_seed: String = ""
+static var end_faith: Array[float] = []
+static var end_miracles: Array[int] = []
+static var end_days: int = 20
+static var continue_save: bool = false
 
 var seed_input: LineEdit
 var _end_mode := false
@@ -72,11 +76,20 @@ func _build_title() -> void:
 
 	var play := Button.new()
 	play.text = "PLAY"
-	play.position = Vector2(190, 200)
+	play.position = Vector2(130, 200) if FileAccess.file_exists("user://save.json") else Vector2(190, 200)
 	play.size = Vector2(100, 24)
 	play.custom_minimum_size = Vector2(100, 24)
 	play.pressed.connect(_on_play)
 	add_child(play)
+
+	if FileAccess.file_exists("user://save.json"):
+		var cont := Button.new()
+		cont.text = "CONTINUE"
+		cont.position = Vector2(240, 200)
+		cont.size = Vector2(110, 24)
+		cont.custom_minimum_size = Vector2(110, 24)
+		cont.pressed.connect(_on_continue)
+		add_child(cont)
 
 	var hint := Label.new()
 	hint.text = "MOUSE, KEYBOARD OR TOUCH   ·   20 DAYS ~ 15 MIN"
@@ -110,10 +123,18 @@ func _build_end() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title)
 
+	var chart := EndChart.new()
+	chart.position = Vector2(60, 60)
+	chart.size = Vector2(360, 66)
+	chart.faith = end_faith
+	chart.miracle_days = end_miracles
+	chart.total_days = end_days
+	add_child(chart)
+
 	var body := Label.new()
 	body.text = end_epitaph
-	body.position = Vector2(60, 64)
-	body.size = Vector2(360, 108)
+	body.position = Vector2(60, 132)
+	body.size = Vector2(360, 52)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(body)
@@ -145,6 +166,13 @@ func _on_play() -> void:
 	if seed_input != null:
 		text = seed_input.text
 	pending_seed = text
+	continue_save = false
+	show_end = false
+	get_tree().change_scene_to_file("res://ui/game.tscn")
+
+
+func _on_continue() -> void:
+	continue_save = true
 	show_end = false
 	get_tree().change_scene_to_file("res://ui/game.tscn")
 

@@ -5,6 +5,8 @@ extends SceneTree
 
 var cfg: Config
 var seeds := 50
+var seed_start := 0
+var only := ""
 
 
 func _init() -> void:
@@ -12,9 +14,46 @@ func _init() -> void:
 	var env := OS.get_environment("BOT_SEEDS")
 	if env.is_valid_int():
 		seeds = int(env)
-	print("one neuron bot: %d seeds x 3 strategies" % seeds)
+	env = OS.get_environment("BOT_START")
+	if env.is_valid_int():
+		seed_start = int(env)
+	only = OS.get_environment("BOT_ONLY")
+	# optional balance levers, so variants can be measured without editing data
+	var birth := OS.get_environment("BOT_BIRTH")
+	if birth == "1":
+		cfg.birth_believer_only = true
+	elif birth == "0":
+		cfg.birth_believer_only = false
+	var doubt := OS.get_environment("BOT_DOUBT")
+	if doubt == "1":
+		cfg.doubt_enabled = true
+	elif doubt == "0":
+		cfg.doubt_enabled = false
+	var rain := OS.get_environment("BOT_RAIN")
+	if rain == "1":
+		cfg.rain_wolf_extra = true
+	elif rain == "0":
+		cfg.rain_wolf_extra = false
+	var rate := OS.get_environment("BOT_DOUBT_RATE")
+	if rate.is_valid_float():
+		cfg.doubt_rate = float(rate)
+	var days_env := OS.get_environment("BOT_DOUBT_DAYS")
+	if days_env.is_valid_int():
+		cfg.doubt_days = int(days_env)
+	var home := OS.get_environment("BOT_HOME_RADIUS")
+	if home.is_valid_float():
+		cfg.home_protect_radius = float(home)
+	var omen_cost := OS.get_environment("BOT_OMEN_COST")
+	if omen_cost.is_valid_float():
+		cfg.omen_cost = float(omen_cost)
+	var omen_fail := OS.get_environment("BOT_OMEN_FAIL")
+	if omen_fail.is_valid_float():
+		cfg.omen_fail_chance = float(omen_fail)
+	print("one neuron bot: seeds %d..%d x strategies [%s]" % [seed_start, seed_start + seeds - 1, only if not only.is_empty() else "silent spam mixed"])
 	var t0 := Time.get_ticks_msec()
 	for strategy in ["silent", "spam", "mixed"]:
+		if not only.is_empty() and strategy != only:
+			continue
 		_run(strategy)
 	print("total %d ms" % (Time.get_ticks_msec() - t0))
 	quit(0)
@@ -26,7 +65,7 @@ func _run(strategy: String) -> void:
 	var alive_sum := 0
 	var day_sum := 0
 	var deaths := 0
-	for s in seeds:
+	for s in range(seed_start, seed_start + seeds):
 		var sim := Sim.new(cfg, 2000 + s * 7)
 		var guard := 0
 		var limit := int(cfg.days_to_survive * cfg.day_seconds * 60.0) + 2000
@@ -75,22 +114,31 @@ func _mixed(sim: Sim) -> void:
 	for w in sim.wolves:
 		if w.alive:
 			wolves += 1
+	# 0. a promise is a contract: keep it before anything else affordable
+	if sim.god.promise_pending and sim.god.presence >= sim.god.cost_of(sim.god.promise_act, sim.cfg):
+		sim.enqueue(sim.god.promise_act, -1)
+		return
 	# 1. clear two wolves or more before they cost a life
 	if wolves >= 2 and sim.god.presence >= sim.cfg.great_cost:
 		sim.enqueue(Defs.Act.GREAT, -1)
 		return
-	# 2. keep the shared store stocked
+	# 2. keep the store from emptying, but do not let food outrank belief
+	if sim.world.store_berries < 6 and sim.god.presence >= sim.cfg.small_cost:
+		sim.enqueue(Defs.Act.SMALL, -1)
+		return
+	# 3. lift the weakest mind while there is room under the win line
+	if lowest >= 0 and sim.god.presence >= sim.cfg.omen_cost and sim.villagers[lowest].faith < 0.6:
+		sim.enqueue(Defs.Act.OMEN, lowest)
+		return
+	# 4. a dream for a mind that is nearly gone
+	if lowest >= 0 and sim.god.presence >= sim.cfg.dream_cost and sim.villagers[lowest].faith < 0.3:
+		sim.enqueue(Defs.Act.DREAM, lowest)
+		return
+	# 5. top the store up only now
 	if sim.world.store_berries < 10 and sim.god.presence >= sim.cfg.small_cost:
 		sim.enqueue(Defs.Act.SMALL, -1)
 		return
-	# 3. lift the weakest mind
-	if lowest >= 0 and sim.god.presence >= sim.cfg.omen_cost and sim.villagers[lowest].faith < 0.55:
-		sim.enqueue(Defs.Act.OMEN, lowest)
-		return
-	if lowest >= 0 and sim.god.presence >= sim.cfg.dream_cost and sim.villagers[lowest].faith < 0.35:
-		sim.enqueue(Defs.Act.DREAM, lowest)
-		return
-	if scared >= 0 and sim.god.presence >= sim.cfg.omen_cost and sim.mean_faith < 0.6:
+	if scared >= 0 and sim.god.presence >= sim.cfg.omen_cost and sim.mean_faith < 0.55:
 		sim.enqueue(Defs.Act.OMEN, scared)
 
 
