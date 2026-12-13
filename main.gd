@@ -50,6 +50,52 @@ func _ready() -> void:
 	if shot_path.length() > 0:
 		_run_screenshot(shot_path)
 
+## The same mixed strategy the battery measures (used for demo captures only).
+func _bot_act() -> void:
+	if not sim.fire_lit and sim.god.presence >= sim.cfg.cost_small_miracle:
+		sim.cast_act(Sim.GOD_SMALL, -1)
+	elif sim.god.is_raining(sim.tick) and sim.god.presence >= sim.cfg.cost_small_miracle:
+		sim.cast_act(Sim.GOD_SMALL, -1)
+	elif not sim.wolves.is_empty() and sim.god.presence >= sim.cfg.cost_great_miracle:
+		sim.cast_act(Sim.GOD_GREAT, -1)
+	elif sim.god.presence >= sim.cfg.cost_punish and _starving_believer() >= 0:
+		sim.cast_act(Sim.GOD_PUNISH, _starving_believer())
+	elif sim.day_time < 15.0 and sim.mean_faith > 0.55 and sim.god.presence >= sim.cfg.cost_punish + 4.0 and sim.fire_lit:
+		sim.cast_act(Sim.GOD_PUNISH, _best_faith())
+	elif sim.god.presence >= sim.cfg.cost_omen + 5.0 and sim.wolves.is_empty() and sim.day_time < 15.0 and sim.mean_faith < 0.5:
+		sim.cast_act(Sim.GOD_OMEN, _most_central())
+	elif sim.mean_faith < 0.35 and sim.god.presence >= sim.cfg.cost_great_miracle + 5.0:
+		sim.cast_act(Sim.GOD_GREAT, _best_faith())
+	elif sim.mean_faith < 0.4 and sim.god.presence >= sim.cfg.cost_small_miracle + 5.0 and sim.day_time < 15.0:
+		sim.cast_act(Sim.GOD_SMALL, _best_faith())
+
+func _starving_believer() -> int:
+	for v in sim.villagers:
+		if v.alive and v.faith > 0.7 and v.satiety < 25.0:
+			return v.id
+	return -1
+
+func _most_central() -> int:
+	var altar: Vector2 = Vector2(sim.world.altar_tile) + Vector2(0.5, 0.5)
+	var best: int = -1
+	var best_d: float = 1e9
+	for v in sim.villagers:
+		if v.alive:
+			var d: float = v.pos.distance_to(altar)
+			if d < best_d:
+				best_d = d
+				best = v.id
+	return best
+
+func _best_faith() -> int:
+	var best: int = -1
+	var best_val: float = -1.0
+	for v in sim.villagers:
+		if v.alive and v.faith > best_val:
+			best_val = v.faith
+			best = v.id
+	return best
+
 func _arg_value(prefix: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with(prefix):
@@ -383,14 +429,21 @@ func _run_screenshot(path: String) -> void:
 		get_tree().quit(0 if terr == OK else 1)
 		return
 	_start_loops()
-	start_game("2026")
+	var shot_seed: String = _arg_value("--shotseed=")
+	start_game(shot_seed if shot_seed.length() > 0 else "2026")
 	var ff: int = int(_arg_value("--fastforward=")) if _arg_value("--fastforward=").length() > 0 else 3600
+	var use_bot: bool = OS.get_cmdline_user_args().has("--bot")
 	for i in range(ff):
-		if sim.tick == 300:
-			sim.cast_act(Sim.GOD_SMALL, 0)
-		elif sim.tick == 900:
-			sim.cast_act(Sim.GOD_OMEN, 1)
+		if use_bot and sim.tick > 0 and sim.tick % 120 == 0:
+			_bot_act()
+		elif not use_bot:
+			if sim.tick == 300:
+				sim.cast_act(Sim.GOD_SMALL, 0)
+			elif sim.tick == 900:
+				sim.cast_act(Sim.GOD_OMEN, 1)
 		sim.step()
+		if sim.state != Sim.STATE_RUNNING:
+			break
 	selected_villager = 2
 	world3d.selected_id = 2
 	hud.set_perf_visible(true)

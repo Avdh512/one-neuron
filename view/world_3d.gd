@@ -120,6 +120,7 @@ func _build_homes() -> void:
 	for i in range(MAX_VILLAGERS):
 		var root: Node3D = Node3D.new()
 		root.name = "Home%d" % i
+		root.scale = Vector3.ONE * 1.2
 		add_child(root)
 		var stage1: Node3D = Node3D.new()
 		for p in [Vector3(-0.55, 0, -0.55), Vector3(0.55, 0, -0.55), Vector3(-0.55, 0, 0.55), Vector3(0.55, 0, 0.55)]:

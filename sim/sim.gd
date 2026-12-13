@@ -702,7 +702,7 @@ func choose_action(v: Villager) -> int:
 	target_tiles[Villager.ACT_GATHER] = gather_tile
 	# Each villager raises their OWN home, in three stages, from stored wood.
 	# Children stay with their parents instead of building.
-	scores[Villager.ACT_BUILD] = (0.6 * fear_n + 0.4 * cold + 0.38) * (1.0 - y) \
+	scores[Villager.ACT_BUILD] = (0.6 * fear_n + 0.4 * cold + 0.6) * (1.0 - y) \
 		if (not v.is_child() and v.home_stage < 3 and wood_store >= cfg.shelter_wood_per_stage) else -1.0
 	target_tiles[Villager.ACT_BUILD] = v.home_tile
 	scores[Villager.ACT_PRAY] = 1.6 * y * y + 0.5 * y * fear_n
