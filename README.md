@@ -6,11 +6,11 @@
 Six named villagers. Each mind is <strong>one artificial neuron</strong> whose output is their faith in you.<br>
 They gather wood, raise their own houses, fall in love, have named children — and the children grow up and build too.</p>
 
-<a href="https://github.com/Avdh512/one-neuron/tree/3d">
-  <img src="https://img.shields.io/badge/BRANCH-3D%20%C2%B7%20GODOT%204.7.2-39d0d8?style=for-the-badge&logo=godotengine&logoColor=white" height="40" alt="3D branch">
+<a href="https://one-neuron-3d.surge.sh">
+  <img src="https://img.shields.io/badge/%E2%96%B6%20PLAY%203D-Surge-39d0d8?style=for-the-badge&logo=lightning&logoColor=white" height="40" alt="Play 3D">
 </a>
-<a href="https://github.com/Avdh512/one-neuron/tree/2.5d">
-  <img src="https://img.shields.io/badge/BRANCH-2.5D%20%C2%B7%20PIXEL-8a9a52?style=for-the-badge&logo=godotengine&logoColor=white" height="40" alt="2.5D branch">
+<a href="https://one-neuron-2-5d.surge.sh">
+  <img src="https://img.shields.io/badge/%E2%96%B6%20PLAY%202.5D-Surge-8a9a52?style=for-the-badge&logo=lightning&logoColor=white" height="40" alt="Play 2.5D">
 </a>
 <a href="https://github.com/Avdh512/one-neuron">
   <img src="https://img.shields.io/badge/SOURCE-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Source">
@@ -26,6 +26,8 @@ They gather wood, raise their own houses, fall in love, have named children — 
 
 <br><br>
 
+<a href="https://one-neuron-3d.surge.sh"><b>Play 3D</b></a> &nbsp;·&nbsp;
+<a href="https://one-neuron-2-5d.surge.sh"><b>Play 2.5D</b></a> &nbsp;·&nbsp;
 <a href="https://github.com/Avdh512/one-neuron/tree/3d"><b>3D branch</b></a> &nbsp;·&nbsp;
 <a href="https://github.com/Avdh512/one-neuron/tree/2.5d"><b>2.5D branch</b></a> &nbsp;·&nbsp;
 <a href="CREDITS.md"><b>Credits</b></a> &nbsp;·&nbsp;
@@ -162,10 +164,10 @@ tools/   asset generation, GLB trimmer, model copy, perf, web shell
 
 ## 🌍 Branches
 
-| Branch | Look | Notes |
+| Branch | Look | Play |
 |---|---|---|
-| [`3d`](https://github.com/Avdh512/one-neuron/tree/3d) | full 3D valley, KayKit characters, 1920×1080 | this branch |
-| [`2.5d`](https://github.com/Avdh512/one-neuron/tree/2.5d) | Y-sorted pixel sprites, 480×270 | earlier build |
+| [`3d`](https://github.com/Avdh512/one-neuron/tree/3d) | full 3D valley, KayKit characters, 1920×1080 | **https://one-neuron-3d.surge.sh** |
+| [`2.5d`](https://github.com/Avdh512/one-neuron/tree/2.5d) | Y-sorted pixel sprites, 480×270 | **https://one-neuron-2-5d.surge.sh** |
 | `main` | default branch | untouched by this branch |
 
 ---
