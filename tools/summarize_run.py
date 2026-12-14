@@ -40,7 +40,7 @@ def main() -> int:
             im = Image.open(p).convert("RGB")
             im = im.resize((im.width * 2, im.height * 2), Image.NEAREST)
             images.append(im)
-        gif = os.path.join(DOCS, "demo.gif")
+        gif = os.path.join(DOCS, "demo_days.gif")
         images[0].save(gif, save_all=True, append_images=images[1:],
                        duration=650, loop=0, optimize=True)
         print("wrote", gif, os.path.getsize(gif) // 1024, "KB,", len(images), "frames")

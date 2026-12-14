@@ -28,7 +28,7 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 
 <br>
 
-<img src="docs/demo.gif" width="620" alt="One Neuron — one frame per in-game day">
+<img src="docs/demo.gif" width="620" alt="One Neuron — a six-second, 30 fps clip of the valley">
 
 <br>
 

@@ -159,7 +159,7 @@ writes one JSON plus one screenshot per in-game day.
 - **Telemetry**: day, alive, mean faith, presence, berries, wood, homes, shelter,
   rain, cumulative deaths and births.
 - **Screenshots**: the actual framebuffer at each dawn (`build/play/day_NN.png`),
-  assembled into `docs/demo.gif`.
+  assembled into `docs/demo_days.gif`.
 - **stderr**: the whole session is captured to a log, which is how the script
   error below was found.
 
@@ -369,7 +369,7 @@ godot --headless --editor --quit
 godot --headless -s tests/run_tests.gd      # 56 checks
 godot --path . -s tools/playtest.gd         # 15 min + JSON + screenshots
 python tools/make_charts.py build/play/run.json
-python tools/summarize_run.py build/play    # prints the run, writes demo.gif
+python tools/summarize_run.py build/play    # prints the run, writes demo_days.gif
 python tools/balance.py --seeds 200          # 200 seeds x 3, in parallel
 godot --path . -s tools/measure.gd          # frame time, draw calls, memory
 ```
