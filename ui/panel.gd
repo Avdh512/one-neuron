@@ -141,7 +141,7 @@ func _draw() -> void:
 	_text(Vector2(x0, 21), "PRESENCE", Pal.STONE_L)
 	_text_right(xr, 21, "%d/%d" % [int(sim.god.presence), int(sim.cfg.presence_max)], Pal.STONE_L)
 	_presence_bar(5, 24, 150, 5)
-	_text(Vector2(x0, 37), "MEAN %.2f  %d BEL" % [sim.mean_faith, sim.faithful_count()], Pal.BONE)
+	_text(Vector2(x0, 37), "MEAN %.2f  %d/%d BEL" % [sim.mean_faith, sim.faithful_count(), sim.cfg.win_count], Pal.BONE)
 	_text_right(xr, 37, "B%d W%d S%d" % [sim.world.store_berries, sim.world.store_wood, sim.world.store_stone], Pal.STONE_L)
 	_hline(41)
 

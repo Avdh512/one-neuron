@@ -44,8 +44,11 @@ var sim_ms: float = 0.0
 var sim_speed: int = 1
 var observer: bool = false
 var tutorial_step: int = 0
+var tutorial_done: bool = false
 var volume: float = 1.0
 var _focus_id: int = -2
+var _tutorial_t: float = 0.0
+var _tutorial_msg: String = ""
 
 var _ui_acc: float = 0.0
 var _perf_t: float = 0.0
@@ -91,9 +94,8 @@ func start(sim_ref: Sim, seed_value: String, world_ref: WorldView) -> void:
 	if seed_label != null:
 		seed_label.text = "SEED " + seed_text
 	# the valley itself is left clean: tutorial/help lives in the side panel
-	if sim.day == 1:
-		tutorial_step = 1
-		_set_status("PRESS 1, THEN TAP A VILLAGER", 6.0)
+	if sim.day == 1 and not tutorial_done:
+		_tutorial_begin(1, "PRESS 1, THEN TAP A VILLAGER", 9999.0)
 
 
 # ------------------------------------------------------------------- audio ---
@@ -145,6 +147,7 @@ func _process(delta: float) -> void:
 		return
 	if not paused:
 		_consume_events()
+		_tutorial_tick(delta)
 		world_view.refresh(delta)
 		_fire_audio()
 		_ui_acc += delta
@@ -161,9 +164,6 @@ func _process(delta: float) -> void:
 		if sim.over and not _finished:
 			_finished = true
 			emit_signal("run_finished", sim.won, _epitaph())
-	if sim.day > 1 and tutorial_step > 0:
-		tutorial_step = 0
-		panel.status_t = 0.0
 
 
 func _villager_targets() -> void:
@@ -220,22 +220,17 @@ func _handle_event(t: int, a: int, b: int, c: float, d: float) -> void:
 			if world_view != null:
 				world_view.villager_view.show_bubble(a, Defs.phrase(b), 3.0)
 			if tutorial_step == 1:
-				tutorial_step = 2
-				_set_status("WAIT FOR THE OMEN TO RESOLVE", 3.0)
+				_tutorial_begin(2, "WAIT FOR THE OMEN TO RESOLVE", 9999.0)
 			if world_view != null and a >= 0 and a < sim.villagers.size():
 				world_view.fx.play_omen(sim.villagers[a].pos * 8.0, sim.cfg.omen_duration)
 		Defs.Ev.OMEN_TRUE:
 			line = "%s. It comes true." % Defs.phrase(b).capitalize()
 			if tutorial_step == 2:
-				tutorial_step = 3
-				panel.why_mode = true
-				_set_status("WHY? SORTS WHAT MOVED THIS MIND", 6.0)
+				_tutorial_begin(3, "PRESS W TO SEE WHY", 9999.0)
 		Defs.Ev.OMEN_FALSE:
 			line = "%s. Nothing happens." % Defs.phrase(b).capitalize()
 			if tutorial_step == 2:
-				tutorial_step = 3
-				panel.why_mode = true
-				_set_status("WHY? SORTS WHAT MOVED THIS MIND", 6.0)
+				_tutorial_begin(3, "PRESS W TO SEE WHY", 9999.0)
 		Defs.Ev.DREAM:
 			line = "%s is sent a dream." % _name(a)
 		Defs.Ev.MIRACLE_SMALL:
@@ -540,6 +535,55 @@ func _set_status(text: String, seconds: float) -> void:
 		panel.flash_status(text, seconds)
 
 
+# ----------------------------------------------------------------- tutorial ---
+func _tutorial_begin(step: int, text: String, seconds: float) -> void:
+	tutorial_step = step
+	_tutorial_msg = text
+	_tutorial_t = seconds
+	_set_status(text, seconds)
+
+
+func _tutorial_tick(delta: float) -> void:
+	if tutorial_step <= 0:
+		return
+	# step 3 waits for the player to open WHY, then teaches that omens lie
+	if tutorial_step == 3 and panel.why_mode:
+		_tutorial_begin(4, "OMENS LIE 1 IN 5", 8.0)
+		return
+	# a log or act message can cover the prompt; put it back while we wait
+	if tutorial_step <= 3 and panel.status_t <= 0.0:
+		_set_status(_tutorial_msg, 9999.0)
+	if _tutorial_t <= 0.0:
+		return
+	_tutorial_t = maxf(0.0, _tutorial_t - delta)
+	if _tutorial_t > 0.0:
+		return
+	match tutorial_step:
+		4:
+			_tutorial_begin(5, "SILENCE COSTS FAITH", 8.0)
+		5:
+			_tutorial_finish()
+
+
+func _tutorial_finish() -> void:
+	tutorial_step = 0
+	_tutorial_t = 0.0
+	tutorial_done = true
+	_save_settings()
+	_set_status("TUTORIAL COMPLETE", 2.0)
+
+
+func _skip_tutorial() -> void:
+	if tutorial_step <= 0:
+		_set_status("TUTORIAL OFF", 1.5)
+		return
+	tutorial_step = 0
+	_tutorial_t = 0.0
+	tutorial_done = true
+	_save_settings()
+	_set_status("TUTORIAL OFF", 2.0)
+
+
 # ------------------------------------------------------------------- pause ---
 func _build_pause() -> void:
 	pause_layer = Control.new()
@@ -572,6 +616,16 @@ func _build_pause() -> void:
 	title.size = Vector2(140, 12)
 	pause_layer.add_child(title)
 
+	var cfg: Config = load("res://data/config.tres")
+	var rules := Label.new()
+	rules.text = "WIN %d BELIEVERS BY DAY %d - LOSE UNDER %d ALIVE OR MEAN %.2f" % [
+		cfg.win_count, cfg.days_to_survive, cfg.lose_alive, cfg.lose_mean_faith]
+	rules.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rules.position = Vector2(10, 203)
+	rules.size = Vector2(460, 10)
+	rules.modulate = Pal.STONE_L
+	pause_layer.add_child(rules)
+
 	pause_btn = _make_button("RESUME", _toggle_pause)
 	box.add_child(pause_btn)
 	speed_btn = _make_button("SPEED: 1x", _toggle_speed)
@@ -587,6 +641,7 @@ func _build_pause() -> void:
 	flash_btn = _make_button("FLASHING: ON", _toggle_flashing)
 	box2.add_child(flash_btn)
 	box2.add_child(_make_button("RESTART RUN", func(): emit_signal("restart_requested")))
+	box2.add_child(_make_button("SKIP TUTORIAL", _skip_tutorial))
 	var vol_label := Label.new()
 	vol_label.text = "VOLUME"
 	vol_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -840,7 +895,11 @@ func _epitaph() -> String:
 		story += "Last skeptic: %s (%.2f).\n" % [sim.biggest_skeptic_name, sim.biggest_skeptic_faith]
 	story += "%d miracles in %d days.  SEED %s" % [sim.miracle_days.size(), sim.day, seed_text]
 	if sim.won:
-		story += "\nFOUR STILL BELIEVE."
+		story += "\n%d STILL BELIEVE." % sim.faithful_count()
+	elif sim.alive_count < sim.cfg.lose_alive:
+		story += "\nTHE VALLEY RAN OUT OF PEOPLE."
+	else:
+		story += "\nFAITH COLLAPSED."
 	return story
 
 
@@ -850,6 +909,7 @@ func _load_settings() -> void:
 	if err == OK:
 		mute = bool(_settings.get_value("ui", "mute", false))
 		reduce_flashing = bool(_settings.get_value("ui", "reduce_flashing", false))
+		tutorial_done = bool(_settings.get_value("ui", "tutorial_done", false))
 		volume = clampf(float(_settings.get_value("ui", "volume", 1.0)), 0.0, 1.0)
 	AudioServer.set_bus_mute(0, mute)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.001, volume)))
@@ -865,5 +925,6 @@ func _load_settings() -> void:
 func _save_settings() -> void:
 	_settings.set_value("ui", "mute", mute)
 	_settings.set_value("ui", "reduce_flashing", reduce_flashing)
+	_settings.set_value("ui", "tutorial_done", tutorial_done)
 	_settings.set_value("ui", "volume", volume)
 	_settings.save("user://settings.cfg")

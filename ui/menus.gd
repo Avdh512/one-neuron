@@ -55,8 +55,9 @@ func _build_title() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(sub)
 
+	var cfg: Config = load("res://data/config.tres")
 	var premise := Label.new()
-	premise.text = "SIX VILLAGERS. EACH MIND IS ONE NEURON.\nITS OUTPUT IS THEIR FAITH IN YOU.\nSURVIVE TWENTY DAYS."
+	premise.text = "SIX VILLAGERS. EACH MIND IS ONE NEURON.\nITS OUTPUT IS THEIR FAITH IN YOU.\nEND DAY %d WITH %d BELIEVERS." % [cfg.days_to_survive, cfg.win_count]
 	premise.position = Vector2(60, 118)
 	premise.size = Vector2(360, 40)
 	premise.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
