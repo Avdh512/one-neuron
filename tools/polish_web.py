@@ -80,18 +80,31 @@ BODY = """
     var t = document.getElementById('tap');
     if (t) t.style.display = 'none';
   }
-  window.addEventListener('pointerdown', hide, { once: true });
-  window.addEventListener('keydown', hide, { once: true });
-  var status = document.getElementById('status');
-  if (status && window.MutationObserver) {
-    new MutationObserver(function () {
-      if (status.style.display === 'none') {
-        var b = document.getElementById('brand');
-        if (b) b.style.display = 'none';
-        hide();
-      }
-    }).observe(status, { attributes: true, attributeFilter: ['style'] });
+  function hide_brand() {
+    var b = document.getElementById('brand');
+    if (b) b.style.display = 'none';
+    hide();
   }
+  window.addEventListener('pointerdown', hide_brand, { once: true });
+  window.addEventListener('keydown', hide_brand, { once: true });
+  // Godot removes #status from the DOM when the game is ready; it does not
+  // just flip its style. Watching the element therefore misses the moment and
+  // leaves the loading wordmark painted over the title screen forever.
+  function ready() {
+    var s = document.getElementById('status');
+    return !s || s.style.display === 'none';
+  }
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      if (ready()) hide_brand();
+    }).observe(document.body, {
+      childList: true, subtree: true,
+      attributes: true, attributeFilter: ['style']
+    });
+  }
+  var poll = setInterval(function () {
+    if (ready()) { hide_brand(); clearInterval(poll); }
+  }, 250);
 })();
 </script>
 """
