@@ -15,8 +15,7 @@ AI generator made it, keep a short provenance note (tool, date, prompt).
 | File | Cell | Grid | Frames / order |
 |---|---|---|---|
 | `assets/tiles.png` | 8×8 | 8 × 9 = 72 | 0 grass a, 1 grass b, 2 grass c, 3 dirt a, 4 dirt b, 5 water a, 6 water b, 7 rock big, 8 rock small, 9 tree pine, 10 tree round, 11 bush full, 12 bush empty, 13 well, 14 altar idle, 15 altar active, 16 fog a, 17 fog b, 18 shelter 0, 19 shelter 1, 20 shelter 2, 21 corpse, 22 grass flower, 23 blank, 24–39 dirt/grass edge masks 0–15, 40–55 water/bank phase A masks 0–15, 56–71 water/bank phase B masks 0–15 |
-| `assets/villagers_hd.png` | 24×32 | 16 × 6 | walk 0–3, idle 0–1, pray 0–1, sleep, eat, flee 0–1, dead, gather, build, comfort. Six rows = six variants. Feet on row 31. Sliced from `tools/art_source/villagers_grid.jpg` by `tools/import_villagers.py`. |
-| `assets/villagers.png` | 8×12 | 16 × 6 | legacy generated sheet; kept for the preview, not loaded. |
+| `assets/villagers.png` | 8×12 | 16 × 6 | walk 0–3, idle 0–1, pray 0–1, sleep, eat, flee 0–1, dead, gather, build, comfort. Six rows = six variants. Feet on row 11. |
 | `assets/props.png` | 24×28 | 8 × 4 = 32 | 0 tree a, 1 tree b, 2 rock a, 3 rock b, 4 bush full, 5 bush empty, 6 well, 7 altar idle, 8 altar active, 9–11 shelter stages, 12 corpse, 13–16 fire lit 0–3, 17–19 blank, 20 fire unlit, 21–22 blank, 23 home stage 0, 24 home stage 1, 25 home stage 2, 26 home finished, 27 obelisk, 28 lantern, 29 bench, 30 fence, 31 planter. Base sits on the bottom row. |
 | `assets/icons.png` | 16×16 | 6 × 2 | omen, dream, small miracle, great miracle, punish, silence; row 0 normal, row 1 disabled |
 | `assets/panel` / `ui_panel.png` | 24×24 | 5 | panel, button, hover, pressed, disabled |
@@ -26,7 +25,7 @@ AI generator made it, keep a short provenance note (tool, date, prompt).
 | `assets/omen.png` | 8×8 | 6 | rotating glyph |
 | `assets/miracle.png` | 16×16 | 8 | burst |
 | `assets/punish.png` | 16×16 | 6 | blight |
-| `assets/villagers_hd.png` is the loaded character sheet; portraits are cropped from frame 4 of it. |
+| `assets/villagers.png` is the only character sheet; portraits are cropped from it. |
 
 ## 2. Preferred delivery (easier than a perfect atlas)
 
@@ -43,7 +42,7 @@ tiles/edge_water_a_0.png ... edge_water_a_15.png
 tiles/edge_water_b_0.png ... edge_water_b_15.png
 
 props/tree_a.png ... props/planter.png    (24×28, names above)
-villagers/v0_walk0.png ... villagers/v5_comfort.png  (24×32)
+villagers/v0_walk0.png ... villagers/v5_comfort.png  (8×12)
 icons/omen.png ... icons/silence_disabled.png  (16×16)
 fx/omen_0.png ... fx/punish_5.png
 ```
@@ -70,8 +69,8 @@ bracket, the obelisk glow and UI highlights.
 > medieval valley palette, hard pixels, 1px dark outline, transparent
 > background, no anti-aliasing, no text, no shadow outside the cell.
 
-**Villager (24×32):**
-> 24×32 pixel-art villager, 3/4 top-down, [red/blue/cream/brown/orange/purple]
+**Villager (8×12):**
+> 8×12 pixel-art villager, 3/4 top-down, [red/blue/cream/brown/orange/purple]
 > robe with a bright contrasting sash, [hood/pointed hood/long hair/bald
 > beard/wide hat/cap], feet on the bottom row, 1px dark outline and a pale rim,
 > transparent background, no anti-aliasing, no text. Six variants; 16 poses:
@@ -108,7 +107,6 @@ better-looking build without breaking the simulation.
 2. The generator/tool name and a one-line licence statement.
 3. Whether you want the existing **16-colour** palette enforced or a new one.
 
-Until then, the environment art comes from `tools/make_assets.py`, the villager
-atlas is imported from the supplied sheet by `tools/import_villagers.py`, and
+Until then, the current build uses original art from `tools/make_assets.py`, and
 the reference project is credited for design ideas only (speech bubbles, name
 tags, larger village, furniture), not for assets.

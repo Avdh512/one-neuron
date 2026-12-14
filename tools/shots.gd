@@ -32,9 +32,6 @@ func _initialize() -> void:
 				Menus.end_faith.append(0.28 + 0.02 * i + 0.04 * sin(i * 1.7))
 			Menus.end_miracles = [3, 7, 12, 17]
 			Menus.end_days = 20
-	var seed_text := OS.get_environment("SHOT_SEED")
-	if not seed_text.is_empty():
-		Menus.pending_seed = seed_text
 	var ps: PackedScene = load(scene_path)
 	if ps != null:
 		var inst: Node = ps.instantiate()
@@ -73,17 +70,6 @@ func _process(_delta: float) -> bool:
 					p.toggle_compare()
 				elif panel_mode == "story":
 					p.expanded = true
-	if frames == 20 and _game_node != null and OS.get_environment("SHOT_SELECT").is_valid_int():
-		var hs = _game_node.get("hud")
-		if hs != null:
-			hs.selected = clampi(int(OS.get_environment("SHOT_SELECT")), 0, hs.sim.villagers.size() - 1)
-			hs.panel.selected = hs.selected
-	if frames == 20 and _game_node != null and OS.get_environment("SHOT_CLEAN") == "1":
-		var hc = _game_node.get("hud")
-		if hc != null:
-			hc.tutorial_step = 0
-			hc.tutorial_done = true
-			hc.panel.status_t = 0.0
 	if frames == 20 and _pause_mode and _game_node != null:
 		var h = _game_node.get("hud")
 		if h != null:

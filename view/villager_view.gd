@@ -26,16 +26,16 @@ func _ready() -> void:
 
 func bind(sim_ref: Sim, prop_parent: Node2D, shadow_parent: Node2D) -> void:
 	sim = sim_ref
-	var tex: Texture2D = load("res://assets/villagers_hd.png")
+	var tex: Texture2D = load("res://assets/villagers.png")
 	var sh: Texture2D = load("res://assets/shadow.png")
-	for i in 16:
+	for i in 8:
 		# a slightly larger pale copy behind the sprite reads as a 1 px light rim
 		var halo := Sprite2D.new()
 		halo.texture = tex
 		halo.hframes = COLS
 		halo.vframes = ROWS
 		halo.centered = true
-		halo.offset = Vector2(0, -16)
+		halo.offset = Vector2(0, -6)
 		halo.modulate = Color(0.850980, 0.831373, 0.780392, 0.68)
 		halo.visible = false
 		prop_parent.add_child(halo)
@@ -45,7 +45,7 @@ func bind(sim_ref: Sim, prop_parent: Node2D, shadow_parent: Node2D) -> void:
 		s.hframes = COLS
 		s.vframes = ROWS
 		s.centered = true
-		s.offset = Vector2(0, -16)
+		s.offset = Vector2(0, -6)
 		s.visible = false
 		prop_parent.add_child(s)
 		sprites.append(s)
@@ -90,10 +90,10 @@ func refresh(dt: float = 0.0) -> void:
 		halo.frame_coords = s.frame_coords
 		s.flip_h = _facing_left(v)
 		halo.flip_h = s.flip_h
-		s.scale = Vector2(0.45, 0.45) if child else Vector2(0.70, 0.70)
-		halo.scale = Vector2(0.53, 0.53) if child else Vector2(0.79, 0.79)
+		s.scale = Vector2(0.80, 0.80) if child else Vector2(1.20, 1.20)
+		halo.scale = Vector2(0.92, 0.92) if child else Vector2(1.34, 1.34)
 		shd.position = base + Vector2(0, -1)
-		shd.scale = Vector2(1.00, 1.00) if child else Vector2(1.40, 1.40)
+		shd.scale = Vector2(0.85, 0.85) if child else Vector2(1.10, 1.10)
 	queue_redraw()
 
 
@@ -145,7 +145,7 @@ func _draw() -> void:
 			if not v.alive:
 				continue
 			var p := (v.pos * 8.0).round()
-			draw_rect(Rect2(p + Vector2(-8, -24), Vector2(16, 28)), Color(0.850980, 0.831373, 0.780392, 0.9), false, 1.0)
+			draw_rect(Rect2(p + Vector2(-6, -12), Vector2(12, 16)), Color(0.850980, 0.831373, 0.780392, 0.9), false, 1.0)
 	elif selected_id >= 0 and selected_id < sim.villagers.size():
 		var v := sim.villagers[selected_id]
 		if v.alive:
@@ -159,7 +159,9 @@ func _draw() -> void:
 	for v in sim.villagers:
 		if not v.alive:
 			continue
-		var p := (v.pos * 8.0).round() + Vector2(0, -18 if v.is_child(sim.day) else -26)
+		var p := (v.pos * 8.0).round() + Vector2(0, -18)
+		if v.is_child(sim.day):
+			p.y += 2
 		if v.fever:
 			draw_rect(Rect2(p + Vector2(-2, -1), Vector2(5, 2)), Pal.GRASS_L)
 			draw_rect(Rect2(p + Vector2(0, -3), Vector2(2, 6)), Pal.GRASS_L)
@@ -177,7 +179,7 @@ func _draw() -> void:
 		if bv.alive:
 			var text := bubble_text.substr(0, 24)
 			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 6.0
-			var bp := (bv.pos * 8.0).round() + Vector2(-w * 0.5, -24 if bv.is_child(sim.day) else -37)
+			var bp := (bv.pos * 8.0).round() + Vector2(-w * 0.5, -30)
 			var rect := Rect2(bp, Vector2(w, 11))
 			draw_rect(rect, Pal.SHADOW)
 			draw_rect(rect, Pal.STONE_L, false, 1.0)
@@ -189,6 +191,6 @@ func _draw() -> void:
 		if sv.alive:
 			var label := sv.vname.to_upper()
 			var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 6.0
-			var lp := (sv.pos * 8.0).round() + Vector2(-lw * 0.5, -25 if sv.is_child(sim.day) else -31)
+			var lp := (sv.pos * 8.0).round() + Vector2(-lw * 0.5, -25)
 			draw_rect(Rect2(lp, Vector2(lw, 9)), Pal.SHADOW)
 			draw_string(font, Vector2(lp.x + 3, lp.y + 7), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Pal.DIVINE)
