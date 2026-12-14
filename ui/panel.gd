@@ -142,7 +142,7 @@ func _draw() -> void:
 	_text_right(xr, 21, "%d/%d" % [int(sim.god.presence), int(sim.cfg.presence_max)], Pal.STONE_L)
 	_presence_bar(5, 24, 150, 5)
 	_text(Vector2(x0, 37), "MEAN %.2f  %d/%d BEL" % [sim.mean_faith, sim.faithful_count(), sim.cfg.win_count], Pal.BONE)
-	_text_right(xr, 37, "B%d W%d S%d" % [sim.world.store_berries, sim.world.store_wood, sim.world.store_stone], Pal.STONE_L)
+	_text_right_small(xr, 37, "B%d W%d S%d" % [sim.world.store_berries, sim.world.store_wood, sim.world.store_stone], Pal.STONE_L)
 	_hline(41)
 
 	# ---- every villager, by name
@@ -418,6 +418,11 @@ func _text_small(pos: Vector2, text: String, col: Color) -> void:
 func _text_right(right_x: float, y: float, text: String, col: Color) -> void:
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(font, Vector2(right_x - w, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+func _text_right_small(right_x: float, y: float, text: String, col: Color) -> void:
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+	draw_string(font, Vector2(right_x - w, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, col)
 
 
 func _bar(rect: Rect2, value: float, col: Color, bg: Color) -> void:
