@@ -247,7 +247,7 @@ The README of the build log lives in [`RESEARCH.md#7-bugs-and-deviations`](RESEA
 - gathering stops when the shared store is full
 - named villagers, personal homes and births were added at the owner's request, over the original "no named characters" rule
 - `bias_offset` ships at −1.0 and a wolf bite is 18, both tuned with the bot
-- omen cost 4, one lie in four, no overlapping omens; doubt drift and believer-only births are the 1.1 rebalance
+- omen cost 4, one lie in five, no overlapping omens; doubt drift and believer-only births are the 1.1 rebalance
 - promises, rumours, the day-8 doubter and four seasons are roadmap additions
 
 ## 🧭 Two builds, one valley

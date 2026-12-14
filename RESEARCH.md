@@ -294,7 +294,7 @@ works".
 
 ### 4.5 Open issues
 
-- **Active play is still strong.** Spam wins 58 % and mixed 64.5 %; the mixed
+- **Active play is still strong.** Spam wins 42.5 % and mixed 62.5 %; the mixed
   bot is a near-optimal, 3-second actor, so a human will usually do worse.
 - **Draw calls are 136–138 against a 100 budget** (y-sorted props, light rims,
   rain, ambient life and furniture); frame p95 is 17.59 ms, ~0.9 ms over budget.
@@ -396,7 +396,7 @@ Gameplay deviations from the original brief, with reasons:
 - **Omens cost 4 and lie one time in five**, and a second omen cannot overwrite a
   pending one. The 200-seed re-test needed both changes to keep spam below mixed.
 - **Doubt drift** takes 0.15 bias from every living villager at dawn after two
-  days with no successful act. This is the main reason silence falls to 8 %.
+  days with no successful act. This is the main reason silence falls to 2.5 %.
 - **Believer-only births, promises, rumours, the day-8 doubter and four seasons**
   are 1.1 additions requested by the roadmap, not the original brief. All use
   the seeded `Rng` and are covered by `state_hash()` where they change state.
