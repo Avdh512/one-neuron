@@ -24,6 +24,7 @@ func _init() -> void:
 	_test_miracle_snapshot(cfg)
 	_test_omen_snapshot(cfg)
 	_test_inheritance(cfg)
+	_test_hd_villagers()
 	_test_long_run(cfg)
 	_test_save_replay(cfg)
 	_test_seasons(cfg)
@@ -263,6 +264,24 @@ func _test_inheritance(cfg: Config) -> void:
 	ok(in_range and absf(child.neuron.b) <= cfg.weight_clamp + 0.0001,
 		"a child inherits weights inside the clamp")
 	ok(child.child_until_day == sim.day + cfg.child_days, "a newborn watches before working")
+
+
+func _test_hd_villagers() -> void:
+	var tex: Texture2D = load("res://assets/villagers_hd.png")
+	ok(tex != null, "HD villager atlas loads")
+	if tex == null:
+		return
+	ok(tex.get_width() == 384 and tex.get_height() == 192,
+		"HD atlas is 16x6 cells of 24x32")
+	var img := tex.get_image()
+	var cols := {}
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5:
+				cols[c.to_html(false).to_lower()] = true
+	ok(cols.size() <= 16, "HD atlas uses at most 16 colours")
+	ok(not cols.has("39d0d8"), "divine cyan does not leak into villagers")
 
 
 func _test_long_run(cfg: Config) -> void:

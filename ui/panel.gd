@@ -142,7 +142,7 @@ func _draw() -> void:
 	_text_right(xr, 21, "%d/%d" % [int(sim.god.presence), int(sim.cfg.presence_max)], Pal.STONE_L)
 	_presence_bar(5, 24, 150, 5)
 	_text(Vector2(x0, 37), "MEAN %.2f  %d/%d BEL" % [sim.mean_faith, sim.faithful_count(), sim.cfg.win_count], Pal.BONE)
-	_text_right(xr, 37, "B%d W%d S%d" % [sim.world.store_berries, sim.world.store_wood, sim.world.store_stone], Pal.STONE_L)
+	_text_right_small(xr, 37, "B%d W%d S%d" % [sim.world.store_berries, sim.world.store_wood, sim.world.store_stone], Pal.STONE_L)
 	_hline(41)
 
 	# ---- every villager, by name
@@ -177,22 +177,22 @@ func _draw() -> void:
 
 	# ---- selected villager
 	var sv: Villager = sim.villagers[selected]
-	draw_texture_rect_region(villager_tex, Rect2(5, 113, 16, 24),
-		Rect2(0, sv.variant * 12, 8, 12))
+	draw_texture_rect_region(villager_tex, Rect2(5, 109, 24, 32),
+		Rect2(4 * 24, sv.variant * 32, 24, 32))
 	var cv: Villager = null
 	if compare_id >= 0:
 		cv = sim.villagers[compare_id]
 	if cv != null:
-		_text(Vector2(25, 121), "%s|%s" % [sv.vname.substr(0, 5).to_upper(), cv.vname.substr(0, 5).to_upper()], Pal.BONE)
+		_text(Vector2(32, 121), "%s|%s" % [sv.vname.substr(0, 5).to_upper(), cv.vname.substr(0, 5).to_upper()], Pal.BONE)
 	else:
-		_text(Vector2(25, 121), sv.vname.to_upper(), Pal.DIVINE if sv.alive else Pal.STONE_D)
+		_text(Vector2(32, 121), sv.vname.to_upper(), Pal.DIVINE if sv.alive else Pal.STONE_D)
 	var kind := Defs.action_name(sv.action).to_upper()
 	var title := sv.title(sim.day)
 	if not title.is_empty():
 		kind += " / " + title.to_upper()
-	_text(Vector2(25, 131), kind, Pal.STONE_L)
+	_text(Vector2(32, 131), kind, Pal.STONE_L)
 	_text_right(xr, 131, "%.2f" % sv.faith, Pal.DIVINE)
-	_bar(Rect2(5, 139, 16, 2), sv.health / 100.0, Pal.BLOOD, Pal.SHADOW)
+	_bar(Rect2(5, 143, 24, 2), sv.health / 100.0, Pal.BLOOD, Pal.SHADOW)
 
 	if cv != null:
 		_draw_compare(sv, cv)
@@ -418,6 +418,11 @@ func _text_small(pos: Vector2, text: String, col: Color) -> void:
 func _text_right(right_x: float, y: float, text: String, col: Color) -> void:
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(font, Vector2(right_x - w, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+func _text_right_small(right_x: float, y: float, text: String, col: Color) -> void:
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+	draw_string(font, Vector2(right_x - w, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, col)
 
 
 func _bar(rect: Rect2, value: float, col: Color, bg: Color) -> void:

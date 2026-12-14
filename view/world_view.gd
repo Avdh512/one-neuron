@@ -574,7 +574,7 @@ func _refresh_trees(dt: float) -> void:
 				continue
 			var vx := v.pos.x * 8.0
 			var vy := v.pos.y * 8.0
-			if absf(vx - s.position.x) <= 10.0 and vy < s.position.y and s.position.y - vy < 18.0:
+			if absf(vx - s.position.x) <= 10.0 and vy < s.position.y and s.position.y - vy < 26.0:
 				alpha = 0.45
 				break
 		var col := base_col

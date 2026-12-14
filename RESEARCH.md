@@ -366,7 +366,7 @@ it.
 git clone https://github.com/Avdh512/one-neuron.git
 cd one-neuron
 godot --headless --editor --quit
-godot --headless -s tests/run_tests.gd      # 52 checks
+godot --headless -s tests/run_tests.gd      # 56 checks
 godot --path . -s tools/playtest.gd         # 15 min + JSON + screenshots
 python tools/make_charts.py build/play/run.json
 python tools/summarize_run.py build/play    # prints the run, writes demo.gif

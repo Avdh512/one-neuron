@@ -20,7 +20,7 @@ the 480 × 270 UI.
 | Node count | flat | **357**, unchanged from frame 120 to 3000 |
 | Static memory | flat | **36 MB**, flat over the run |
 | Web download | — | **38.3 MB** (39.5 MB wasm + 276 KB pck + shell) |
-| Test suite | pass | **52/52 checks** |
+| Test suite | pass | **56/56 checks** |
 
 ## Baseline
 
