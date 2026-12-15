@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glimmer Isle — an island after dark, one neuron per person</title>
+<meta name="description" content="A 1-bit isometric island town at night where every coloured window is a neuron — one neuron per person, building its own house. Local, offline, zero assets.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <div id="stage">
+    <canvas id="view" width="1152" height="648" aria-label="Glimmer Isle: a 1-bit isometric island town at night with a sweeping lighthouse beam"></canvas>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<script src="src/pen.js"></script>
+<script src="src/world.js"></script>
+<script src="src/render.js"></script>
+<script src="src/neuron.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
