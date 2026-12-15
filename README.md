@@ -177,7 +177,7 @@ CI runs the 53 self-checks and the balance bot on every push (`.github/workflows
 
 ## 🔬 Research
 
-A 400-run study — 100 runs per policy through the real simulation — is written up as a web page at **[avdh512.github.io/one-neuron/research](https://avdh512.github.io/one-neuron/research/)** (mirror: [one-neuron.surge.sh/research](https://one-neuron.surge.sh/research/)) and in markdown at **[docs/RESEARCH.md](docs/RESEARCH.md)**, with charts generated from `docs/study.json`.
+A 400-run study — 100 runs per policy through the real simulation — is written up as a web page at **[avdh512.github.io/one-neuron/research](https://avdh512.github.io/one-neuron/research/)** (mirror: [one-neuron.surge.sh/research](https://one-neuron.surge.sh/research/) · standalone: [one-neuron-research.surge.sh](https://one-neuron-research.surge.sh/)) and in markdown at **[docs/RESEARCH.md](docs/RESEARCH.md)**, with charts generated from `docs/study.json`.
 
 | Policy | Wins | Mean nights | Tending time |
 |---|--:|--:|--:|
