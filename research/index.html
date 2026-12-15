@@ -60,15 +60,15 @@ nav {
 nav .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
 .brand { font-family: 'Silkscreen', monospace; font-size: 14px; color: var(--bone); letter-spacing: 0.06em; white-space: nowrap; }
 .brand i { color: var(--fire); font-style: normal; }
-.links { display: flex; gap: 18px; margin-left: auto; font-size: 13.5px; }
-.links a { color: var(--dim); }
+.links { display: flex; gap: 22px; margin-left: auto; font-size: 13.5px; }
+.links a { color: var(--dim); white-space: nowrap; }
 .links a:hover { color: var(--bone); text-decoration: none; }
 .nav-play {
   font-size: 13px; font-weight: 600; color: #1a1208; background: linear-gradient(180deg, #ffce7a, #ff9a34);
-  padding: 6px 14px; border-radius: 5px; white-space: nowrap;
+  padding: 6px 14px; border-radius: 5px; white-space: nowrap; flex: none;
 }
 .nav-play:hover { text-decoration: none; filter: brightness(1.08); }
-@media (max-width: 900px) { .links { display: none; } .nav-play { margin-left: auto; } }
+@media (max-width: 720px) { .links { display: none; } .nav-play { margin-left: auto; } }
 
 /* ---------- hero ---------- */
 header.hero { padding: 76px 0 34px; }
@@ -219,16 +219,12 @@ footer a { color: #b8b0cd; }
   <div class="wrap">
     <span class="brand"><i>◆</i> ONE NEURON · RESEARCH</span>
     <div class="links">
-      <a href="#abstract">Abstract</a>
-      <a href="#method">Method</a>
       <a href="#results">Results</a>
-      <a href="#bands">Bands</a>
       <a href="#findings">Findings</a>
       <a href="#bug">The bug</a>
-      <a href="#limits">Limits</a>
       <a href="#reproduce">Reproduce</a>
     </div>
-    <a class="nav-play" href="https://avdh512.github.io/one-neuron/">▶ Play Six Embers</a>
+    <a class="nav-play" href="https://avdh512.github.io/one-neuron/">▶ Play</a>
   </div>
 </nav>
 

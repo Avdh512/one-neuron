@@ -18,9 +18,6 @@ You cannot lift a log. <strong>They can.</strong> Keep the fire alive for twelve
 <a href="https://github.com/Avdh512/one-neuron">
   <img src="https://img.shields.io/badge/SOURCE-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Source">
 </a>
-<a href="https://avdh512.github.io/one-neuron/research/">
-  <img src="https://img.shields.io/badge/READ-THE_RESEARCH-39d0d8?style=for-the-badge&logo=readthedocs&logoColor=white" height="40" alt="Research">
-</a>
 
 <br>
 
@@ -45,9 +42,6 @@ You cannot lift a log. <strong>They can.</strong> Keep the fire alive for twelve
 <br><br>
 
 ![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)
-![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen?style=for-the-badge)
-![Vanilla JS](https://img.shields.io/badge/vanilla-JS-f7df1e?style=for-the-badge&logo=javascript&logoColor=black)
-![Neurons](https://img.shields.io/badge/neurons-6_%C3%97_1-ffb648?style=for-the-badge)
 ![Tests](https://img.shields.io/badge/tests-53_passing-39d0d8?style=for-the-badge)
 ![Stars](https://img.shields.io/github/stars/Avdh512/one-neuron?style=for-the-badge&color=ffb648)
 ![Last commit](https://img.shields.io/github/last-commit/Avdh512/one-neuron?style=for-the-badge)
