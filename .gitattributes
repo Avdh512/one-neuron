@@ -1,0 +1,12 @@
+# Keep line endings sane across the web game and the Godot prototype.
+* text=auto eol=lf
+
+# Prototype 1 (the original Godot build) is kept for reference, not as the
+# current codebase — keep it out of the language bar and diff stats.
+prototype-1/** linguist-vendored
+
+# Docs, the research page, the trailer and the dev tools are not the game itself.
+docs/** linguist-documentation
+research/** linguist-documentation
+trailer/** linguist-documentation
+tools/** linguist-documentation
