@@ -19,6 +19,7 @@
     this.flash = 0;
     this.rings = [];
     this.cam = { x: 0, y: 0, z: 1.04 };
+    this.reduceMotion = false;
     this.rng = U.rng(7);
     for (var i = 0; i < 16; i++) {
       this.firefly.push({
@@ -319,7 +320,8 @@
     g.clearRect(0, 0, W, H);
 
     /* a slow camera: drift, lean toward the villager you are reading, punch on miracles */
-    var cz = 1.04 + this.flash * 0.045;
+    var calm = this.reduceMotion;
+    var cz = calm ? 1.04 : 1.04 + this.flash * 0.045;
     this.cam.z += (cz - this.cam.z) * Math.min(1, dt * 3);
     var maxX = 240 * (this.cam.z - 1), maxY = 135 * (this.cam.z - 1);
     var fx = 0, fy = 0;
@@ -328,12 +330,12 @@
       fx = (sv.x - 240) * 0.055;
       fy = (sv.y - 150) * 0.055;
     }
-    var tx = Math.max(-maxX, Math.min(maxX, fx + Math.sin(this.time * 0.09) * 2.0));
-    var ty = Math.max(-maxY, Math.min(maxY, fy + Math.cos(this.time * 0.07) * 1.1));
+    var tx = calm ? 0 : Math.max(-maxX, Math.min(maxX, fx + Math.sin(this.time * 0.09) * 2.0));
+    var ty = calm ? 0 : Math.max(-maxY, Math.min(maxY, fy + Math.cos(this.time * 0.07) * 1.1));
     this.cam.x += (tx - this.cam.x) * Math.min(1, dt * 1.7);
     this.cam.y += (ty - this.cam.y) * Math.min(1, dt * 1.7);
-    var shx = this.shake > 0 ? this.rng.range(-1, 1) * this.shake * 3 : 0;
-    var shy = this.shake > 0 ? this.rng.range(-1, 1) * this.shake * 3 : 0;
+    var shx = (!calm && this.shake > 0) ? this.rng.range(-1, 1) * this.shake * 3 : 0;
+    var shy = (!calm && this.shake > 0) ? this.rng.range(-1, 1) * this.shake * 3 : 0;
 
     g.translate(240, 135);
     g.scale(this.cam.z, this.cam.z);
@@ -468,11 +470,11 @@
 
     /* low-fuel red pulse */
     if (w.fuel < 22) {
-      var pulse = 0.10 + 0.08 * Math.sin(this.time * 5);
+      var pulse = this.reduceMotion ? 0.12 : 0.10 + 0.08 * Math.sin(this.time * 5);
       g.fillStyle = 'rgba(140,20,20,' + (pulse * (1 - w.fuel / 22)).toFixed(3) + ')';
       g.fillRect(0, 0, W, H);
     }
-    if (this.flash > 0) {
+    if (this.flash > 0 && !this.reduceMotion) {
       g.fillStyle = 'rgba(255,190,110,' + (this.flash * 0.25).toFixed(3) + ')';
       g.fillRect(0, 0, W, H);
     }

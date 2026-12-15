@@ -22,6 +22,7 @@
     thinkEvery: 1.7,
     lr: 0.40,
     clampAbs: 3.0,
+    step: 1 / 60,
     shunBelow: 0.38,
     prayAbove: 0.72,
     emberStart: 6,
@@ -129,6 +130,7 @@
     var w = {
       seed: seed,
       rng: srng,
+      tick: 0,
       night: 1,
       time: 0,
       phase: 'night',
@@ -608,6 +610,7 @@
   function update(w, dt) {
     if (w.phase !== 'night' || w.paused) return;
     dt = Math.min(dt, 0.08);
+    w.tick++;
     w.time += dt;
     w.fireFlash = Math.max(0, w.fireFlash - dt * 1.3);
     w.fireAsh = Math.max(0, w.fireAsh - dt * 0.8);
@@ -677,6 +680,34 @@
     if (w.time >= C.nightLength) dawn(w);
   }
 
+  /* Replay a saved run: same seed, same commands at the same ticks, fixed steps.
+     The live loop steps at C.step too, so a replay reaches the identical state. */
+  function replay(seed, commands, targetTick) {
+    var w = createWorld({ seed: seed });
+    var byTick = {};
+    (commands || []).forEach(function (c) {
+      if (!byTick[c.tick]) byTick[c.tick] = [];
+      byTick[c.tick].push(c);
+    });
+    function apply() {
+      var list = byTick[w.tick];
+      if (!list) return;
+      for (var i = 0; i < list.length; i++) doAct(w, list[i].key, list[i].id);
+    }
+    var guard = 0;
+    apply();
+    while (w.phase !== 'over' && w.tick < targetTick && guard++ < 600000) {
+      if (w.phase === 'dawn') {
+        nextNight(w);
+        if (w.phase !== 'night') break;
+      }
+      if (w.phase !== 'night') break;
+      update(w, C.step);
+      apply();
+    }
+    return w;
+  }
+
   function stateHash(w) {
     var s = w.seed + '|' + w.night + '|' + Math.round(w.fuel * 100) + '|' + w.wood + '|' + w.embers;
     for (var i = 0; i < w.villagers.length; i++) {
@@ -701,6 +732,7 @@
   SIX.meanTrust = meanTrust;
   SIX.countInBand = countInBand;
   SIX.stateHash = stateHash;
+  SIX.replay = replay;
   SIX.teach = teach;
 })(typeof window !== 'undefined' ? window : globalThis);
 

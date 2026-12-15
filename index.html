@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Six Embers — a fire to keep</title>
 <meta name="description" content="Six villagers, one artificial neuron each, one fire, twelve nights. A fake god with a hearth to keep.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0912">
+<link rel="canonical" href="https://avdh512.github.io/one-neuron/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0912'/%3E%3Cpath d='M16 5c4 5 7 7 7 12a7 7 0 0 1-14 0c0-3 2-5 4-7 0 3 1 4 2 5 0-4 0-7 1-10z' fill='%23ffb648'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="One Neuron">
+<meta property="og:title" content="Six Embers — a fake god with a fire to keep">
+<meta property="og:description" content="Six villagers, one artificial neuron each, one fire, twelve nights. You cannot lift a log. They can.">
+<meta property="og:url" content="https://avdh512.github.io/one-neuron/">
+<meta property="og:image" content="https://avdh512.github.io/one-neuron/docs/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Six Embers — six villagers around a campfire in a moonlit clearing">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Six Embers — a fake god with a fire to keep">
+<meta name="twitter:description" content="Six villagers, one artificial neuron each, one fire, twelve nights.">
+<meta name="twitter:image" content="https://avdh512.github.io/one-neuron/docs/og.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -38,14 +55,15 @@
         <div class="spacer"></div>
         <div class="stat nightclock"><span id="clock" class="val small">00:00</span></div>
         <div class="buttons">
-          <button id="btn-help" class="icon" title="How to play (H)">?</button>
-          <button id="btn-speed" class="icon" title="Speed (S)">1×</button>
-          <button id="btn-mute" class="icon" title="Sound (M)">♪</button>
-          <button id="btn-pause" class="icon" title="Pause (Space)">❚❚</button>
+          <button id="btn-help" class="icon" title="How to play (H)" aria-label="How to play">?</button>
+          <button id="btn-fx" class="icon" title="Reduce motion (F)" aria-label="Reduce motion" aria-pressed="false">FX</button>
+          <button id="btn-speed" class="icon" title="Speed (S)" aria-label="Speed">1×</button>
+          <button id="btn-mute" class="icon" title="Sound (M)" aria-label="Sound">♪</button>
+          <button id="btn-pause" class="icon" title="Pause (Space)" aria-label="Pause">❚❚</button>
         </div>
       </div>
 
-      <div id="toasts" aria-live="polite"></div>
+      <div id="toasts" role="status" aria-live="polite"></div>
 
       <aside id="panel" class="hidden" aria-label="Villager mind">
         <div class="panel-head">
@@ -78,7 +96,7 @@
         <div id="hint" class="footer-hint">choose a villager, then an act</div>
       </div>
 
-      <div id="overlay" class="show">
+      <div id="overlay" class="show" role="dialog" aria-modal="true" aria-label="Game dialog">
         <div id="card"></div>
       </div>
     </div>

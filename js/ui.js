@@ -44,7 +44,7 @@
     el.pevents = $('p-events'); el.pwhy = $('p-why'); el.pwhyhint = $('p-why-hint');
     el.overlay = $('overlay'); el.card = $('card'); el.hint = $('hint');
     el.speed = $('btn-speed'); el.mute = $('btn-mute'); el.pause = $('btn-pause');
-    el.help = $('btn-help');
+    el.help = $('btn-help'); el.fx = $('btn-fx');
 
     buildActs();
 
@@ -60,6 +60,7 @@
     el.mute.addEventListener('click', function () { H.mute(); });
     el.pause.addEventListener('click', function () { H.pause(); });
     el.help.addEventListener('click', function () { H.help(); });
+    if (el.fx) el.fx.addEventListener('click', function () { H.fx(); });
 
     el.overlay.addEventListener('click', function (e) {
       if (e.target === el.overlay && H.onOverlayClick) H.onOverlayClick();
@@ -247,13 +248,16 @@
       '<div><b class="n">3 · KEEP</b>Believers carry wood. Your embers come from their belief. Twelve nights, one fire.</div>' +
       '</div>' +
       '<div class="title-actions">' +
-      '<button class="btn" id="btn-begin">BEGIN</button>' +
+      (best.save ? '<button class="btn" id="btn-continue">CONTINUE · NIGHT ' + best.save.night + (best.save.phase === 'dawn' ? ' DAWN' : '') + '</button>' : '') +
+      '<button class="btn' + (best.save ? ' ghost' : '') + '" id="btn-begin">' + (best.save ? 'NEW RUN' : 'BEGIN') + '</button>' +
       '<a class="btn ghost" href="trailer/" target="_blank" rel="noopener">▶ WATCH THE TRAILER</a>' +
       '<span class="seed">seed <b>' + (best.seed || '—') + '</b> · ' + (best.record ? 'best ' + best.record + ' nights' : 'no run survived yet') + '</span>' +
       '</div>' +
       '<div class="best">Mara · Ivo · Sela · Bran · Tobin · Wren &nbsp;—&nbsp; six minds, eight inputs each</div>'
     );
     $('btn-begin').addEventListener('click', function () { H.start(); });
+    var cont = $('btn-continue');
+    if (cont) cont.addEventListener('click', function () { H.cont(); });
   };
 
   UI.showDawn = function (d, w) {
@@ -336,6 +340,7 @@
       '<div><b>space</b><span>pause</span></div>' +
       '<div><b>S</b><span>speed</span></div>' +
       '<div><b>M</b><span>sound</span></div>' +
+      '<div><b>F</b><span>reduce motion</span></div>' +
       '<div><b>H</b><span>rules</span></div>' +
       '<div><b>R</b><span>restart</span></div>' +
       '</div>' +
@@ -377,7 +382,13 @@
   };
 
 
-  UI.setSpeed = function (s) { el.speed.textContent = s + '×'; };  UI.setPaused = function (p) { el.pause.textContent = p ? '▶' : '❚❚'; el.pause.classList.toggle('off', p); };
+  UI.setSpeed = function (s) { el.speed.textContent = s + '×'; };
+  UI.setFx = function (on) {
+    if (!el.fx) return;
+    el.fx.classList.toggle('off', !on);
+    el.fx.setAttribute('aria-pressed', on ? 'false' : 'true');
+    el.fx.title = on ? 'Reduce motion (F)' : 'Reduced motion is on (F)';
+  };  UI.setPaused = function (p) { el.pause.textContent = p ? '▶' : '❚❚'; el.pause.classList.toggle('off', p); };
   UI.setMuted = function (m) { el.mute.classList.toggle('off', m); el.mute.textContent = m ? '✕' : '♪'; };
 
   SIX.UI = UI;

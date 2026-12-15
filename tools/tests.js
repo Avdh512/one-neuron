@@ -184,6 +184,40 @@ console.log('\nweather');
   })());
 }
 
+console.log('\nsave and replay');
+{
+  const STEP = C.step;
+  function live(seed, cmds, untilTick) {
+    const w = SIX.createWorld({ seed });
+    const byTick = {};
+    cmds.forEach(c => { (byTick[c.tick] = byTick[c.tick] || []).push(c); });
+    const apply = () => (byTick[w.tick] || []).forEach(c => SIX.doAct(w, c.key, c.id));
+    apply();
+    while (w.tick < untilTick && w.phase !== 'over') {
+      if (w.phase === 'dawn') SIX.nextNight(w);
+      SIX.updateWorld(w, STEP);
+      apply();
+    }
+    return w;
+  }
+  const cmds = [
+    { tick: 10, key: 'flare', id: null },
+    { tick: 20, key: 'kindling', id: 3 },
+    { tick: 30, key: 'omen', id: null },
+    { tick: 4000, key: 'warmth', id: null }
+  ];
+  const a = live(4321, cmds, 4100);
+  const b = SIX.replay(4321, cmds, 4100);
+  ok('a fixed-step run crosses a dawn', a.night >= 2, a.night);
+  ok('replay reaches the same tick', a.tick === 4100 && b.tick === 4100, [a.tick, b.tick]);
+  ok('replay matches the live state hash', SIX.stateHash(a) === SIX.stateHash(b));
+  const midLive = live(4321, cmds, 25);
+  const midReplay = SIX.replay(4321, cmds, 25);
+  ok('replay to a saved tick stops mid-night', midReplay.tick === 25 && midReplay.phase === 'night');
+  ok('mid-night replay matches', SIX.stateHash(midLive) === SIX.stateHash(midReplay));
+  ok('commands after a dawn are replayed', b.stats.miracles >= 2, b.stats.miracles);
+}
+
 console.log('\ndawn');
 {
   const w = SIX.createWorld({ seed: 41 });

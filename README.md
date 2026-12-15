@@ -42,7 +42,7 @@ You cannot lift a log. <strong>They can.</strong> Keep the fire alive for twelve
 <br><br>
 
 ![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)
-![Tests](https://img.shields.io/badge/tests-53_passing-39d0d8?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-59_passing-39d0d8?style=for-the-badge)
 ![Stars](https://img.shields.io/github/stars/Avdh512/one-neuron?style=for-the-badge&color=ffb648)
 ![Last commit](https://img.shields.io/github/last-commit/Avdh512/one-neuron?style=for-the-badge)
 
@@ -83,7 +83,10 @@ All three share one premise: six villagers, one artificial neuron each, and fait
 - 🎥 **A slow camera** — drift, a lean toward whoever you are reading, and a punch-in on miracles
 - 🖼 **Hand-built pixel art** — 480×270 canvas, six villager sprites drawn as row spans, a procedural fire, no image files
 - 🔊 **Synthesised night** — fire, wind, drone and chimes generated with WebAudio, no samples
-- 💾 **Seeded runs** — same seed + same commands = same state hash; `?seed=` makes any run shareable
+- 💾 **Save & resume** — every act is recorded; pause or close the tab and **CONTINUE** replays the seed and the exact command list at fixed 1/60 s steps, so you come back to the same night, the same weights and the same fire
+- 📱 **Phones in portrait** — the canvas sits on top and the console (night, fire, toasts, mind panel, acts) flows underneath, sized in readable type; landscape phones get a larger HUD
+- ♿ **Calm mode** — <kbd>F</kbd> (or the **FX** button) turns off camera punch, shake and flashes; it follows `prefers-reduced-motion` on first run, and keyboard focus is visible
+- 🔗 **Shareable links** — `?seed=` pins the valley, `?play=1` skips the title screen, `?sel=2` opens with a villager selected
 - 🎬 **A launch trailer** — 48 seconds, drawn and scored in code, in [`trailer/`](trailer)
 - ⚡ **Zero dependencies** — no npm, no framework, no backend, no tracking
 
@@ -97,9 +100,10 @@ All three share one premise: six villagers, one artificial neuron each, and fait
 | <kbd>Space</kbd> | pause |
 | <kbd>S</kbd> | speed 1× / 2× / 3× |
 | <kbd>M</kbd> | mute |
+| <kbd>F</kbd> | reduce motion — no camera punch, shake or flashes |
 | <kbd>H</kbd> | the rules card |
 | <kbd>R</kbd> | restart |
-| <kbd>Esc</kbd> | deselect |
+| <kbd>Esc</kbd> | deselect · close the pause / rules card |
 | <kbd>Enter</kbd> | confirm an overlay button |
 
 ## ⚡ The seven acts
@@ -122,7 +126,8 @@ All three share one premise: six villagers, one artificial neuron each, and fait
 - **The fire** — ~62 seconds a night, 12 nights. Drain starts near 1.6 fuel/s, rises every night and is multiplied by wind and weather
 - **The economy** — logs come from a treeline, wood is spent one log per feed, embers regenerate at dawn from mean trust and how many are actually tending
 - **Rendering** — pure Canvas 2D at 480×270, pixel-snapped, nearest-neighbour upscale, y-sorted scene, multiply-tinted sprites by firelight
-- **Deterministic** — the simulation is plain data (`js/sim.js`), no DOM; it runs identically in the browser, the tests and the balance bot
+- **Deterministic** — the simulation is plain data (`js/sim.js`), no DOM; it runs identically in the browser, the tests and the balance bot. The live loop steps at a fixed 1/60 s, so a saved run replays to the same state hash
+- **Saves** — `localStorage` holds the seed plus the list of acts and the tick each was cast; **CONTINUE** runs `SIX.replay(seed, commands, tick)` and you are back in the same night, same weights. Autosaves on every act, at dawn, on pause and when the tab is hidden
 
 ```
 z    = b + Σ w[i]·x[i]
@@ -155,7 +160,7 @@ start index.html        # Windows — the game is pure static files
 python -m http.server 8080
 ```
 
-> No build step, no `npm install`. Open `index.html` and click BEGIN. Click **▶ WATCH THE TRAILER** on the title screen for the 48-second cut.
+> No build step, no `npm install`. Open `index.html` and click BEGIN. Click **▶ WATCH THE TRAILER** on the title screen for the 48-second cut. Reload mid-run and the title screen offers **CONTINUE**.
 
 ## 🌍 Deploy
 
@@ -167,7 +172,7 @@ trailer at **[avdh512.github.io/one-neuron/trailer](https://avdh512.github.io/on
 npx surge . one-neuron.surge.sh
 ```
 
-CI runs the 53 self-checks and the balance bot on every push (`.github/workflows/test.yml`).
+CI runs the 59 self-checks and the balance bot on every push (`.github/workflows/test.yml`).
 
 ## 🔬 Research
 
@@ -183,7 +188,7 @@ A 400-run study — 100 runs per policy through the real simulation — is writt
 The study also found a real bug: the omen's original window (4 logs in 15 s) was unkeepable, so the promise was widened to 3 logs in 20 s and the late drain ramp retuned.
 
 ```
-node tools/tests.js        # 53 self-checks
+node tools/tests.js        # 59 self-checks
 node tools/study.js 100    # 400 runs → docs/study.json + 4 svg charts
 node tools/balance.js 100  # three-policy sanity bot
 ```
