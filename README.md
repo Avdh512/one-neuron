@@ -1,22 +1,19 @@
 <div align="center">
 
-<h1>🧠 One Neuron</h1>
+<h1>🔥 One Neuron</h1>
 
 <p><em>A fake god with a miracle budget.</em><br>
-Six villagers (and their children), one artificial neuron each, twenty days in a cold valley.<br>
-Their faith is the output — and you are the only thing that teaches it.</p>
+Six villagers. Each mind is <strong>one artificial neuron</strong> whose output is their faith in you.<br>
+You cannot lift a log. <strong>They can.</strong> Keep the fire alive for twelve nights.</p>
 
 <a href="https://avdh512.github.io/one-neuron/">
   <img src="https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-GitHub%20Pages-39d0d8?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Play now">
 </a>
-<a href="https://github.com/Avdh512/one-neuron/blob/main/RESEARCH.md">
-  <img src="https://img.shields.io/badge/READ-THE%20STUDY-e8913a?style=for-the-badge&logo=readthedocs&logoColor=white" height="40" alt="Research">
+<a href="https://one-neuron.surge.sh">
+  <img src="https://img.shields.io/badge/MIRROR-Surge-8a5cf6?style=for-the-badge&logo=lightning&logoColor=white" height="40" alt="Surge mirror">
 </a>
-<a href="https://one-neuron-2-5d.surge.sh">
-  <img src="https://img.shields.io/badge/2.5D%20MIRROR-Surge-8a5cf6?style=for-the-badge&logo=lightning&logoColor=white" height="40" alt="2.5D mirror">
-</a>
-<a href="https://one-neuron-3d.surge.sh">
-  <img src="https://img.shields.io/badge/3D%20BUILD-Surge-e8913a?style=for-the-badge&logo=lightning&logoColor=white" height="40" alt="3D build">
+<a href="https://avdh512.github.io/one-neuron/trailer/">
+  <img src="https://img.shields.io/badge/%E2%96%B6%20WATCH-THE%20TRAILER-ffb648?style=for-the-badge&logo=youtube&logoColor=white" height="40" alt="Watch the trailer">
 </a>
 <a href="https://github.com/Avdh512/one-neuron">
   <img src="https://img.shields.io/badge/SOURCE-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Source">
@@ -24,34 +21,29 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 
 <br>
 
-<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=600&size=19&pause=1100&color=D9D4C7&center=true&vCenter=true&width=620&lines=faith+is+learned%2C+not+given;every+villager+is+one+neuron;feed+them+or+be+believed;twenty+days+in+a+cold+valley" alt="typing animation">
+<img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=600&size=19&pause=1100&color=FFB648&center=true&vCenter=true&width=560&lines=faith+is+learned%2C+not+given;one+neuron+per+villager;too+much+belief+and+nobody+carries+wood;twelve+nights+in+a+cold+valley" alt="typing animation">
 
 <br>
 
-<img src="docs/demo.gif" width="620" alt="One Neuron — a six-second, 30 fps clip of the valley">
-
-<br>
-
-<img src="docs/screenshot.png" width="620" alt="One Neuron — day five, the valley at dusk">
+<img src="docs/screenshot.png" width="720" alt="One Neuron — a rainy night in the clearing">
 
 <br><br>
 
-<a href="https://avdh512.github.io/one-neuron/"><b>Live 2.5D</b></a> &nbsp;·&nbsp;
-<a href="https://one-neuron-2-5d.surge.sh"><b>Mirror</b></a> &nbsp;·&nbsp;
-<a href="https://one-neuron-3d.surge.sh"><b>3D build</b></a> &nbsp;·&nbsp;
-<a href="RESEARCH.md"><b>Research</b></a> &nbsp;·&nbsp;
-<a href="PERF.md"><b>Performance</b></a> &nbsp;·&nbsp;
-<a href="DESIGN.md"><b>Design pass</b></a> &nbsp;·&nbsp;
-<a href="https://github.com/Avdh512/one-neuron"><b>Source</b></a>
+<a href="https://avdh512.github.io/one-neuron/"><b>Live</b></a> &nbsp;·&nbsp;
+<a href="https://one-neuron.surge.sh"><b>Mirror</b></a> &nbsp;·&nbsp;
+<a href="https://avdh512.github.io/one-neuron/trailer/"><b>Trailer</b></a> &nbsp;·&nbsp;
+<a href="docs/RESEARCH.md"><b>Research</b></a> &nbsp;·&nbsp;
+<a href="prototype-1/README.md"><b>Prototype 1</b></a>
 
 <br><br>
 
 ![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)
-![Godot](https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-52%2F52-39d0d8?style=for-the-badge)
-![Deterministic](https://img.shields.io/badge/sim-deterministic-8a9a52?style=for-the-badge)
-![Palette](https://img.shields.io/badge/palette-16%20colours-d9d4c7?style=for-the-badge)
-![Stars](https://img.shields.io/github/stars/Avdh512/one-neuron?style=for-the-badge&color=39d0d8)
+![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen?style=for-the-badge)
+![Vanilla JS](https://img.shields.io/badge/vanilla-JS-f7df1e?style=for-the-badge&logo=javascript&logoColor=black)
+![Neurons](https://img.shields.io/badge/neurons-6_%C3%97_1-ffb648?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-53_passing-39d0d8?style=for-the-badge)
+![Stars](https://img.shields.io/github/stars/Avdh512/one-neuron?style=for-the-badge&color=ffb648)
+![Last commit](https://img.shields.io/github/last-commit/Avdh512/one-neuron?style=for-the-badge)
 
 </div>
 
@@ -65,221 +57,204 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 
 ---
 
+## 🧭 Three versions, one valley
+
+This repository is the home of **One Neuron**. The current version is at the root; the two earlier builds are kept alive exactly where they were.
+
+| | version | build | where it lives | play |
+|---|---|---|---|---|
+| 🔥 | **Six Embers** — *current* | plain JavaScript + Canvas 2D, zero dependencies, no build step | repository root | [GitHub Pages](https://avdh512.github.io/one-neuron/) · [Surge](https://one-neuron.surge.sh) · [trailer](https://avdh512.github.io/one-neuron/trailer/) |
+| 🏠 | **Prototype 1** — *the original* | Godot 4.7.2, 2.5D pixel art, twenty days, houses, children, wolves, seasons | [`prototype-1/`](prototype-1) in this repo · branch [`2.5d`](https://github.com/Avdh512/one-neuron/tree/2.5d) | [one-neuron-2-5d.surge.sh](https://one-neuron-2-5d.surge.sh) |
+| 🧊 | **One Neuron 3D** | Godot, a true 3D valley with modelled trees, characters and houses | branch [`3d`](https://github.com/Avdh512/one-neuron/tree/3d) | [one-neuron-3d.surge.sh](https://one-neuron-3d.surge.sh) |
+
+All three share one premise: six villagers, one artificial neuron each, and faith as something you **teach** rather than set. Six Embers is the tightest telling of it — a campfire, twelve nights, seven acts, weather, and a 400-run study of what actually keeps a fire alive.
+
+---
+
 ## ✨ Features
 
-- 🧠 **One real neuron per villager** — eight inputs, eight weights, a bias, `y = σ(z)`. Faith is the output, not a number someone wrote
-- 🔁 **Learning by witnessing** — true omens raise faith, failed omens lower it, great miracles teach twice as hard, silence teaches nothing and an absent god is slowly disbelieved
-- 🔍 **Read the mind** — a *why?* view sorts `w[i]·x[i]` by influence, a learning flash shows every before/after, a dawn faith graph and an eight-event story belong to each villager, and two minds can be compared side by side
-- 🎭 **Six acts, thirty presence** — omen, dream, small miracle, great miracle, punish and the best move, silence
-- 🏠 **A village that lives** — named folk claim and build their own homes, smoke rises from finished chimneys, children are watchful for two days and then inherit weights, names and a title
-- 🎭 **Rumours, promises and a doubter** — a false omen spreads distrust, an omen can demand a miracle before a timer, and a charismatic traveller arrives on day 8 with negative weights
-- 🍂 **Four seasons** — spring regrowth, summer hunger, the autumn harvest and a colder, hungrier winter with more wolves, plus seasonal foliage, snow and ambient life
-- 🏘 **A built village** — six homes are pre-claimed on spaced plots around the plaza; villagers gather wood, build them through three stages, and mine stone for the communal shelter
-- 🪨 **Stone** — rocks are a real resource; the mine action fills the stone store and the final shelter stage consumes it
-- 🗿 **A central obelisk** — a 60 × 40 valley with a two-axis camera and a humming stone north of the plaza that periodically wakes the bushes around it
-- 🏠 **Homes that render** — the house sprites are in the atlas again, with construction and finished states
-- 🐺 **Real pressure** — wolves at night, rain, fever, starvation, cold; faith makes them obedient and useless, survival makes them capable and skeptical
-- 🌗 **A 2.5D valley** — y-sorted props with height and baked shadows, a light rim on every villager, rain, two-phase water, winter snow, warm home windows, a dithered night, one shader light pass, and a dawn-to-dusk tint
-- 💾 **Runs that come back** — save and resume replays the seed plus the exact command list, and the save test asserts the same state hash
-- ⏩ **Play at your pace** — 1×, 2× and 4× speed, observer mode, and the seed on every result
-- 🔬 **Instrumented** — the 15-minute play study, telemetry and every figure are in [`RESEARCH.md`](RESEARCH.md)
-- 🎯 **Deterministic** — same seed + same commands = the same state hash, tested; the simulation is plain `RefCounted` with no Node dependency
-- 🖼 **16 colours, no gradients** — every pixel is one of sixteen hex values, and the generator asserts the divine cyan never leaks
-- ⚡ **No addons, no backend** — Godot 4.7.2 standard build, Compatibility renderer, web-first
+- 🧠 **One real neuron per villager** — eight inputs, eight weights, a bias, `y = σ(z)`. Trust is the output, never a scripted mood
+- 🔁 **Learning by witnessing** — every act and every event is a lesson; the inputs are snapshotted at the moment it is witnessed
+- 🎚 **The band is the game** — below 0.38 they turn their back, above 0.72 they kneel and pray instead of carrying wood. Belief has an optimum
+- ⚡ **Seven acts** — Flare, Omen, Warmth, Ash, Kindling, Speak and Silence; miracles overshoot, promises must be kept
+- 🔍 **Read the mind** — click anyone for the eight rows, *WHY?* sorts by influence, sparkline and last lessons included
+- 🌧 **Weather and a twelve-night curve** — clear, wind, rain and frost (from night 6), with a drain ramp that kills late
+- 🎥 **A slow camera** — drift, a lean toward whoever you are reading, and a punch-in on miracles
+- 🖼 **Hand-built pixel art** — 480×270 canvas, six villager sprites drawn as row spans, a procedural fire, no image files
+- 🔊 **Synthesised night** — fire, wind, drone and chimes generated with WebAudio, no samples
+- 💾 **Seeded runs** — same seed + same commands = same state hash; `?seed=` makes any run shareable
+- 🎬 **A launch trailer** — 48 seconds, drawn and scored in code, in [`trailer/`](trailer)
+- ⚡ **Zero dependencies** — no npm, no framework, no backend, no tracking
 
 ## 🎮 Controls
 
-| Input | Action |
+| Key | Action |
 |:---:|---|
-| <kbd>1</kbd>–<kbd>6</kbd> / click | Pick an act |
-| <kbd>click</kbd> / <kbd>tap</kbd> a villager | Target it (tap twice on touch to confirm) |
-| <kbd>Tab</kbd> | Cycle the selected villager |
-| <kbd>W</kbd> / tap the portrait | Why? — sort the inputs by influence |
-| <kbd>C</kbd> / tap <kbd>WHY</kbd> then <kbd>CMP</kbd> | Compare two villagers' weights |
-| <kbd>Space</kbd> | Pause (speed, observer, save) |
-| <kbd>−</kbd> / <kbd>=</kbd> | Speed 1× / 2× / 4× |
-| <kbd>O</kbd> | Observer mode (actions off) |
-| <kbd>Esc</kbd> / right-click | Cancel targeting, or pause |
-| <kbd>P</kbd> | Performance HUD |
-| <kbd>M</kbd> / <kbd>F</kbd> | Mute / reduce flashing |
-| Pause → <kbd>RENAME FOLK</kbd> | Rename anyone |
-| Pause → <kbd>SAVE RUN</kbd> | Resume from the title screen |
+| <kbd>1</kbd>–<kbd>7</kbd> | act: Flare · Omen · Warmth · Ash · Kindling · Speak · Silence |
+| <kbd>Click</kbd> / <kbd>Tab</kbd> | select a villager, open their mind |
+| <kbd>W</kbd> | WHY? — sort the eight rows by what is moving them |
+| <kbd>Space</kbd> | pause |
+| <kbd>S</kbd> | speed 1× / 2× / 3× |
+| <kbd>M</kbd> | mute |
+| <kbd>H</kbd> | the rules card |
+| <kbd>R</kbd> | restart |
+| <kbd>Esc</kbd> | deselect |
+| <kbd>Enter</kbd> | confirm an overlay button |
 
-Everything works with mouse, keyboard or touch; nothing is hover-only, and no state is carried by colour alone.
-
-## ⚡ The six acts
+## ⚡ The seven acts
 
 | Key | Act | Cost | What it does |
-|:---:|:---|:---:|:---|
-| <kbd>1</kbd> | Omen | 4 | A glyph and a fixed phrase; resolves in 15 s, 1 in 5 lies |
-| <kbd>2</kbd> | Dream | 3 | Applies overnight; the target wakes with charisma 1.0 |
-| <kbd>3</kbd> | Small miracle | 5 | Relights the fire, stops the rain, or fills the nets |
-| <kbd>4</kbd> | Great miracle | 12 | Kills a wolf, breaks a fever, or fills the altar |
-| <kbd>5</kbd> | Punish | 8 | Blights the store, wounds someone, or dries the well |
-| <kbd>6</kbd> | Silence | 0 | Nothing. Often the best move — but an absent god is slowly disbelieved. |
+|:---:|---|:---:|---|
+| <kbd>1</kbd> | **Flare** | 2 | Every witness learns *the flame answered* (target 1.0). Fastest way to lift a doubter — and the fastest way to make a zealot. |
+| <kbd>2</kbd> | **Omen** | 3 | A promise: three logs in twenty seconds. Kept → everyone learns 0.60. Broken → everyone learns the god lied (0.04). Read the circle before you promise. |
+| <kbd>3</kbd> | **Warmth** | 2 | Bread and blankets. Raises satiety, teaches nothing. |
+| <kbd>4</kbd> | **Ash** | 3 | Humbles one believer (target 0.05) and costs the fire 8 fuel. The scalpel for a zealot. |
+| <kbd>5</kbd> | **Kindling** | 1 | One dry bundle: a guaranteed carried log and **no lesson**. Buys time, never fixes the reason. |
+| <kbd>6</kbd> | **Speak** | 3 | The selected villager testifies; everyone in earshot copies *their* trust. A doubter cools zealots, a zealot inflames doubters. |
+| <kbd>7</kbd> | **Silence** | 0 | Do nothing. Often correct. Always free. |
 
-An omen sometimes carries a **promise**: cast the named small or great miracle before the timer fades. A kept promise teaches the valley harder; a broken one teaches it the other way.
+## 🧠 Under the hood
 
-## 💾 Saving
-
-Pause → <kbd>SAVE RUN</kbd> stores the seed and the exact command list in
-`user://save.json`. The game also autosaves at every dawn. The title screen then
-offers <kbd>CONTINUE</kbd>, which replays those commands to the saved tick in
-small chunks behind a loading bar, so a long run never freezes the window.
-Saves carry a rules-and-map fingerprint: after a balance or map change, an old
-save is refused instead of replaying into a different valley. The test suite
-asserts that a restored run has the same `state_hash()`.
-
-## 🧠 The neuron, exactly
+- **The neuron** — `z = b + Σ w[i]·x[i]`, `y = 1 / (1 + e^-z)`, `w[i] += LR · gain · (target − y) · x[i]`, `b += …`, `LR = 0.40`, weights clamped to ±3
+- **Eight inputs** — warmth, hunger, recent miracle, omen truth, neighbours' mean trust, firelight, loneliness, the voice of the last speaker
+- **Behaviour** — one decision every 1.7 s. Doubt (< 0.38) sits turned away, tending (0.38–0.72) cuts wood and carries logs, zeal (> 0.72) prays. Zealots do not carry wood
+- **The fire** — ~62 seconds a night, 12 nights. Drain starts near 1.6 fuel/s, rises every night and is multiplied by wind and weather
+- **The economy** — logs come from a treeline, wood is spent one log per feed, embers regenerate at dawn from mean trust and how many are actually tending
+- **Rendering** — pure Canvas 2D at 480×270, pixel-snapped, nearest-neighbour upscale, y-sorted scene, multiply-tinted sprites by firelight
+- **Deterministic** — the simulation is plain data (`js/sim.js`), no DOM; it runs identically in the browser, the tests and the balance bot
 
 ```
-z    = b + Σ w[i]·x[i]          i = 0..7
-y    = 1 / (1 + exp(-z))         # faith
+z    = b + Σ w[i]·x[i]
+y    = 1 / (1 + exp(-z))          # trust
 err  = target - y
-w[i] += LR · err · x[i]          # LR = 0.06, clamp ±3
-b    += LR · err
+w[i] += LR · gain · err · x[i]
+b    += LR · gain · err
 ```
-
-| i | Feature | Value |
-|:---:|:---|:---|
-| 0 | fear | fear / 100 |
-| 1 | hunger | (100 − satiety) / 100 |
-| 2 | recent miracle | 1 for 20 s after witnessing one |
-| 3 | omen fulfilled | 1 true · 0 false · 0.5 pending or none |
-| 4 | peer faith | mean faith of others within 12 tiles |
-| 5 | trust | trust in the highest-faith other |
-| 6 | loneliness | 1 − neighbours within 15 tiles / 3, clamped |
-| 7 | charisma | charisma of the last villager who spoke about you |
-
-At most one update per villager every 2 s; the strongest pending event wins. Miracles and deaths snapshot the eight inputs at the moment they are witnessed. An omen snapshots at **resolution**, because the label itself is `x[3]`: a failed omen is learned with `omen = 0`, a true one with `omen = 1`, and the learner's trust is already updated.
-
-The starving convert who prays instead of eating, the faith cascade, the lasting skeptic and the accidental prophet are not scripted. They fall out of those eight numbers.
 
 ## 🔍 Reading a mind
 
+Click a villager and the panel shows the actual state the neuron uses:
+
 | Where | What you see |
-|:---|:---|
-| The eight rows | feature bar `x[i]`, weight bar `w[i]`, and the signed weight |
-| Tap the portrait / <kbd>W</kbd> | **WHY** sorts `w[i]·x[i]` by influence, and shows the bias and `z` |
-| <kbd>C</kbd> or footer <kbd>CMP</kbd> | two villagers' weights in the same row, bone vs fire |
-| A learning flash | old faith → new faith, and every changed weight lights up |
-| Tap <kbd>LOG</kbd> | the selected villager's dawn faith graph and last eight events |
-
-<img src="docs/screenshot_why.png" width="620" alt="Why view: the eight contributions sorted by influence">
-
-Nothing here changes the simulation. The panel reads the same state the neuron uses.
-
-## 🔬 Research
-
-A 15-minute instrumented play session, its telemetry, the bug list, and a 40-seed re-test of the 1.1 rules are written up in **[RESEARCH.md](RESEARCH.md)** — with figures generated from the raw `run.json`.
-
-Headline: in the 1.1 40-seed re-test, doing nothing wins **2.5 %**, spamming every affordable act wins **42.5 %**, and the mixed strategy wins **62.5 %** — the first build where silence is a losing strategy and an active god has to keep working for it.
+|---|---|
+| the eight rows | feature value `x[i]`, weight `w[i]`, and the signed contribution `w[i]·x[i]` |
+| **WHY?** | the same rows sorted by what is moving them right now, plus `z` |
+| the trust bar | the two tick marks are the doubt and zeal thresholds |
+| the sparkline | their trust across the nights |
+| the events | the last lessons and which way each pushed them |
+| the badge | `1 neuron · 8 inputs · bias · σ(z)` |
 
 ## 🚀 Quick start
-
-Requires **Godot 4.7.2 stable** (standard build, not .NET).
 
 ```bash
 git clone https://github.com/Avdh512/one-neuron.git
 cd one-neuron
-godot --headless --editor --quit     # first import
-godot --path .                        # play
+start index.html        # Windows — the game is pure static files
+# or serve it
+python -m http.server 8080
 ```
 
-Tests and the balance bot:
-
-```bash
-godot --headless -s tests/run_tests.gd   # 52 checks
-godot --headless -s tests/bot.gd         # 50 seeds x 3 strategies
-python tools/balance.py --seeds 200      # the same bot, split across processes
-godot --path . -s tools/playtest.gd      # 15 min session with telemetry
-```
+> No build step, no `npm install`. Open `index.html` and click BEGIN. Click **▶ WATCH THE TRAILER** on the title screen for the 48-second cut.
 
 ## 🌍 Deploy
 
-Live at **[avdh512.github.io/one-neuron](https://avdh512.github.io/one-neuron/)**.
-Every push to `main` runs the tests, exports the web build, injects the loading
-screen and deploys to Pages (`.github/workflows/deploy.yml`).
+Live at **[avdh512.github.io/one-neuron](https://avdh512.github.io/one-neuron/)** (GitHub Pages, served from `main`) ·
+mirrored at **[one-neuron.surge.sh](https://one-neuron.surge.sh)** (Surge) ·
+trailer at **[avdh512.github.io/one-neuron/trailer](https://avdh512.github.io/one-neuron/trailer/)**.
 
 ```bash
-godot --headless --export-release "Web" build/web/index.html
-python tools/check_pack.py build/web/index.pck
-godot --headless --main-pack build/web/index.pck -s "$PWD/tools/check_export.gd"
-python tools/polish_web.py build/web/index.html
+npx surge . one-neuron.surge.sh
 ```
 
-The two checks are also CI steps: the deploy fails if `data/map.txt` is missing
-from the pack or if the packed map has no trees.
+CI runs the 53 self-checks and the balance bot on every push (`.github/workflows/test.yml`).
 
-## 🗺 How a run works
+## 🔬 Research
+
+A 400-run study — 100 runs per policy through the real simulation — is written up in **[docs/RESEARCH.md](docs/RESEARCH.md)** with charts generated from `docs/study.json`.
+
+| Policy | Wins | Mean nights | Tending time |
+|---|--:|--:|--:|
+| always silent | 6/100 (6%) | 7.5 | 71% |
+| flare spam | 25/100 (25%) | 6.0 | 51% |
+| ritual: omen whenever possible | 38/100 (38%) | 9.3 | 85% |
+| **adaptive: read the band** | **55/100 (55%)** | **11.2** | **99%** |
+
+The study also found a real bug: the omen's original window (4 logs in 15 s) was unkeepable, so the promise was widened to 3 logs in 20 s and the late drain ramp retuned.
+
+```
+node tools/tests.js        # 53 self-checks
+node tools/study.js 100    # 400 runs → docs/study.json + 4 svg charts
+node tools/balance.js 100  # three-policy sanity bot
+```
+
+## 🗺 How a night works
 
 ```mermaid
 flowchart LR
-  A[🌅 dawn] --> B[🧠 each villager scores 14 actions]
-  B --> C[🚶 walks the best one]
-  C --> D{act succeeds?}
-  D -- seen --> E[✏️ neuron learns<br/>target 1 or 0]
-  D -- not seen --> F[🤷 no update]
-  E --> G[🌙 night · wolves]
-  F --> G
-  G --> H[🏠 homes shelter the faithful]
-  H --> I[👶 births at dawn]
+  A[🌙 night falls] --> B[🧠 each villager reads 8 inputs]
+  B --> C{trust band}
+  C -- "< 0.38" --> D[🙈 turns away]
+  C -- "0.38 – 0.72" --> E[🪵 cuts wood · carries logs]
+  C -- "> 0.72" --> F[🙏 prays · carries nothing]
+  E --> G[🔥 fire gets a log]
+  G --> H{dawn?}
+  D --> H
+  F --> H
+  H -- "fuel > 0" --> I[✨ embers from belief]
   I --> A
-  style A fill:#2f4a32,stroke:#8a9a52,color:#d9d4c7
-  style E fill:#24405c,stroke:#39d0d8,color:#d9d4c7
-  style G fill:#2a2438,stroke:#4a4458,color:#d9d4c7
+  H -- "fuel = 0" --> J[🕯 the fire went out]
+  style A fill:#12102a,stroke:#4a4a8a,color:#d9d4c7
+  style E fill:#3a2a14,stroke:#ffb648,color:#d9d4c7
+  style F fill:#2a2438,stroke:#8b85a2,color:#d9d4c7
+  style J fill:#2a1212,stroke:#b04a3a,color:#d9d4c7
 ```
 
-## 📊 Balance at a glance
+## 🧱 Repository layout
 
-| Strategy (40 seeds) | Wins | Mean faith |
-|:---|:---:|:---:|
-| always silent | 1/40 (2.5 %) | 0.24 |
-| spam every affordable act | 17/40 (42.5 %) | 0.56 |
-| mixed | **25/40 (62.5 %)** | 0.71 |
+```
+one-neuron/
+├── index.html            ← current version: Six Embers
+├── js/                   neuron · sim · art · folk · render · ui · audio · main
+├── css/                  pixel UI
+├── assets/font/          Silkscreen (OFL)
+├── docs/                 RESEARCH.md · study.json · charts · screenshot
+├── trailer/              the 48-second launch trailer (index.html + mp4 + stills)
+├── tools/                tests · study · analyze · balance · sweeps
+├── prototype-1/          ← Prototype 1: the original Godot 4.7.2 build
+│   ├── project.godot · main.gd · sim/ · view/ · ui/ · data/ · assets/
+│   └── README.md         the original README
+└── .github/workflows/    tests + balance bot
+```
 
-## 🧾 Assumptions and deviations
+## 🏠 Prototype 1 and the 3D build
 
-The README of the build log lives in [`RESEARCH.md#7-bugs-and-deviations`](RESEARCH.md). The short version:
+**Prototype 1** is the original One Neuron, kept in [`prototype-1/`](prototype-1): Godot 4.7.2, hand-drawn pixel art, y-sorted upright props, a shader night, twenty days, six named folk who claim and build their own homes, children who inherit weights, a day-8 doubter, four seasons, wolves, stone, and a 60 × 40 valley. It is deterministic and covered by 52 checks. Play it at **[one-neuron-2-5d.surge.sh](https://one-neuron-2-5d.surge.sh)**.
 
-- health regenerates slowly when fed and warm; the spec had no healing
-- eating gets an urgency nudge below satiety 22, otherwise `gather` always outscores `eat`
-- gathering stops when the shared store is full
-- named villagers, personal homes and births were added at the owner's request, over the original "no named characters" rule
-- `bias_offset` ships at −1.0 and a wolf bite is 18, both tuned with the bot
-- omen cost 4, one lie in five, no overlapping omens; doubt drift and believer-only births are the 1.1 rebalance
-- promises, rumours, the day-8 doubter and four seasons are roadmap additions
-
-## 🧭 Two builds, one valley
-
-This repository carries two takes on the same premise:
-
-| Branch | Look | Play it |
-|:---|:---|:---|
-| **main / 2.5d** | hand-drawn pixel art, y-sorted upright props, shader night | [Pages](https://avdh512.github.io/one-neuron/) · [Surge mirror](https://one-neuron-2-5d.surge.sh) |
-| **3d** | true 3D valley with modelled trees, characters and houses | [Surge](https://one-neuron-3d.surge.sh) · [branch](https://github.com/Avdh512/one-neuron/tree/3d) |
-
-The 2.5D build on GitHub Pages is the canonical one and always has the newest
-export; the Surge mirrors are copies and may lag a deploy behind.
+**One Neuron 3D** is the same premise rebuilt in true 3D on the [`3d`](https://github.com/Avdh512/one-neuron/tree/3d) branch: modelled trees, characters and houses. Play it at **[one-neuron-3d.surge.sh](https://one-neuron-3d.surge.sh)**.
 
 ## 🌱 Standing on the shoulders of a valley
 
 <div align="center">
 
-**Engine** — [Godot 4.7.2](https://godotengine.org) · **Font** — [Silkscreen](https://fonts.google.com/specimen/Silkscreen) by Jason Kottke (OFL)
+**Engine (Six Embers)** — none · plain Canvas 2D and WebAudio
+<br><sub>no framework, no bundler, no network calls</sub>
+
 <br>
-**Art and audio** — generated by `tools/make_assets.py`, no third-party sprites or samples
-<br>
+
+**Font** — [Silkscreen](https://fonts.google.com/specimen/Silkscreen) by Jason Kottke (SIL Open Font License)
+<br><sub>the only third-party file in the repository</sub>
+
+<br><br>
+
 **Made with care by [Avdh512](https://github.com/Avdh512)**
 
 <br>
 
 <a href="https://opencode.ai"><img src="https://img.shields.io/badge/Built_with-OpenCode-111111?style=for-the-badge&logo=terminal&logoColor=white" alt="OpenCode"></a>
-<a href="https://deepseek.com"><img src="https://img.shields.io/badge/Model-DeepSeek_V4.1_Flash_1017_(high)-4D6BFE?style=for-the-badge&logo=openai&logoColor=white" alt="DeepSeek V4.1 Flash 1017"></a>
 
 <br><br>
 
-**License** — [MIT](LICENSE) · **Credits** — [CREDITS.md](CREDITS.md) · **Security** — none needed, it is a static page
+**License** — [MIT](LICENSE) · **Trailer** — [trailer/](trailer) · **Research** — [docs/RESEARCH.md](docs/RESEARCH.md)
 
 </div>
 
@@ -287,7 +262,7 @@ export; the Surge mirrors are copies and may lag a deploy behind.
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:39d0d8,100:2f4a32&height=90&section=footer" width="100%" alt="footer">
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:FFB648,100:39D0D8&height=90&section=footer" width="100%" alt="footer">
 
 <sub>⭐ If the valley made you feel something, star the repo — belief is contagious.</sub>
 

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six Embers — launch trailer</title>
+<style>
+  :root { --ink:#0a0912; --night:#121020; --stone:#3a3550; --ash:#8b85a2; --bone:#cfc7b4;
+          --linen:#f0e9d8; --fire:#ffb648; --cyan:#6fe3d4; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--ink); color:var(--bone);
+               font:16px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 20px 72px; }
+  .kicker { color: var(--cyan); letter-spacing: .22em; font-size: 12px; text-transform: uppercase; }
+  h1 { font-size: clamp(30px, 6vw, 58px); line-height: 1.02; margin: 14px 0 6px; letter-spacing: .02em; }
+  h1 em { color: var(--fire); font-style: normal; }
+  .sub { color: var(--ash); margin: 0 0 26px; }
+  .frame { position: relative; border: 1px solid var(--stone); background: #000; }
+  video { display:block; width:100%; height:auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; }
+  a.btn { display:inline-block; padding: 10px 16px; border: 1px solid var(--stone); color: var(--linen);
+          text-decoration:none; letter-spacing:.08em; font-size: 13px; text-transform: uppercase; }
+  a.btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  a.btn.primary { background: var(--fire); border-color: var(--fire); color: #1a1206; }
+  h2 { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--cyan);
+       margin: 46px 0 14px; font-weight: 400; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .grid a { display:block; border:1px solid var(--stone); }
+  .grid img { display:block; width:100%; height:auto; }
+  .notes { color: var(--ash); font-size: 13px; }
+  .notes b { color: var(--bone); font-weight: 400; }
+  footer { margin-top: 40px; color: var(--stone); font-size: 12px; }
+  footer a { color: var(--ash); }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Avdh512 presents</div>
+  <h1>Six <em>Embers</em></h1>
+  <p class="sub">A fake god with a fire to keep. Six villagers, one artificial neuron each, twelve nights. 48 s launch trailer.</p>
+
+  <div class="frame">
+    <video controls playsinline preload="metadata" poster="stills/02_the_clearing.png">
+      <source src="six-embers-trailer-1080p.mp4" type="video/mp4">
+      Your browser cannot play the trailer. <a href="six-embers-trailer-1080p.mp4">Download it instead.</a>
+    </video>
+  </div>
+
+  <div class="row">
+    <a class="btn primary" href="https://avdh512.github.io/one-neuron/">Play the game</a>
+    <a class="btn" href="https://github.com/Avdh512/one-neuron">Game source</a>
+    <a class="btn" href="six-embers-trailer-share.mp4">Smaller file</a>
+  </div>
+
+  <h2>Frames</h2>
+  <div class="grid">
+    <a href="stills/01_cold_open.png"><img src="stills/01_cold_open.png" alt="Six villagers. One fire."></a>
+    <a href="stills/02_the_clearing.png"><img src="stills/02_the_clearing.png" alt="The clearing"></a>
+    <a href="stills/03_the_mind.png"><img src="stills/03_the_mind.png" alt="Eight inputs, one sigmoid"></a>
+    <a href="stills/04_the_band.png"><img src="stills/04_the_band.png" alt="The trust band"></a>
+    <a href="stills/05_seven_acts.png"><img src="stills/05_seven_acts.png" alt="Seven acts"></a>
+    <a href="stills/06_act_seven.png"><img src="stills/06_act_seven.png" alt="Act seven: silence"></a>
+    <a href="stills/07_the_turn.png"><img src="stills/07_the_turn.png" alt="The god is the reason the fire dies"></a>
+    <a href="stills/08_the_loss.png"><img src="stills/08_the_loss.png" alt="The fire went out"></a>
+    <a href="stills/09_end_card.png"><img src="stills/09_end_card.png" alt="End card"></a>
+  </div>
+
+  <h2>Notes</h2>
+  <p class="notes">
+    Drawn and scored in code on the game's own 480×270 grid, in its palette. Three shots are real gameplay
+    captured from the live build — villagers tending the fire in the wind, and a Flare. The score is
+    synthesised: wind, a 55 Hz drone, a fire bed, a hard stop at 22 s and the hit at 25 s.<br><br>
+    <b>Checks:</b> 12/12 cuts on the beat grid · story arc 6/6 · 0 text defects · 0 dead beats ·
+    −13.9 LUFS, true peak −0.8 dBFS.
+  </p>
+
+  <footer>Made with care by <a href="https://github.com/Avdh512">Avdh512</a> · MIT · cut in OpenCode</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>sprite sheet</title>
+<style>
+  body { margin: 0; background: #171326; color: #cfc7b4; font-family: monospace; }
+  canvas { image-rendering: pixelated; display: block; }
+</style></head>
+<body>
+<canvas id="c" width="1200" height="1420"></canvas>
+<script src="js/util.js"></script>
+<script src="js/neuron.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/art.js"></script>
+<script src="js/folk.js"></script>
+<script>
+  var c = document.getElementById('c'), g = c.getContext('2d');
+  g.fillStyle = '#171326'; g.fillRect(0, 0, 1200, 1420);
+  var poses = [['idle',0],['idle',1],['walk',0],['walk',1],['walk',2],['walk',3],['pray',0],['sit',0],['chop',0],['chop',1],['throw',0]];
+  var S = 5;
+  SIX.FOLK.forEach(function (f, i) {
+    var y0 = 20 + i * 232;
+    g.fillStyle = '#8b85a2'; g.font = '14px monospace';
+    g.fillText(f.name, 8, y0 + 16);
+    poses.forEach(function (p, j) {
+      var x = 90 + j * 92;
+      var sp = SIX.ART.sprite(f, p[0], p[1], 4, 0);
+      g.imageSmoothingEnabled = false; g.drawImage(sp, x, y0, 30 * S, 42 * S);
+      g.fillStyle = '#5e5678'; g.font = '11px monospace';
+      g.fillText(p[0] + p[1], x, y0 + 42 * S + 12);
+    });
+  });
+</script>
+</body></html>
+
+
+
+
+

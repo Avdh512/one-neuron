@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Six Embers — a fire to keep</title>
+<meta name="description" content="Six villagers, one artificial neuron each, one fire, twelve nights. A fake god with a hearth to keep.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage-wrap">
+    <canvas id="stage" width="480" height="270" aria-label="A moonlit clearing with a campfire and six villagers"></canvas>
+
+    <div id="hud">
+      <div id="topbar">
+        <div class="stat night">
+          <span class="lbl">NIGHT</span>
+          <span id="night" class="val">1</span><span class="sub">/12</span>
+        </div>
+        <div class="stat fuelstat">
+          <span class="lbl">FIRE</span>
+          <div class="bar"><i id="fuelbar"></i><b id="fuelmark"></b></div>
+          <span id="fuel" class="val small">60</span>
+        </div>
+        <div class="stat">
+          <span class="lbl">WOOD</span>
+          <span id="wood" class="val small">10</span>
+        </div>
+        <div class="stat">
+          <span class="lbl">EMBERS</span>
+          <span id="embers" class="val small">6</span>
+        </div>
+        <div class="stat sky">
+          <span class="lbl">SKY</span>
+          <span id="weather" class="val small">CLEAR</span>
+        </div>
+        <div class="spacer"></div>
+        <div class="stat nightclock"><span id="clock" class="val small">00:00</span></div>
+        <div class="buttons">
+          <button id="btn-help" class="icon" title="How to play (H)">?</button>
+          <button id="btn-speed" class="icon" title="Speed (S)">1×</button>
+          <button id="btn-mute" class="icon" title="Sound (M)">♪</button>
+          <button id="btn-pause" class="icon" title="Pause (Space)">❚❚</button>
+        </div>
+      </div>
+
+      <div id="toasts" aria-live="polite"></div>
+
+      <aside id="panel" class="hidden" aria-label="Villager mind">
+        <div class="panel-head">
+          <div class="who"><span id="p-name">Mara</span><span id="p-role">hood of red</span><span class="p-arch">1 neuron · 8 inputs · bias · σ(z)</span></div>
+          <div class="p-trust"><span id="p-trust">0.42</span><span id="p-band" class="chip">tending</span></div>
+          <button id="p-close" class="x" title="Close">×</button>
+        </div>
+        <div class="p-neuron">
+          <div class="p-zrow">
+            <span class="k">trust y</span>
+            <div class="bar wide"><i id="p-ybar"></i><b class="tick s"></b><b class="tick p"></b></div>
+            <span id="p-state" class="state">idle</span>
+          </div>
+          <div class="p-rows" id="p-rows"></div>
+          <div class="p-foot">
+            <button id="p-why" class="tiny">WHY?</button>
+            <span id="p-why-hint" class="hint">sorted by influence</span>
+            <span class="spacer"></span>
+            <span id="p-z" class="zval">z 0.00</span>
+          </div>
+        </div>
+        <div class="p-hist">
+          <canvas id="p-spark" width="164" height="34"></canvas>
+          <div class="p-events" id="p-events"></div>
+        </div>
+      </aside>
+
+      <div id="actbar">
+        <div class="acts" id="acts"></div>
+        <div id="hint" class="footer-hint">choose a villager, then an act</div>
+      </div>
+
+      <div id="overlay" class="show">
+        <div id="card"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/util.js"></script>
+<script src="js/neuron.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/art.js"></script>
+<script src="js/folk.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
+
