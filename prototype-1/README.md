@@ -10,7 +10,7 @@
 Six villagers (and their children), one artificial neuron each, twenty days in a cold valley.<br>
 Their faith is the output — and you are the only thing that teaches it.</p>
 
-<a href="https://avdh512.github.io/one-neuron/">
+<a href="https://one-neuron-2-5d.surge.sh/">
   <img src="https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-GitHub%20Pages-39d0d8?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Play now">
 </a>
 <a href="https://github.com/Avdh512/one-neuron/blob/main/RESEARCH.md">
@@ -40,7 +40,7 @@ Their faith is the output — and you are the only thing that teaches it.</p>
 
 <br><br>
 
-<a href="https://avdh512.github.io/one-neuron/"><b>Live 2.5D</b></a> &nbsp;·&nbsp;
+<a href="https://one-neuron-2-5d.surge.sh/"><b>Live 2.5D</b></a> &nbsp;·&nbsp;
 <a href="https://one-neuron-2-5d.surge.sh"><b>Mirror</b></a> &nbsp;·&nbsp;
 <a href="https://one-neuron-3d.surge.sh"><b>3D build</b></a> &nbsp;·&nbsp;
 <a href="RESEARCH.md"><b>Research</b></a> &nbsp;·&nbsp;
@@ -201,7 +201,7 @@ godot --path . -s tools/playtest.gd      # 15 min session with telemetry
 
 ## 🌍 Deploy
 
-Live at **[avdh512.github.io/one-neuron](https://avdh512.github.io/one-neuron/)**.
+Live at **[one-neuron-2-5d.surge.sh](https://one-neuron-2-5d.surge.sh/)**.
 Every push to `main` runs the tests, exports the web build, injects the loading
 screen and deploys to Pages (`.github/workflows/deploy.yml`).
 
@@ -260,7 +260,7 @@ This repository carries two takes on the same premise:
 
 | Branch | Look | Play it |
 |:---|:---|:---|
-| **main / 2.5d** | hand-drawn pixel art, y-sorted upright props, shader night | [Pages](https://avdh512.github.io/one-neuron/) · [Surge mirror](https://one-neuron-2-5d.surge.sh) |
+| **main / 2.5d** | hand-drawn pixel art, y-sorted upright props, shader night | [Pages](https://one-neuron-2-5d.surge.sh/) · [Surge mirror](https://one-neuron-2-5d.surge.sh) |
 | **3d** | true 3D valley with modelled trees, characters and houses | [Surge](https://one-neuron-3d.surge.sh) · [branch](https://github.com/Avdh512/one-neuron/tree/3d) |
 
 The 2.5D build on GitHub Pages is the canonical one and always has the newest
