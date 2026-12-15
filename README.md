@@ -21,6 +21,10 @@ You cannot lift a log. <strong>They can.</strong> Keep the fire alive for twelve
 
 <br>
 
+<a href="https://avdh512.github.io/one-neuron/trailer/"><img src="https://img.shields.io/badge/%E2%96%B6_WATCH-THE-TRAILER-ffb648" alt="Trailer"></a>
+
+<br>
+
 <img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=600&size=19&pause=1100&color=FFB648&center=true&vCenter=true&width=560&lines=faith+is+learned%2C+not+given;one+neuron+per+villager;too+much+belief+and+nobody+carries+wood;twelve+nights+in+a+cold+valley" alt="typing animation">
 
 <br>
