@@ -1,5 +1,7 @@
 # Six Embers — a 400-run play study
 
+> **Web version:** [avdh512.github.io/one-neuron/research](https://avdh512.github.io/one-neuron/research/) · mirror: [one-neuron.surge.sh/research](https://one-neuron.surge.sh/research/)
+
 **Question.** Does a god who reads the circle actually keep more fires than a
 god who performs miracles? And if belief is an output, how much of a run is
 decided by the eight weights and how much by the weather?

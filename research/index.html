@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six Embers — a 400-run play study · One Neuron research</title>
+<meta name="description" content="Does a god who reads the circle keep more fires than a god who performs miracles? 400 runs of Six Embers, instrumented.">
+<meta name="theme-color" content="#0b0912">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0912'/%3E%3Cpath d='M16 5c4 5 7 7 7 12a7 7 0 0 1-14 0c0-3 2-5 4-7 0 3 1 4 2 5 0-4 0-7 1-10z' fill='%23ffb648'/%3E%3C/svg%3E">
+<style>
+@font-face {
+  font-family: 'Silkscreen';
+  src: url('Silkscreen-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+:root {
+  --ink: #08070f;
+  --bg: #0b0912;
+  --panel: #131021;
+  --panel-2: #171326;
+  --line: #2a2440;
+  --line-2: #3b3358;
+  --bone: #e8dfca;
+  --text: #c9c1d6;
+  --dim: #8d85a4;
+  --faint: #5f5878;
+  --fire: #ffb648;
+  --fire-deep: #d9542a;
+  --cyan: #39d0d8;
+  --doubt: #6f86b8;
+  --zeal: #e8dfc8;
+  --bad: #e0837a;
+  --good: #9fe0a8;
+  --max: 1100px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 74px; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #1a1430 0%, transparent 60%),
+    radial-gradient(900px 500px at 90% 10%, rgba(255,140,50,0.07) 0%, transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font: 17px/1.7 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 28px; }
+
+/* ---------- nav ---------- */
+nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(11, 9, 18, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+nav .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
+.brand { font-family: 'Silkscreen', monospace; font-size: 14px; color: var(--bone); letter-spacing: 0.06em; white-space: nowrap; }
+.brand i { color: var(--fire); font-style: normal; }
+.links { display: flex; gap: 18px; margin-left: auto; font-size: 13.5px; }
+.links a { color: var(--dim); }
+.links a:hover { color: var(--bone); text-decoration: none; }
+.nav-play {
+  font-size: 13px; font-weight: 600; color: #1a1208; background: linear-gradient(180deg, #ffce7a, #ff9a34);
+  padding: 6px 14px; border-radius: 5px; white-space: nowrap;
+}
+.nav-play:hover { text-decoration: none; filter: brightness(1.08); }
+@media (max-width: 900px) { .links { display: none; } .nav-play { margin-left: auto; } }
+
+/* ---------- hero ---------- */
+header.hero { padding: 76px 0 34px; }
+.eyebrow {
+  font-family: 'Silkscreen', monospace; font-size: 11px; letter-spacing: 0.18em; color: var(--fire);
+  display: inline-flex; align-items: center; gap: 10px; text-transform: uppercase;
+}
+.eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--fire); display: inline-block; }
+h1 {
+  margin: 18px 0 0; color: var(--bone);
+  font-size: clamp(34px, 5.4vw, 62px); line-height: 1.04; letter-spacing: -0.025em; font-weight: 750;
+}
+h1 em { font-style: normal; color: var(--fire); }
+.lede { max-width: 760px; margin: 20px 0 0; font-size: clamp(17px, 1.6vw, 20px); color: #b7aec9; }
+.lede b { color: var(--bone); font-weight: 600; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 24px; font-size: 13.5px; color: var(--dim); }
+.meta-row span b { color: var(--text); font-weight: 600; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 11px 18px; border-radius: 6px; font-weight: 650; font-size: 14.5px; line-height: 1;
+  border: 1px solid var(--line-2); color: var(--bone); background: var(--panel-2); transition: border-color .15s, transform .05s, background .15s;
+}
+.btn:hover { text-decoration: none; border-color: var(--fire); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: linear-gradient(180deg, #ffce7a, #ff9a34); color: #1a1208; border-color: #ffdca0; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn kbd { font-family: 'Silkscreen', monospace; }
+.btn .sig { opacity: 0.7; font-size: 12px; }
+
+/* ---------- stat cards ---------- */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 40px; }
+@media (max-width: 860px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .stats { grid-template-columns: 1fr; } }
+.stat {
+  position: relative; overflow: hidden;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 16px;
+}
+.stat.win { border-color: rgba(255, 182, 72, 0.55); box-shadow: 0 0 0 1px rgba(255,182,72,0.08), 0 14px 40px rgba(255,140,50,0.08); }
+.stat .name { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+.stat .name i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.stat .big { font-family: 'Silkscreen', monospace; font-size: 40px; line-height: 1; margin-top: 12px; color: var(--bone); }
+.stat.win .big { color: var(--fire); }
+.stat .sub { font-size: 12.5px; color: var(--dim); margin-top: 10px; }
+.stat .bar { height: 4px; border-radius: 2px; background: #1d1830; margin-top: 14px; overflow: hidden; }
+.stat .bar i { display: block; height: 100%; border-radius: 2px; }
+.stat p { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: #9b93b3; }
+
+/* ---------- sections ---------- */
+section { padding: 54px 0 8px; }
+.sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+.sec-num { font-family: 'Silkscreen', monospace; font-size: 12px; color: var(--fire); letter-spacing: 0.1em; }
+h2 { margin: 0; color: var(--bone); font-size: clamp(24px, 2.8vw, 32px); letter-spacing: -0.02em; font-weight: 720; line-height: 1.15; }
+h3 { margin: 30px 0 8px; color: var(--bone); font-size: 18px; letter-spacing: -0.01em; }
+p { margin: 12px 0; }
+.sec-head + p, .sec-head + .sub { color: #a79ebd; max-width: 780px; }
+.muted { color: var(--dim); font-size: 14px; }
+
+.card {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 18px 0;
+}
+.card.figure { padding: 14px; }
+.card.figure img { display: block; width: 100%; height: auto; border-radius: 7px; }
+.card.figure figcaption { font-size: 13px; color: var(--dim); padding: 10px 8px 2px; }
+.grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; align-items: start; }
+@media (max-width: 880px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin: 16px 0; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 560px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); font-weight: 600; background: rgba(23,19,38,0.7); }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.hl td { background: rgba(255, 182, 72, 0.06); color: var(--bone); }
+tr.hl td:first-child { box-shadow: inset 2px 0 0 var(--fire); }
+.pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text); background: #1c1730; border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 10px; margin: 2px 4px 2px 0; white-space: nowrap; }
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.dot.fire { background: var(--fire); } .dot.cyan { background: var(--cyan); } .dot.doubt { background: var(--doubt); } .dot.zeal { background: var(--zeal); } .dot.good { background: var(--good); } .dot.bad { background: var(--bad); }
+
+/* findings */
+.findings { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+@media (max-width: 820px) { .findings { grid-template-columns: 1fr; } }
+.finding {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px 20px 16px; position: relative;
+}
+.finding .n { font-family: 'Silkscreen', monospace; font-size: 11px; color: var(--fire); letter-spacing: 0.1em; }
+.finding h4 { margin: 8px 0 6px; color: var(--bone); font-size: 17px; line-height: 1.3; letter-spacing: -0.01em; }
+.finding p { margin: 0; font-size: 14.5px; color: #a79ebd; line-height: 1.62; }
+.finding b { color: var(--text); font-weight: 600; }
+.finding.wide { grid-column: 1 / -1; }
+
+/* callout */
+.callout {
+  border-left: 3px solid var(--cyan); background: linear-gradient(90deg, rgba(57,208,216,0.07), rgba(57,208,216,0.0) 70%);
+  border-radius: 0 10px 10px 0; padding: 16px 20px; margin: 18px 0; color: #bdb5cf; font-size: 15.5px;
+}
+.callout b { color: var(--bone); }
+.quote {
+  margin: 34px 0 6px; padding: 22px 26px; border: 1px solid var(--line); border-radius: 12px;
+  font: italic 21px/1.5 Georgia, "Times New Roman", serif; color: var(--bone);
+  background: linear-gradient(180deg, rgba(23,19,38,0.7), rgba(19,16,33,0.7));
+}
+.quote small { display: block; margin-top: 10px; font: 12.5px ui-sans-serif, system-ui, sans-serif; font-style: normal; color: var(--dim); letter-spacing: 0.02em; }
+
+/* code */
+pre {
+  margin: 14px 0; padding: 16px 18px; background: #0a0812; border: 1px solid var(--line); border-radius: 10px;
+  color: #cfc7df; font: 13.5px/1.8 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-x: auto;
+}
+pre .c { color: var(--faint); } pre .k { color: var(--fire); } pre .s { color: var(--cyan); }
+code.inline { font: 13.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #1a152c; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: #d7cfe6; }
+
+ul.clean { margin: 10px 0 0; padding-left: 20px; }
+ul.clean li { margin: 8px 0; color: #a79ebd; }
+ul.clean li b { color: var(--text); }
+ol.steps { margin: 10px 0 0; padding-left: 22px; }
+ol.steps li { margin: 8px 0; color: #a79ebd; }
+ol.steps li b { color: var(--text); }
+
+/* before / after */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+@media (max-width: 720px) { .vs { grid-template-columns: 1fr; } }
+.vs .side { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: var(--panel); }
+.vs .side.bad { border-color: rgba(224,131,122,0.35); }
+.vs .side.good { border-color: rgba(159,224,168,0.35); }
+.vs .tag { font-family: 'Silkscreen', monospace; font-size: 10.5px; letter-spacing: 0.12em; color: var(--dim); }
+.vs .side.bad .tag { color: var(--bad); } .vs .side.good .tag { color: var(--good); }
+.vs h4 { margin: 8px 0 4px; color: var(--bone); font-size: 18px; }
+.vs p { margin: 4px 0 0; font-size: 14px; color: #a79ebd; }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 14px; }
+.kpi .v { font-family: 'Silkscreen', monospace; font-size: 22px; color: var(--bone); line-height: 1; }
+.kpi .l { font-size: 11.5px; color: var(--dim); margin-top: 6px; letter-spacing: 0.04em; }
+
+footer { margin-top: 70px; border-top: 1px solid var(--line); padding: 30px 0 46px; color: var(--dim); font-size: 13.5px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; }
+footer .brand { font-size: 13px; }
+footer a { color: #b8b0cd; }
+.toc-note { font-size: 13px; color: var(--faint); margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <span class="brand"><i>◆</i> ONE NEURON · RESEARCH</span>
+    <div class="links">
+      <a href="#abstract">Abstract</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#bands">Bands</a>
+      <a href="#findings">Findings</a>
+      <a href="#bug">The bug</a>
+      <a href="#limits">Limits</a>
+      <a href="#reproduce">Reproduce</a>
+    </div>
+    <a class="nav-play" href="https://avdh512.github.io/one-neuron/">▶ Play Six Embers</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">One Neuron · Research note · 400 runs</span>
+    <h1>Does a god who reads the circle keep more fires than a god who <em>performs miracles?</em></h1>
+    <p class="lede">We ran the real simulation <b>100 times per policy</b> — silent, flare-spam, blind omen ritual, and a policy that reads the trust band. The short answer: doing nothing wins <b>6%</b> of runs, spamming flares wins <b>25%</b>, blindly promising omens wins <b>38%</b>, and playing the band wins <b>55%</b> while spending the fewest embers per win.</p>
+    <div class="meta-row">
+      <span><b>400</b> runs</span>
+      <span><b>4</b> policies × <b>100</b> seeds</span>
+      <span><b>12</b> nights each</span>
+      <span>generated <b>2026-12-14</b></span>
+      <span>source <b>docs/study.json</b></span>
+    </div>
+    <div class="cta">
+      <a class="btn primary" href="https://avdh512.github.io/one-neuron/">▶ Play Six Embers</a>
+      <a class="btn" href="https://avdh512.github.io/one-neuron/trailer/">Watch the trailer</a>
+      <a class="btn" href="https://github.com/Avdh512/one-neuron/blob/main/docs/RESEARCH.md">Markdown version</a>
+      <a class="btn" href="https://github.com/Avdh512/one-neuron/blob/main/docs/study.json">Raw data <span class="sig">study.json</span></a>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="name"><i class="dot doubt"></i>idle · never acts</div>
+        <div class="big">6%</div>
+        <div class="sub">6 / 100 wins · 95% CI 3–13%</div>
+        <div class="bar"><i style="width:6%;background:#6f86b8"></i></div>
+        <p>The valley is a machine you can break, not one that fails without you.</p>
+      </div>
+      <div class="stat">
+        <div class="name"><i class="dot" style="background:#8f7fb5"></i>flare · every chance</div>
+        <div class="big">25%</div>
+        <div class="sub">25 / 100 wins · 95% CI 18–34%</div>
+        <div class="bar"><i style="width:25%;background:#8f7fb5"></i></div>
+        <p>27% of villager-time is spent praying. Miracles overshoot the band.</p>
+      </div>
+      <div class="stat">
+        <div class="name"><i class="dot cyan"></i>ritual · omen whenever</div>
+        <div class="big">38%</div>
+        <div class="sub">38 / 100 wins · 95% CI 29–48%</div>
+        <div class="bar"><i style="width:38%;background:#39d0d8"></i></div>
+        <p>Keeps 80% of its promises — and the broken 20% leaves 15% of time in doubt.</p>
+      </div>
+      <div class="stat win">
+        <div class="name"><i class="dot fire"></i>adaptive · reads the band</div>
+        <div class="big">55%</div>
+        <div class="sub">55 / 100 wins · 95% CI 45–64%</div>
+        <div class="bar"><i style="width:55%;background:linear-gradient(90deg,#ffb648,#ff9a34)"></i></div>
+        <p>99% of villager-time in the tending band. 10.8 wins per 100 embers.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="abstract">
+    <div class="sec-head"><span class="sec-num">00</span><h2>Abstract</h2></div>
+    <p>Six Embers gives each villager one artificial neuron and makes its output — trust in the fire — decide whether that villager carries wood. We instrumented the simulation and played 400 complete runs: 100 seeds under each of four policies, from complete silence to a band-aware caretaker. Every figure on this page is derived from <code class="inline">docs/study.json</code>; the charts and tables are generated by <code class="inline">tools/study.js</code>, not drawn by hand.</p>
+    <figure class="card figure">
+      <img src="screenshot.png" alt="Six Embers — a rainy night in the clearing: six villagers around a campfire, cabins with lit windows, a carved totem">
+      <figcaption>Six Embers, night one in the rain: six villagers, one fire, one neuron each.</figcaption>
+    </figure>
+    <blockquote class="quote">“Faith is the output of a sigmoid you cannot see.”<small>— One Neuron</small></blockquote>
+  </section>
+
+  <section id="method">
+    <div class="sec-head"><span class="sec-num">01</span><h2>Setup</h2></div>
+    <div class="grid-2">
+      <div>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr><td>Runs</td><td><b>100 per policy</b>, 400 runs total</td></tr>
+              <tr><td>Seeds</td><td><code class="inline">1000 + 7919·k</code>, k = 0…99 (deterministic)</td></tr>
+              <tr><td>Simulation</td><td>the real <code class="inline">js/sim.js</code>, headless, <code class="inline">dt = 0.05</code></td></tr>
+              <tr><td>Nights</td><td>12, ~62 s each; weather from night 1, frost from night 6</td></tr>
+              <tr><td>Bot input</td><td>perfect state read, one action every 2.5 s</td></tr>
+              <tr><td>Generated</td><td><code class="inline">node tools/study.js 100</code> · raw data <code class="inline">docs/study.json</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px">The four policies</div>
+          <ul class="clean" style="margin-top:0">
+            <li><b>idle</b> — never acts.</li>
+            <li><b>flare</b> — flares whenever it can afford one.</li>
+            <li><b>ritual</b> — keeps an omen burning, falls back to flare.</li>
+            <li><b>adaptive</b> — kindling below 30 fuel, ash at two zealots, speak through a doubter when zeal is high, warmth when hungry, flare only when doubters outnumber zealots, omen only when three or more are tending.</li>
+          </ul>
+          <p class="muted" style="margin-top:12px">The adaptive policy never sees anything a player cannot see in the mind panel. It is a competent player, not an oracle.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="sec-head"><span class="sec-num">02</span><h2>Results</h2></div>
+    <p>Win rate, nights survived, and the efficiency of every ember spent.</p>
+
+    <figure class="card figure" style="margin:18px 0">
+      <img src="winrate.svg" alt="Bar chart of win rate by policy: idle 6%, flare 25%, ritual 38%, adaptive 55%">
+      <figcaption>Win rate by policy · bars: win rate · ticks: 95% Wilson interval</figcaption>
+    </figure>
+    <div class="grid-2">
+      <div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Policy</th><th class="num">Wins</th><th class="num">95% CI</th><th class="num">Nights</th></tr></thead>
+            <tbody>
+              <tr><td>idle</td><td class="num">6/100</td><td class="num">3–13%</td><td class="num">7.5 ± 2.8</td></tr>
+              <tr><td>flare</td><td class="num">25/100</td><td class="num">18–34%</td><td class="num">6.0 ± 4.8</td></tr>
+              <tr><td>ritual</td><td class="num">38/100</td><td class="num">29–48%</td><td class="num">9.3 ± 3.7</td></tr>
+              <tr class="hl"><td><b>adaptive</b></td><td class="num"><b>55/100</b></td><td class="num"><b>45–64%</b></td><td class="num"><b>11.2 ± 1.4</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Policy</th><th class="num">Trust</th><th class="num">Feeds</th><th class="num">Embers</th><th class="num">Wins / 100 embers</th></tr></thead>
+            <tbody>
+              <tr><td>idle</td><td class="num">0.50</td><td class="num">136</td><td class="num">0.0</td><td class="num">—</td></tr>
+              <tr><td>flare</td><td class="num">0.46</td><td class="num">113</td><td class="num">6.0</td><td class="num">4.2</td></tr>
+              <tr><td>ritual</td><td class="num">0.54</td><td class="num">193</td><td class="num">6.0</td><td class="num">6.3</td></tr>
+              <tr class="hl"><td><b>adaptive</b></td><td class="num"><b>0.59</b></td><td class="num"><b>245</b></td><td class="num"><b>5.1</b></td><td class="num"><b>10.8</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <figure class="card figure">
+      <img src="survival.svg" alt="Line chart of runs still alive at the start of each night for each policy">
+      <figcaption>Runs still alive at the start of each night. The median adaptive run reaches night 11; the median flare run dies on night 5.</figcaption>
+    </figure>
+  </section>
+
+  <section id="bands">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Where their time went</h2></div>
+    <p>Each villager is always in one of three bands: doubt (trust &lt; 0.38, they turn their back), tending (0.38 – 0.72, they carry wood), or zeal (&gt; 0.72, they pray instead).</p>
+    <div class="grid-2">
+      <figure class="card figure" style="margin:18px 0">
+        <img src="bands.svg" alt="Stacked bar chart of time spent in doubt, tending and zeal for each policy">
+        <figcaption>Villager-seconds by trust band, averaged over 100 runs</figcaption>
+      </figure>
+      <div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Policy</th><th class="num"><span class="dot doubt"></span> Doubt</th><th class="num"><span class="dot fire"></span> Tending</th><th class="num"><span class="dot zeal"></span> Zeal</th></tr></thead>
+            <tbody>
+              <tr><td>idle</td><td class="num">29%</td><td class="num">71%</td><td class="num">0%</td></tr>
+              <tr><td>flare</td><td class="num">22%</td><td class="num">51%</td><td class="num"><b>27%</b></td></tr>
+              <tr><td>ritual</td><td class="num">15%</td><td class="num">85%</td><td class="num">0%</td></tr>
+              <tr class="hl"><td><b>adaptive</b></td><td class="num">0%</td><td class="num"><b>99%</b></td><td class="num">1%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">This is the whole game in one table. The winning policy keeps almost every villager inside the 0.38–0.72 band, almost all night. The flare policy spends more than a quarter of its villager-time above 0.72 — praying, not carrying.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="findings">
+    <div class="sec-head"><span class="sec-num">04</span><h2>Findings</h2></div>
+    <div class="findings">
+      <div class="finding">
+        <div class="n">FINDING 01</div>
+        <h4>Silence is not a strategy, but it is not nothing</h4>
+        <p>6% of silent runs still survive twelve nights, because four of the six villagers start in the tending band and will keep a fire alive if nobody interferes. The valley is not a machine that fails without you; it is a machine you can break.</p>
+      </div>
+      <div class="finding">
+        <div class="n">FINDING 02</div>
+        <h4>Belief has an optimum, and miracles overshoot it</h4>
+        <p>Every flare teaches 1.0 to everyone who sees it. Three flares move a villager from doubt to zeal. The flare policy spends <b>27%</b> of its time in zeal and averages <b>6.0 nights</b>, the worst of any policy that acts at all.</p>
+      </div>
+      <div class="finding">
+        <div class="n">FINDING 03</div>
+        <h4>A promise is a read, not a spell</h4>
+        <p>The omen teaches the band centre (0.60), which is exactly what the fire needs — but it only pays if the circle delivers three logs in twenty seconds. The ritual policy keeps <b>80.4%</b> of its omens (160/199) and wins 38%. Its 39 broken promises leave 15% of villager-time in doubt.</p>
+      </div>
+      <div class="finding">
+        <div class="n">FINDING 04</div>
+        <h4>The cheapest act buys time, not belief</h4>
+        <p>Adaptive spends <b>0.11 kindling</b> per run, and those runs sit below 20 fuel for only <b>17 seconds</b> on average, against 32 seconds for idle. Kindling never changes a mind, so it never fixes the reason the fire was low — but it is the difference between a bad night and a lost one.</p>
+      </div>
+      <div class="finding">
+        <div class="n">FINDING 05</div>
+        <h4>Embers are a bad currency to hoard</h4>
+        <p>The adaptive policy spends 5.1 embers per run and wins <b>10.8 runs per 100 embers</b>. The flare policy spends more (6.0) and wins 4.2. Efficiency, not volume, separates them.</p>
+      </div>
+      <div class="finding">
+        <div class="n">FINDING 06</div>
+        <h4>The fire kills late</h4>
+        <p>No adaptive run was lost before night 6. Losses cluster on nights 10–12 (<b>31 of 45</b>), when the drain ramp and the weather stack. The early game is a tutorial whether you want one or not.</p>
+      </div>
+      <div class="finding">
+        <div class="n">FINDING 07</div>
+        <h4>Weather is a tax, not a coin flip</h4>
+        <p>Adaptive dawn fuel falls from 51 on clear nights to 44 in rain and 35 in frost. Frost only appears from night 6, so part of that gap is the night ramp, not the sky.</p>
+      </div>
+      <div class="finding">
+        <div class="n">FINDING 08</div>
+        <h4>Nobody ever leaves</h4>
+        <p>Across 400 runs, <b>zero villagers</b> walked out of the clearing. The departure rule (trust &lt; 0.12 at dawn) is unreachable in practice: the fire dies first. It stays in the code as a rare failure state, not a regular pressure.</p>
+      </div>
+    </div>
+
+    <figure class="card figure" style="margin-top:20px">
+      <img src="weather.svg" alt="Dawn fuel by weather: clear 51, wind 48, rain 44, frost 35">
+      <figcaption>Dawn fuel by weather · adaptive policy, averaged across all nights it survived</figcaption>
+    </figure>
+  </section>
+
+  <section id="bug">
+    <div class="sec-head"><span class="sec-num">05</span><h2>The bug the study found</h2></div>
+    <p>The first run of this study used an omen window of <b>4 logs in 15 s</b>. The telemetry said the promise was almost unkeepable.</p>
+    <div class="vs">
+      <div class="side bad">
+        <div class="tag">FIRST STUDY · 4 LOGS / 15 S</div>
+        <h4>The omen was a trap</h4>
+        <div class="kpis">
+          <div class="kpi"><div class="v">27.0%</div><div class="l">ritual keep-rate</div></div>
+          <div class="kpi"><div class="v">1.1%</div><div class="l">adaptive keep-rate · 88 cast, 87 broken</div></div>
+          <div class="kpi"><div class="v">14%</div><div class="l">ritual wins</div></div>
+          <div class="kpi"><div class="v">53%</div><div class="l">adaptive wins</div></div>
+        </div>
+        <p>A careful god who cast the omen only when the circle was stable still broke it 87 times out of 88, because four deliveries in fifteen seconds is faster than the wood queue can physically move.</p>
+      </div>
+      <div class="side good">
+        <div class="tag">THIS STUDY · 3 LOGS / 20 S</div>
+        <h4>The omen is a read</h4>
+        <div class="kpis">
+          <div class="kpi"><div class="v">80.4%</div><div class="l">ritual keep-rate</div></div>
+          <div class="kpi"><div class="v">100%</div><div class="l">adaptive keep-rate · 88 cast, 0 broken</div></div>
+          <div class="kpi"><div class="v">38%</div><div class="l">ritual wins</div></div>
+          <div class="kpi"><div class="v">55%</div><div class="l">adaptive wins</div></div>
+        </div>
+        <p>The window was widened to three logs in twenty seconds, the ember refund was removed, and the late drain ramp was raised (0.058 → 0.065 per night) to keep the twelve-night arc tense. Blind omen spam is now 17 points behind reading the circle.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="limits">
+    <div class="sec-head"><span class="sec-num">06</span><h2>Limits</h2></div>
+    <ul class="clean">
+      <li><b>Bots are not people.</b> They act every 2.5 s with perfect knowledge and no misclicks. A human should expect a lower win rate; the ordering of policies is the transferable result, not the absolute percentages.</li>
+      <li><b>One policy per archetype.</b> “Ritual” is a deliberately blunt omen spammer, not the best possible omen play.</li>
+      <li><b>Weather is confounded with night</b> (frost only from night 6), so the frost row should be read as “late nights are hard”, not “snow is expensive”.</li>
+      <li><b>No mid-night saves.</b> The study runs the whole twelve nights in one pass; it does not model a player who stops and resumes.</li>
+      <li><b>study.json is the source of truth.</b> Every figure here is derived from it; the SVG charts are generated by <code class="inline">tools/study.js</code>.</li>
+    </ul>
+  </section>
+
+  <section id="reproduce">
+    <div class="sec-head"><span class="sec-num">07</span><h2>Reproduce</h2></div>
+    <p>Everything is deterministic: the same seed and the same command list produce the same state hash, so any run in the JSON can be replayed exactly.</p>
+<pre><span class="c"># 400 runs, writes docs/study.json + 4 svg charts</span>
+node tools/study.js 100
+<span class="c"># prints the tables above</span>
+node tools/analyze.js
+<span class="c"># 53 self-checks</span>
+node tools/tests.js
+<span class="c"># the three-policy sanity bot</span>
+node tools/balance.js 100</pre>
+
+    <h3>What changed because of this</h3>
+    <div class="card">
+      <span class="pill"><span class="dot fire"></span>Omen: 4 logs / 15 s → 3 logs / 20 s, refund removed</span>
+      <span class="pill"><span class="dot fire"></span>Nightly drain ramp: 0.058 → 0.065 per night</span>
+      <span class="pill"><span class="dot fire"></span>Kindling and Speak added before the study</span>
+      <span class="pill"><span class="dot fire"></span>Leaving rule documented as a rare state</span>
+    </div>
+    <p class="muted">Numbers are for the build in this repository; re-run <code class="inline">tools/study.js</code> after any balance change.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="brand"><i>◆</i> ONE NEURON · SIX EMBERS</span>
+    <span>
+      <a href="https://avdh512.github.io/one-neuron/">Play</a> ·
+      <a href="https://avdh512.github.io/one-neuron/trailer/">Trailer</a> ·
+      <a href="https://github.com/Avdh512/one-neuron">Source</a> ·
+      <a href="https://github.com/Avdh512/one-neuron/blob/main/docs/RESEARCH.md">Markdown</a> ·
+      <a href="https://avdh512.github.io/one-neuron/prototype-1/">Prototype 1</a>
+    </span>
+    <span>Made with care by <a href="https://github.com/Avdh512">Avdh512</a> · MIT</span>
+  </div>
+</footer>
+
+</body>
+</html>

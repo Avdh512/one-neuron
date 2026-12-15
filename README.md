@@ -18,10 +18,13 @@ You cannot lift a log. <strong>They can.</strong> Keep the fire alive for twelve
 <a href="https://github.com/Avdh512/one-neuron">
   <img src="https://img.shields.io/badge/SOURCE-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Source">
 </a>
+<a href="https://avdh512.github.io/one-neuron/research/">
+  <img src="https://img.shields.io/badge/READ-THE_RESEARCH-39d0d8?style=for-the-badge&logo=readthedocs&logoColor=white" height="40" alt="Research">
+</a>
 
 <br>
 
-<a href="https://avdh512.github.io/one-neuron/trailer/"><img src="https://img.shields.io/badge/%E2%96%B6_WATCH-THE-TRAILER-ffb648" alt="Trailer"></a>
+<a href="https://avdh512.github.io/one-neuron/trailer/"><img src="https://img.shields.io/badge/%E2%96%B6_WATCH_THE_TRAILER-ffb648" alt="Trailer"></a>
 
 <br>
 
@@ -36,7 +39,7 @@ You cannot lift a log. <strong>They can.</strong> Keep the fire alive for twelve
 <a href="https://avdh512.github.io/one-neuron/"><b>Live</b></a> &nbsp;·&nbsp;
 <a href="https://one-neuron.surge.sh"><b>Mirror</b></a> &nbsp;·&nbsp;
 <a href="https://avdh512.github.io/one-neuron/trailer/"><b>Trailer</b></a> &nbsp;·&nbsp;
-<a href="docs/RESEARCH.md"><b>Research</b></a> &nbsp;·&nbsp;
+<a href="research/"><b>Research</b></a> &nbsp;·&nbsp;
 <a href="prototype-1/README.md"><b>Prototype 1</b></a>
 
 <br><br>
@@ -174,7 +177,7 @@ CI runs the 53 self-checks and the balance bot on every push (`.github/workflows
 
 ## 🔬 Research
 
-A 400-run study — 100 runs per policy through the real simulation — is written up in **[docs/RESEARCH.md](docs/RESEARCH.md)** with charts generated from `docs/study.json`.
+A 400-run study — 100 runs per policy through the real simulation — is written up as a web page at **[avdh512.github.io/one-neuron/research](https://avdh512.github.io/one-neuron/research/)** (mirror: [one-neuron.surge.sh/research](https://one-neuron.surge.sh/research/)) and in markdown at **[docs/RESEARCH.md](docs/RESEARCH.md)**, with charts generated from `docs/study.json`.
 
 | Policy | Wins | Mean nights | Tending time |
 |---|--:|--:|--:|
@@ -258,7 +261,7 @@ one-neuron/
 
 <br><br>
 
-**License** — [MIT](LICENSE) · **Trailer** — [trailer/](trailer) · **Research** — [docs/RESEARCH.md](docs/RESEARCH.md)
+**License** - [MIT](LICENSE) · **Trailer** - [trailer/](trailer) · **Research** - [web](research/) · [markdown](docs/RESEARCH.md)
 
 </div>
 
