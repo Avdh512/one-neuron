@@ -1,4 +1,4 @@
-// Live watch test: lets the crew work for a while, logs progress + resources, takes close-ups.
+// Live watch test: wakes N people on raw wilderness, logs what they build, takes close-ups.
 const { chromium } = require('playwright');
 const path = require('path');
 const OUT = path.join(process.env.TEMP || '.', 'opencode');
@@ -9,55 +9,42 @@ const OUT = path.join(process.env.TEMP || '.', 'opencode');
   page.on('pageerror', e => errs.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
   const url = 'file:///' + path.join(__dirname, '..', 'index.html').replace(/\\/g, '/');
-  await page.goto(url + '?fresh=1&morning=0&layer=final');
-  await page.waitForTimeout(600);
+  await page.goto(url + '?fresh=1&start=' + (process.argv[2] || '8') + '&morning=0&layer=final');
+  await page.waitForTimeout(700);
 
   const stats = () => page.evaluate(() => {
-    const g = window.__glimmer, I = g.isle(), J = I.jobs;
-    const by = (t) => J.filter(j => j.type === t);
-    const st = (arr) => ({ todo: arr.filter(j => j.state === 0).length, doing: arr.filter(j => j.state === 1).length, done: arr.filter(j => j.state === 2).length });
+    const g = window.__glimmer, I = g.isle();
+    let roads = 0; for (let i = 0; i < 64 * 64; i++) if (kind[i] === 2) roads++;
+    const ns = I.neurons;
     return {
-      clock: Math.round(I.clock), sun: +I.sun.toFixed(2), day: I.day, res: I.res, neurons: I.neurons.length,
-      grown: I.neurons.filter(n => n.stage === 'adult').length, little: I.neurons.filter(n => n.stage !== 'adult').length,
-      lanes: g.lanes.filter(l => l.built).length, house: st(by('house')), road: st(by('road')), chop: st(by('chop')), quarry: st(by('quarry')),
-      treesLeft: TREES.filter(t => t.state === 0).length,
-      doing: J.filter(j => j.state === 1).slice(0, 5).map(j => `${j.type}:${(j.progress || 0).toFixed(2)}:${j.worker != null ? I.neurons[j.worker].state : '?'}`).join(' '),
+      clock: Math.round(I.clock), sun: +I.sun.toFixed(2), day: I.day, food: I.food,
+      people: ns.length, grown: ns.filter(n => n.stage === 'adult').length, little: ns.filter(n => n.stage !== 'adult').length,
+      homes: ns.filter(n => n.lotRef && n.lotRef.owner === n && !n.proj).length, projects: ns.filter(n => n.proj).length,
+      plots: g.lots.length, roads, farms: g.FARMS.length,
+      treesUp: g.TREES.filter(t => t.state === 0).length, treesDown: g.TREES.filter(t => t.state === 1).length,
+      acts: ns.filter(n => n.action).slice(0, 8).map(n => `${n.name}:${n.action}${n.carry ? '(' + n.carry.type[0] + n.carry.n + ')' : ''}`).join(' '),
     };
   });
   console.log('start', JSON.stringify(await stats()));
 
-  const follow = (type) => page.evaluate((type) => {
+  const follow = (action) => page.evaluate((action) => {
     const g = window.__glimmer, I = g.isle();
-    const j = I.jobs.find(j => j.state === 1 && j.type === type) || I.jobs.find(j => j.state === 1);
-    if (j) { const s = g.jobSite(j); g.setCam(s.x - 192, s.y - 128); return { type: j.type, x: s.x, y: s.y }; }
+    const n = I.neurons.find(n => n.action === action && n.state === 'work') || I.neurons.find(n => n.action === action) || I.neurons.find(n => n.proj);
+    if (n) { g.setCam(n.pos.x - 192, n.pos.y - 126); return { who: n.name, action: n.action, x: Math.round(n.pos.x), y: Math.round(n.pos.y) }; }
     return null;
-  }, type);
+  }, action);
 
-  await page.waitForTimeout(3200);
-  console.log('follow', await follow('chop'));
-  await page.waitForTimeout(2500);
-  await page.locator('#view').screenshot({ path: path.join(OUT, 'z1_chop.png') });
-  console.log('t~6s', JSON.stringify(await stats()));
-
-  await follow('house');
-  await page.waitForTimeout(4500);
-  await page.locator('#view').screenshot({ path: path.join(OUT, 'z2_house.png') });
-  console.log('t~11s', JSON.stringify(await stats()));
-
-  await follow('quarry');
-  await page.waitForTimeout(3500);
-  await page.locator('#view').screenshot({ path: path.join(OUT, 'z3_quarry.png') });
-  console.log('t~15s', JSON.stringify(await stats()));
-
-  await page.evaluate(() => window.__glimmer.setCam(192, 6));
-  await page.waitForTimeout(7000);
-  await page.locator('#view').screenshot({ path: path.join(OUT, 'z4_town.png') });
-  console.log('t~22s', JSON.stringify(await stats()));
-
-  await page.evaluate(() => window.__glimmer.setCam(260, 130));
-  await page.waitForTimeout(8000);
-  await page.locator('#view').screenshot({ path: path.join(OUT, 'z5_town2.png') });
-  console.log('t~30s', JSON.stringify(await stats()));
+  for (const [wait, act, file] of [[5000, 'chop', 'r2_chop.png'], [4000, 'haul', 'r3_haul.png'], [5000, 'pave', 'r4_pave.png'], [6000, 'build', 'r5_build.png']]) {
+    await page.waitForTimeout(wait);
+    console.log('follow', act, JSON.stringify(await follow(act)));
+    await page.waitForTimeout(1400);
+    await page.locator('#view').screenshot({ path: path.join(OUT, file) });
+    console.log(JSON.stringify(await stats()));
+  }
+  await page.evaluate(() => window.__glimmer.setCam(200, 150));
+  await page.waitForTimeout(9000);
+  await page.locator('#view').screenshot({ path: path.join(OUT, 'r6_town.png') });
+  console.log('later', JSON.stringify(await stats()));
   console.log('errors:', errs.length ? errs : 'none');
   await browser.close();
 })();

@@ -74,12 +74,13 @@ All three share one premise: six villagers, one artificial neuron each, and fait
 
 ## 🧪 More from the one-neuron lab
 
-Two more artificial-life experiments live in this repo, each starting every organism from **a single neuron**, built with TypeScript, Three.js and Vite. They are self-contained projects with their own README, tests and build, merged in with their full commit history.
+Three more artificial-life experiments live in this repo, each built around a single neuron. They are self-contained projects with their own README and tests, merged in with their full commit history; Evolution Lab and Deep Blue are TypeScript + Three.js + Vite, Glimmer Isle is plain JavaScript + Canvas 2D with no build step.
 
 | | experiment | what it asks | where it lives | play |
 |---|---|---|---|---|
 | 🕊 | **Evolution Lab** | Fifty limbless founders, one neuron each. Can mutation, selection and lifetime learning evolve walking, jumping, gliding and sustained flight? | [`evolution-lab/`](evolution-lab) | [GitHub Pages](https://avdh512.github.io/one-neuron/evolution-lab/dist/) · [Surge](https://evolution-lab.surge.sh) |
 | 🌊 | **Deep Blue** | One neuron, one organism, one ocean — a 3D aquatic sandbox with food chains, predators, currents and hydrodynamics | [`deep-blue/`](deep-blue) | [GitHub Pages](https://avdh512.github.io/one-neuron/deep-blue/docs/) · [Surge](https://deep-blue-avdh512.surge.sh) |
+| 🏝 | **Glimmer Isle** | A 1-bit island town after dark where every neuron is a little person — one per person — walking, chopping pines, quarrying stone and building houses in real time | [`glimmer-isle/`](glimmer-isle) | [GitHub Pages](https://avdh512.github.io/one-neuron/glimmer-isle/) · [Surge](https://glimmer-isle.surge.sh) |
 
 > If a GitHub Pages link is ever stale or down, use the Surge mirror next to it.
 
@@ -248,6 +249,9 @@ one-neuron/
 ├── deep-blue/            ← Deep Blue: one neuron, one organism, one ocean (TypeScript · Three.js · Vite)
 │   ├── src/ · tests/ · public/ · README.md
 │   └── docs/             committed production build (played via the One Neuron Pages site)
+├── glimmer-isle/         ← Glimmer Isle: 1-bit island town, one neuron per person (JavaScript · Canvas 2D, no build step)
+│   ├── index.html · style.css · src/ · tools/ · README.md
+│   └── out/              breakdown reel (mp4 + webm)
 └── .github/workflows/    tests + balance bot
 ```
 

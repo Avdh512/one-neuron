@@ -18,8 +18,8 @@ tiny working town:
 
 No images, no downloaded fonts, no network calls, no build step. Open `index.html` and it runs.
 
-**Play online:** https://glimmer-isle.surge.sh
-**Repo:** https://github.com/Avdh512/glimmer-isle
+**Play online:** https://avdh512.github.io/one-neuron/glimmer-isle/ (GitHub Pages) · mirror: https://glimmer-isle.surge.sh (if GitHub Pages is down)
+**Repo:** https://github.com/Avdh512/one-neuron/tree/main/glimmer-isle
 **Clip:** [`out/glimmer-isle-breakdown.mp4`](out/glimmer-isle-breakdown.mp4) — the breakdown reel,
 recorded while the crew was working, rolling from late afternoon into the lit night
 (25 s, 1152×648, 60 fps, H.264).

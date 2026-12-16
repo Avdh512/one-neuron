@@ -1,48 +1,51 @@
 ﻿'use strict';
 /* ------------------------------------------------------------------
    Glimmer Isle — neuron.js
-   Every neuron is a little person with a real tiny neuron for a mind:
+   The wilderness wakes with as many people as you ask for. Every
+   neuron is a little person with a real tiny mind:
 
        out = tanh( bias + w1*near + w2*coast + w3*hill + w4*mood + w5*rhythm )
 
-   The weights double as temperament (bold / social / coastal / hill /
-   moody / restless) and decide where a person lives, what house they
-   get, how much timber & stone it costs and how brightly their colour
-   glows.
-
-   The island runs on a day/night clock and a real little economy:
-     - trees are chopped for logs, a quarry is mined for stone
-     - every house needs its own bill of logs + stone (big houses need
-       far more: ~5 trees for a cottage, ~25-30 for a big house)
-     - every road tile costs stone
-     - workers walk everywhere (A* on the tile map — no teleporting),
-       do the job with a visible build timer, then walk to the next one
-     - at dusk everyone walks home and sleeps; at dawn they set out again
-     - new neighbours arrive as babies, grow into children, then adults
-       (adults join the crew); dogs, hens, sheep and gulls potter about
-   Time only passes while the page is open; everything is saved as it
-   goes and resumes exactly where it stopped.
+   Nothing is built for them: no roads, no plots, no houses. Each
+   settler:
+     - chooses their own plot in the wild (temperament: social, coastal,
+       bold → bigger house)
+     - lays a stone trail from the road network to the plot, 1 stone
+       per tile (carried from the quarry)
+     - chops pines, drags the logs in their arms to the site
+     - quarries the foundation stone and hauls it over
+     - hammers the house (build timer) → a home, a lantern, a life
+   Grown-ups then keep living: families (babies → children → grown-ups,
+   who leave to build their own homes), farmers who till new fields,
+   harvest crops, dogs/hens/sheep/gulls. Stumps sprout again in 3–4 days.
+   The island only runs while the page is open; everything is saved and
+   resumes exactly where it stopped.
 ------------------------------------------------------------------- */
 
-const STORE_KEY = 'glimmer-isle-neurons-v4';
+const STORE_KEY = 'glimmer-isle-neurons-v5';
 const GOLDEN = 137.508;
-const DAY_LEN = 150;            // one full day/night cycle (seconds, real time)
-const WORKER_WALK = 19;         // px / second
-const NPC_NAMES = ['Ada', 'Bram', 'Cleo', 'Dax', 'Emi', 'Finn'];
-const NEW_NAMES = ['Gus', 'Hana', 'Ivo', 'Juno', 'Kai', 'Lux', 'Mira', 'Nox', 'Odin', 'Pia', 'Quill', 'Rune', 'Sage', 'Taro', 'Uma', 'Vex', 'Wren', 'Xia', 'Yuki', 'Zed'];
+const DAY_LEN = 150;             // one full day/night cycle (real seconds)
+const WORKER_WALK = 19;
+const NAME_POOL = ['Ada', 'Bram', 'Cleo', 'Dax', 'Emi', 'Finn', 'Gus', 'Hana', 'Ivo', 'Juno', 'Kai', 'Lux', 'Mira', 'Nox', 'Odin', 'Pia', 'Quill', 'Rune', 'Sage', 'Taro', 'Uma', 'Vex', 'Wren', 'Xia', 'Yuki', 'Zed'];
 const SYL_A = ['ba', 'be', 'bi', 'bo', 'ca', 'ce', 'da', 'de', 'di', 'do', 'fa', 'fe', 'ga', 'ge', 'go', 'ha', 'he', 'ho', 'ja', 'jo', 'ka', 'ke', 'ki', 'ko', 'la', 'le', 'li', 'lo', 'lu', 'ma', 'me', 'mi', 'mo', 'na', 'ne', 'ni', 'no', 'pa', 'pe', 'pi', 'po', 'ra', 're', 'ri', 'ro', 'sa', 'se', 'si', 'so', 'ta', 'te', 'ti', 'to', 'va', 've', 'vi', 'wa', 'we', 'ya', 'yo', 'za', 'ze', 'zo'];
 const SYL_B = ['bel', 'dan', 'fen', 'gar', 'li', 'min', 'na', 'ra', 'ren', 'rin', 'sen', 'ta', 'tor', 'ven', 'wick', 'wyn', 'lo', 'mi', 'ni', 'vi'];
-const lanternSpots = [];
+const GATHER_PER_TREE = 1.9;     // seconds to fell a pine
+const QUARRY_TIME = 3.2;         // seconds to cut one load of stone
+const QUARRY_YIELD = 3;
+const ROAD_PAVE_TIME = 1.2;      // seconds to set one stone tile
+const TILL_TIME = 1.1, SOW_TIME = 0.8, HARVEST_TIME = 0.8;
+const TREE_REGROW = 3.4;         // days (±0.9) for a stump to become a pine again
+const MAX_NEURONS = 64;
 const NEURON_IN = ['bias', 'neighbours', 'water', 'heights', 'town mood', 'own rhythm'];
-const GATHER_PER_TREE = 1.9;    // seconds to fell one pine
-const QUARRY_TIME = 3.2;        // seconds to cut one load of stone
-const QUARRY_YIELD = 5;
+const lanternSpots = [];
 
 let ISLE = null;
 let islePersist = true;          // false in ?fresh=1 demo sessions
+let roadRes = new Int16Array(N * N).fill(-1);   // tiles reserved as somebody's planned trail (owner idx)
+const FARMS = [];                // farmlands: { idx, gx, gy, w, d, cx, cy, tiles, tilled, sown, harvested, stage, grow, growDays, rest, owner }
 
 function colCss(c) { return `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})`; }
-function newIsleState() { return { day: 1, clock: DAY_LEN * 0.26, res: { logs: 26, stone: 16 }, worldSeed: (Math.random() * 0xffffff) | 0, neurons: [], jobs: [], nextHue: 0, nextAutoName: 0, critters: null }; }
+function newIsleState() { return { day: 1, clock: DAY_LEN * 0.26, worldSeed: (Math.random() * 0xffffff) | 0, neurons: [], nextHue: 0, nextAutoName: 0, food: 0, critters: null, sun: 1, workTime: true, sleepTime: false }; }
 function autoName(i) {
   const sy = SYL_A[(i * 37 + 11) % SYL_A.length], fi = SYL_B[(i * 13 + Math.floor(i / SYL_A.length) * 5) % SYL_B.length];
   return sy[0].toUpperCase() + sy.slice(1) + fi;
@@ -51,10 +54,10 @@ function autoName(i) {
 /* ---------- the clock ---------- */
 function sunAt(clock) {
   const f = (((clock % DAY_LEN) + DAY_LEN) % DAY_LEN) / DAY_LEN;
-  if (f >= 0.26 && f <= 0.72) return 1;                      // full day
-  if (f > 0.72 && f < 0.80) return 1 - (f - 0.72) / 0.08;    // dusk
-  if (f >= 0.80 || f <= 0.18) return 0;                      // night
-  return (f - 0.18) / 0.08;                                  // dawn
+  if (f >= 0.26 && f <= 0.72) return 1;
+  if (f > 0.72 && f < 0.80) return 1 - (f - 0.72) / 0.08;
+  if (f >= 0.80 || f <= 0.18) return 0;
+  return (f - 0.18) / 0.08;
 }
 function clockText(clock) {
   const f = (((clock % DAY_LEN) + DAY_LEN) % DAY_LEN) / DAY_LEN;
@@ -66,12 +69,8 @@ function stageOf(age) { return age < 0.5 ? 'baby' : age < 1.0 ? 'child' : 'adult
 function makeNeuron(name, hue, seed, joinedDay) {
   const r = mulberry32((seed >>> 0) ^ 0x51ed270b);
   const w = [
-    (r() * 2 - 1) * 1.05,   // bias  (boldness)
-    (r() * 2 - 1) * 1.15,   // neighbours (sociability)
-    (r() * 2 - 1) * 1.0,    // water (coastal longing)
-    (r() * 2 - 1) * 0.95,   // heights (hill)
-    (r() * 2 - 1) * 0.55,   // town mood
-    (r() * 2 - 1) * 0.9,    // own rhythm (restlessness)
+    (r() * 2 - 1) * 1.05, (r() * 2 - 1) * 1.15, (r() * 2 - 1) * 1.0,
+    (r() * 2 - 1) * 0.95, (r() * 2 - 1) * 0.55, (r() * 2 - 1) * 0.9,
   ];
   const tmp = r(), tmp2 = r();
   const col = hueCol(hue, 0.7);
@@ -80,34 +79,38 @@ function makeNeuron(name, hue, seed, joinedDay) {
     phase: tmp * 6.283, tempo: 0.22 + Math.abs(w[5]) * 0.95,
     bold: clamp(0.5 + w[0] * 0.32 + (tmp2 - 0.5) * 0.4, 0.05, 0.95),
     wild: clamp(Math.abs(w[5]) / 0.9, 0, 1),
-    lot: -1, lotRef: null, house: null, building: false,
+    lot: -1, lotRef: null, house: null, building: false, byPlayer: false,
     out: 0, act: 0.5, lastX: new Float32Array(6),
     hist: new Float32Array(48), histPos: 0, histT: 0,
-    // the little person
-    idx: null, pos: null, dir: 1, state: 'wander', target: null, path: null, pathI: 0, wait: 0, moving: false, walkT: 0, job: null,
+    idx: null, pos: null, dir: 1, state: 'wander', target: null, path: null, pathI: 0, wait: 0, moving: false, walkT: 0,
     age: 5, stage: 'adult',
+    proj: null, carry: null, action: null, targetTree: -1, targetQ: -1, workP: 0,
+    farm: -1, farmer: hash2((seed & 1023) + 41, 3) < 0.62, farmCd: 0.2, birthAge: 0, bias: null,
   };
 }
 
 /* ================================================================
-   WALKING: tile path-finding (nobody teleports)
+   WALKING & THE TRAIL NETWORK
 ================================================================ */
+function tileTop(gx, gy) { const tc = tileCenter(gx, gy); return { x: tc.x, y: tc.y - (L(gx, gy) || 1) * CLIFF }; }
 function tileWalkable(gx, gy) {
   if (gx < 0 || gy < 0 || gx >= N || gy >= N) return false;
   const l = L(gx, gy); if (!l) return false;
   const k = K(gx, gy);
   if (k === 2 || k === 3) return true;
-  return k === 1 && !OCC(gx, gy);
+  if (k === 1) { if (roadRes[gy * N + gx] >= 0) return true; return !OCC(gx, gy); }
+  return false;
 }
 function walkable(x, y) { const t = tileAtScreen(x, y); return tileWalkable(t.gx, t.gy); }
+
 function findPath(x0, y0, x1, y1) {
   let a = tileAtScreen(x0, y0), b = tileAtScreen(x1, y1);
-  if (!tileWalkable(a.gx, a.gy)) { a = { gx: clamp(a.gx, 1, N - 2), gy: clamp(a.gy, 1, N - 2) }; }
+  if (!tileWalkable(a.gx, a.gy)) a = { gx: clamp(a.gx, 1, N - 2), gy: clamp(a.gy, 1, N - 2) };
   if (!tileWalkable(b.gx, b.gy)) {
     let best = null, bd = 1e9;
     for (let r = 1; r <= 5 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       const x = b.gx + dx, y = b.gy + dy; if (!tileWalkable(x, y)) continue;
-      const tc = tileCenter(x, y), d = Math.hypot(tc.x - x1, tc.y - (y1 + CLIFF));
+      const tc = tileTop(x, y), d = Math.hypot(tc.x - x1, tc.y - y1);
       if (d < bd) { bd = d; best = { gx: x, gy: y }; }
     }
     if (best) b = best;
@@ -118,7 +121,7 @@ function findPath(x0, y0, x1, y1) {
   gS[start] = 0; fS[start] = 0;
   const open = [start];
   let found = false, guard = 0;
-  while (open.length && guard++ < 8000) {
+  while (open.length && guard++ < 9000) {
     let bi = 0;
     for (let i = 1; i < open.length; i++) if (fS[open[i]] < fS[open[bi]]) bi = i;
     const cur = open[bi]; open[bi] = open[open.length - 1]; open.pop();
@@ -142,15 +145,11 @@ function findPath(x0, y0, x1, y1) {
   }
   if (!found) return [{ x: x1, y: y1 }];
   const path = []; let k = goal, steps = 0;
-  while (k !== -1 && k !== start && steps++ < 600) { const x = k % N, y = (k / N) | 0; const tc = tileCenter(x, y); path.push({ x: tc.x, y: tc.y - L(x, y) * CLIFF + 1 }); k = from[k]; }
-  path.reverse();
-  path.push({ x: x1, y: y1 });
+  while (k !== -1 && k !== start && steps++ < 600) { const x = k % N, y = (k / N) | 0; path.push(tileTop(x, y)); k = from[k]; }
+  path.reverse(); path.push({ x: x1, y: y1 });
   return path;
 }
-function setNeuronTarget(n, x, y) {
-  n.target = { x, y }; n.path = findPath(n.pos.x, n.pos.y, x, y); n.pathI = 0; n.moving = false;
-}
-/* follow the path at `speed` px/s; returns true on arrival */
+function setNeuronTarget(n, x, y) { n.target = { x, y }; n.path = findPath(n.pos.x, n.pos.y, x, y); n.pathI = 0; n.moving = false; }
 function stepNeuron(n, dt, speed) {
   if (!n.path || !n.path.length) { n.moving = false; return true; }
   let remaining = speed * dt;
@@ -168,256 +167,119 @@ function stepNeuron(n, dt, speed) {
   return false;
 }
 
-/* ================================================================
-   JOB SITES, COSTS & QUEUE
-================================================================ */
-function homeSpot(n) {
-  const lot = n.lotRef; if (!lot) return { x: PLAZA.x, y: PLAZA.y };
-  if (lot.road) return { x: lot.road.x + ((n.idx % 2) ? 3 : -3), y: lot.road.y + 4 };
-  return { x: lot.cx, y: lot.cy + 2 };
+/* ---- planning a stone trail from the existing road network to a new plot ---- */
+function roadBuildable(gx, gy) {
+  if (gx < 0 || gy < 0 || gx >= N || gy >= N) return false;
+  return L(gx, gy) === 1 && K(gx, gy) === 1 && !OCC(gx, gy) && roadRes[gy * N + gx] < 0;
 }
-function treeStand(ti) { const tr = TREES[ti]; return { x: tr.x - 6, y: tr.y + 2 }; }
-function jobSite(j) {
-  if (j.type === 'house') {
-    const lot = lots[j.lot];
-    if (lot.road) return { x: lot.road.x + ((j.lot % 2) ? 4 : -4), y: lot.road.y + 4 };
-    return { x: lot.cx, y: lot.cy + 3 };
+function roadPathFrom(fx, fy) {
+  // Dijkstra from the frontage tile to any existing road tile
+  const dist = new Float32Array(N * N).fill(1e9), from = new Int32Array(N * N).fill(-1), done = new Uint8Array(N * N);
+  const si = fy * N + fx; dist[si] = 0;
+  const open = [si];
+  let goal = -1, guard = 0;
+  while (open.length && guard++ < 9000) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (dist[open[i]] < dist[open[bi]]) bi = i;
+    const cur = open[bi]; open[bi] = open[open.length - 1]; open.pop();
+    if (done[cur]) continue; done[cur] = 1;
+    const cx = cur % N, cy = (cur / N) | 0;
+    if (K(cx, cy) === 2) { goal = cur; break; }
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+      const ni = ny * N + nx;
+      if (done[ni]) continue;
+      const isRoad = K(nx, ny) === 2;
+      if (!isRoad && !roadBuildable(nx, ny)) continue;
+      if (dx && dy) { // no corner cutting
+        const o1 = cy * N + nx, o2 = ny * N + cx;
+        const ok1 = K(nx, cy) === 2 || roadBuildable(nx, cy), ok2 = K(cx, ny) === 2 || roadBuildable(cx, ny);
+        if (!ok1 || !ok2) continue;
+      }
+      const nd = dist[cur] + ((dx && dy) ? 1.4142 : 1);
+      if (nd < dist[ni]) { dist[ni] = nd; from[ni] = cur; open.push(ni); }
+    }
   }
-  if (j.type === 'road') { const lane = lanes[j.lane]; return { x: lane.cx, y: lane.cy + 6 }; }
-  if (j.type === 'chop') { const ti = j.trees[Math.min(j.cur || 0, j.trees.length - 1)]; return treeStand(ti); }
-  if (j.type === 'quarry') { const q = QUARRIES[j.q] || QUARRIES[0]; return q ? q.spot : { x: PLAZA.x, y: PLAZA.y }; }
-  return { x: PLAZA.x, y: PLAZA.y };
+  if (goal < 0) return null;
+  const tiles = []; let k = goal, steps = 0;
+  while (k !== -1 && k !== si && steps++ < 80) { const x = k % N, y = (k / N) | 0; if (K(x, y) !== 2) tiles.push([x, y]); k = from[k]; }
+  tiles.reverse();
+  if (!tiles.length || tiles[tiles.length - 1][0] !== fx || tiles[tiles.length - 1][1] !== fy) tiles.push([fx, fy]);
+  return tiles;
 }
-function jobLabel(j) {
-  return j.type === 'house' ? 'HOUSE' : j.type === 'road' ? 'ROAD' : j.type === 'chop' ? 'LOGGING' : 'QUARRY';
-}
-function jobProgress(j) {
-  if (j.type === 'chop') return j.progress || 0;
-  return j.progress || 0;
-}
-/* how long a job takes once the worker is on site (seconds) */
-function houseBuildTime(res, logs) { return 13 + logs * 0.26 + (1 - res.bold) * 4; }
-function roadStoneCost(lane) { return lane.tiles.length * 2; }
-
-function affordable(j) { if (!j.cost || j.paid) return true; return ISLE.res.logs >= (j.cost.logs || 0) && ISLE.res.stone >= (j.cost.stone || 0); }
-function jobClaimable(j) {
-  if (j.state !== 0) return false;
-  if (j.type === 'house') { const lot = lots[j.lot]; if (lot.lane >= 0 && !lanes[lot.lane].built) return false; return affordable(j); }
-  if (j.type === 'road') { const lane = lanes[j.lane]; if (lane.built) return false; return affordable(j); }
-  return true;
-}
-function laneDone(j) { return j.type === 'house' && lots[j.lot].lane >= 0 && !lanes[lots[j.lot].lane].built; }
-
-function makeHouseJob(lot) {
-  const i = ISLE.nextAutoName++;
-  const resident = makeNeuron(autoName(i), hueForIndex(ISLE.nextHue++), (0xA11CE + i * 7919) | 0, ISLE.day);
-  const big = lot.w * lot.d;
-  // material bill: ~5-8 trees for a cottage, ~10-13 for a 2x1, ~26-30 for a big 2x2 house
-  let logs = big * 10 + (big >= 4 ? 13 : 0) + Math.floor(hash2(i * 5 + 1, lot.idx) * 4) + Math.floor(resident.bold * 3);
-  let stone = Math.max(2, Math.round(logs * (resident.bold > 0.6 ? 0.3 : 0.2)));
-  const job = { type: 'house', lot: lot.idx, dur: houseBuildTime(resident, logs), cost: { logs, stone }, paid: false, state: 0, progress: 0, worker: null, resident, byPlayer: false, o: null, crop: null, base: null };
-  return job;
-}
-function makeLaneJob(k) {
-  const lane = lanes[k];
-  return { type: 'road', lane: k, dur: lane.tiles.length * 2.6, cost: { logs: 0, stone: roadStoneCost(lane) }, paid: false, state: 0, progress: 0, worker: null, paved: 0, byPlayer: false };
-}
-function planJobs() {
-  ISLE.jobs = [];
-  const base = lots.filter(l => l.lane < 0).sort((a, b) => (a.distPlaza + hash2(a.idx * 3 + 1, 17) * 110) - (b.distPlaza + hash2(b.idx * 3 + 1, 17) * 110));
-  let li = 0, sinceLane = 0;
-  const addLane = (k) => {
-    ISLE.jobs.push(makeLaneJob(k));
-    const ll = lanes[k].lots.slice().sort((a, b) => a - b);
-    for (const idx of ll) ISLE.jobs.push(makeHouseJob(lots[idx]));
-  };
-  for (const lot of base) {
-    ISLE.jobs.push(makeHouseJob(lot));
-    if (++sinceLane >= 2 && li < lanes.length) { addLane(li++); sinceLane = 0; }
+function planRoadTo(gx, gy, w, d) {
+  const fronts = [];
+  for (let x = gx; x < gx + w; x++) { fronts.push([x, gy - 1]); fronts.push([x, gy + d]); }
+  for (let y = gy; y < gy + d; y++) { fronts.push([gx - 1, y]); fronts.push([gx + w, y]); }
+  let best = null, bestLen = 99;
+  for (const [fx, fy] of fronts) {
+    if (!roadBuildable(fx, fy)) continue;
+    const path = roadPathFrom(fx, fy);
+    if (path && path.length < bestLen && path.length <= 14) { bestLen = path.length; best = { tiles: path, front: [fx, fy] }; }
   }
-  while (li < lanes.length) addLane(li++);
+  return best;
 }
 
-/* ================================================================
-   CLAIMING WORK  (job priority, materials, gathering)
-================================================================ */
-function startJob(n, job) {
-  if ((job.type === 'house' || job.type === 'road') && job.cost && !job.paid) {
-    ISLE.res.logs -= job.cost.logs || 0; ISLE.res.stone -= job.cost.stone || 0; job.paid = true;
+/* ---- choosing where to live, in raw wilderness ---- */
+function nearestWater(x, y) { let w = 999; for (const wt of waterTiles) { const dd = Math.hypot(x - wt.x, y - wt.y); if (dd < w) w = dd; } return w; }
+function pickPlotSite(n, bias) {
+  // BFS tile-distance from the paved road network
+  const rdist = new Int16Array(N * N).fill(-1); const q = [];
+  for (let i = 0; i < N * N; i++) if (kind[i] === 2) { rdist[i] = 0; q.push(i); }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % N, y = (i / N) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+      const j = ny * N + nx; if (rdist[j] !== -1 || L(nx, ny) === 0) continue;
+      rdist[j] = rdist[i] + 1; q.push(j);
+    }
   }
-  job.state = 1; job.worker = n.idx;
-  if (job.type === 'chop') { job.cur = job.cur || 0; job.curP = job.curP || 0; job.claimedAt = packFrame(); }
-  if (job.type === 'house' && job.progress > 0.001) ensureJobSpec(job);
-  n.job = job; n.state = 'toJob';
-  const s = jobSite(job); setNeuronTarget(n, s.x, s.y);
-}
-function packFrame() { return 0; }   // placeholder so chop jobs keep a uniform shape
-
-/* when there is nothing affordable to do, go and get what the next jobs need */
-function makeGatherJob(n) {
-  let needLogs = 0, needStone = 0, blocked = 0;
-  for (const j of ISLE.jobs) {
-    if (j.state !== 0 || (j.type !== 'house' && j.type !== 'road')) continue;
-    if (j.type === 'house' && laneDone(j)) continue;
-    if (j.paid) continue;
-    needLogs += Math.max(0, (j.cost.logs || 0) - ISLE.res.logs);
-    needStone += Math.max(0, (j.cost.stone || 0) - ISLE.res.stone);
-    if (++blocked >= 3) break;
+  // footprint size from temperament
+  const sd = n.seed & 1023;
+  let w = 1, d = 1;
+  const big = n.bold > 0.58 && hash2(sd + 5, 3) < 0.8;
+  if (big) { w = 2; d = hash2(sd + 9, 7) < 0.45 ? 2 : 1; }
+  else if (hash2(sd + 13, 5) < 0.3) { if (hash2(sd + 17, 9) < 0.5) w = 2; else d = 2; }
+  const cands = [];
+  for (let gy = 4; gy < N - 5; gy++) for (let gx = 4; gx < N - 5; gx++) {
+    let ok = true;
+    for (let y = gy; y < gy + d && ok; y++) for (let x = gx; x < gx + w; x++) if (L(x, y) !== 1 || K(x, y) !== 1 || OCC(x, y)) { ok = false; break; }
+    if (!ok) continue;
+    let rd = 99;
+    for (let y = gy - 1; y <= gy + d && rd > 1; y++) for (let x = gx - 1; x <= gx + w; x++) {
+      if (x < 0 || y < 0 || x >= N || y >= N) continue;
+      const dd = rdist[y * N + x]; if (dd >= 0 && dd < rd) rd = dd;
+    }
+    if (rd > 12) continue;
+    const c = fpCenter(gx, gy, w, d);
+    let near = 0;
+    for (const m of ISLE.neurons) { if (m === n || !m.lotRef) continue; const dist = Math.hypot(m.lotRef.cx - c.x, m.lotRef.cy - c.y); if (dist < 150 && m.lotRef.owner !== n) near += 1 - dist / 150; }
+    near = clamp(near / 3, 0, 1);
+    const coast = clamp(1 - nearestWater(c.x, c.y) / 190, 0, 1);
+    const campD = clamp(1 - Math.hypot(c.x - CAMP.x, c.y - CAMP.y) / 380, 0, 1);
+    const noise = hash2(gx * 71 + 13, gy * 57 + 7 + sd) - 0.5;
+    let score = 0.9 * n.w[1] * near + 0.8 * n.w[2] * coast + 0.42 * n.w[0] * campD - 0.11 * rd + noise * 0.55;
+    if (bias) score += 2.4 * clamp(1 - Math.hypot(c.x - bias.x, c.y - bias.y) / 170, 0, 1);
+    cands.push([score, gx, gy]);
   }
-  const used = new Set();
-  for (const j of ISLE.jobs) if (j.type === 'chop' && j.state !== 2) for (const ti of j.trees) used.add(ti);
-  const pendingChop = ISLE.jobs.filter(j => j.type === 'chop' && j.state !== 2).length;      // in flight or waiting
-  const pendingQuarry = ISLE.jobs.filter(j => j.type === 'quarry' && j.state !== 2).length;
-  const makeChop = () => {
-    if (pendingChop >= 3) return null;
-    const cand = [];
-    for (let i = 0; i < TREES.length; i++) { const tr = TREES[i]; if (tr.state !== 0 || used.has(i)) continue; cand.push([i, Math.hypot(tr.x - n.pos.x, tr.y - n.pos.y)]); }
-    if (!cand.length) return null;
-    cand.sort((a, b) => a[1] - b[1]);
-    const trees = cand.slice(0, Math.min(3, cand.length)).map(c => c[0]);
-    const job = { type: 'chop', trees, cur: 0, curP: 0, dur: GATHER_PER_TREE, state: 0, progress: 0, worker: null };
-    ISLE.jobs.push(job); return job;
-  };
-  const makeQuarry = () => {
-    if (pendingQuarry >= 2 || !QUARRIES.length) return null;
-    let qi = 0, qd = 1e9;
-    for (const q of QUARRIES) { const d = Math.hypot(q.spot.x - n.pos.x, q.spot.y - n.pos.y); if (d < qd) { qd = d; qi = q.idx; } }
-    const job = { type: 'quarry', q: qi, dur: QUARRY_TIME, state: 0, progress: 0, worker: null };
-    ISLE.jobs.push(job); return job;
-  };
-  if (needStone > 0 && pendingQuarry < 2) return makeQuarry() || makeChop();
-  if (needLogs > 0 && pendingChop < 3) return makeChop() || makeQuarry();
-  if (needStone > 0 && pendingQuarry < 2) return makeQuarry();
-  if (needLogs > 0 && pendingChop < 3) return makeChop();
+  cands.sort((a, b) => b[0] - a[0]);
+  for (let i = 0; i < Math.min(cands.length, 42); i++) {
+    const [, gx, gy] = cands[i];
+    const rp = planRoadTo(gx, gy, w, d);
+    if (rp) return { gx, gy, w, d, path: rp.tiles, front: rp.front, c: fpCenter(gx, gy, w, d) };
+  }
   return null;
 }
 
-function claimJobs(sun) {
-  if (sun < 0.45) return;                       // nobody starts new work after dark
-  for (const n of ISLE.neurons) {
-    if (!n.lotRef || n.job != null || n.stage !== 'adult' || n.state !== 'wander') continue;
-    if (n.idx % 1 !== 0) continue;
-    // nearest claimable job among the next handful in the queue (short walks, local work)
-    let job = null, bestD = 1e9, seen = 0;
-    for (const j of ISLE.jobs) {
-      if (j.state !== 0) continue;
-      if (j.type === 'house' || j.type === 'road') { if (!jobClaimable(j)) continue; }
-      const s = jobSite(j), d = Math.hypot(s.x - n.pos.x, s.y - n.pos.y);
-      if (d < bestD) { bestD = d; job = j; }
-      if (++seen >= 8) break;
-    }
-    if (!job) job = makeGatherJob(n);
-    if (!job) { n.wait = 0.8; continue; }
-    startJob(n, job);
-  }
-}
-
 /* ================================================================
-   WORK TICK
+   NEURON MATHS (unchanged mind)
 ================================================================ */
-function ensureJobSpec(j) {
-  if (j.type !== 'house' || j.o) return;
-  const res = j.resident, lot = lots[j.lot];
-  res.lot = lot.idx; res.lotRef = lot;
-  const o = houseSpecFor(res);
-  if (!o) return;
-  j.o = o;
-  const crop = houseCrop(o);
-  const base = new Uint8Array(crop.bw * crop.bh);
-  for (let yy = 0; yy < crop.bh; yy++) { const ro = (crop.y0 + yy) * W + crop.x0, co = yy * crop.bw; for (let xx = 0; xx < crop.bw; xx++) base[co + xx] = art[ro + xx]; }
-  j.crop = crop; j.base = base;
-}
-function releaseJob(n) {
-  const j = n.job; if (!j) return;
-  j.state = 0; j.worker = null; n.job = null;
-}
-function completeJob(j, n) {
-  n.job = null; n.state = 'wander'; n.wait = 0.15; n.moving = false; n.target = null; n.path = null;
-  j.state = 2; j.progress = 1; j.worker = null;
-  if (j.type === 'road') {
-    const lane = lanes[j.lane];
-    for (let i = j.paved || 0; i < lane.tiles.length; i++) paveTile(lane.tiles[i][0], lane.tiles[i][1]);
-    j.paved = lane.tiles.length; lane.built = true;
-    if (typeof isleBuilt === 'function') isleBuilt(n, j, n);
-  } else if (j.type === 'house') {
-    const lot = lots[j.lot], res = j.resident;
-    ensureJobSpec(j);
-    if (res.idx == null) {
-      // a brand-new neighbour arrives in the finished house — as a baby
-      res.job = null; res.age = 0; res.stage = 'baby';
-      addResidentNeuron(res, lot.idx, true);
-      const h = homeSpot(res); res.pos = { x: h.x, y: h.y }; res.wait = 0.3;
-    } else {
-      const o = j.o || houseSpecFor(res);
-      if (o) { res.house = o; stampCrop(houseCrop(o)); commitFx(o.fx); addStreetLantern(res); }
-      res.building = false;
-    }
-    j.o = null; j.crop = null; j.base = null;
-    if (typeof isleBuilt === 'function') isleBuilt(res, j, n);
-  } else {
-    if (typeof isleBuilt === 'function') isleBuilt(n, j, n);
-  }
-  saveIsle();
-}
-
-function workTick(n, j, dt, t) {
-  n.moving = false;
-  if (j.type === 'house' || j.type === 'road') {
-    if (j.type === 'house') ensureJobSpec(j);
-    j.progress += dt / j.dur;
-    if (j.type === 'road') {
-      const lane = lanes[j.lane], total = lane.tiles.length;
-      const want = Math.floor(j.progress * total + 1e-6);
-      while (j.paved < want && j.paved < total) { const tl = lane.tiles[j.paved]; paveTile(tl[0], tl[1]); j.paved++; }
-    }
-    if (j.progress >= 1) completeJob(j, n);
-  } else if (j.type === 'chop') {
-    const ti = j.trees[Math.min(j.cur || 0, j.trees.length - 1)], tree = TREES[ti];
-    if (!tree || tree.state === 1) {
-      // already gone: move on
-      j.curP = 0; j.cur = (j.cur || 0) + 1;
-      if (j.cur >= j.trees.length) { completeJob(j, n); return; }
-      n.state = 'toJob'; const s = treeStand(j.trees[j.cur]); setNeuronTarget(n, s.x, s.y); return;
-    }
-    tree.shake = 0.14;
-    j.curP = (j.curP || 0) + dt / j.dur;
-    j.progress = ((j.cur || 0) + Math.min(1, j.curP)) / j.trees.length;
-    if (j.curP >= 1) {
-      tree.state = 1; tree.chopping = false;
-      ISLE.res.logs += tree.wood;
-      j.curP = 0; j.cur = (j.cur || 0) + 1;
-      if (j.cur >= j.trees.length) { completeJob(j, n); }
-      else { n.state = 'toJob'; const s = treeStand(j.trees[j.cur]); setNeuronTarget(n, s.x, s.y); }
-    }
-  } else if (j.type === 'quarry') {
-    j.progress += dt / j.dur;
-    if (j.progress >= 1) { ISLE.res.stone += QUARRY_YIELD; completeJob(j, n); }
-  }
-}
-
-/* ================================================================
-   THE SIMULATION STEP
-================================================================ */
-function pickWanderTarget(n, t) {
-  const lot = n.lotRef; if (!lot) return null;
-  const a = hash2(n.idx * 17 + Math.floor(t * 1.7), 5), b = hash2(n.idx * 31 + Math.floor(t * 1.3), 9);
-  if (n.stage === 'baby') { const h = homeSpot(n); return { x: h.x + (a - 0.5) * 18, y: h.y + (b - 0.5) * 8 }; }
-  if (n.stage === 'child' ? a < 0.3 : a < 0.36) {
-    const ang = b * 6.283, r = 4 + a * 26;
-    return { x: PLAZA.x + Math.cos(ang) * r * 1.6, y: PLAZA.y + Math.sin(ang) * r * 0.8 };
-  }
-  if (a < 0.72) {
-    const others = ISLE.neurons.filter(m => m !== n && m.lotRef && m.lotRef.road);
-    if (others.length) { const m = others[Math.floor(b * others.length) % others.length]; return { x: m.lotRef.road.x + (a - 0.55) * 10, y: m.lotRef.road.y + 4 }; }
-  }
-  const h = homeSpot(n);
-  return { x: h.x + (a - 0.6) * 16, y: h.y + (b - 0.5) * 6 };
-}
-
 function neighbourDensity(n, placed) {
   let s = 0; const a = n.lotRef; if (!a) return 0;
   for (const m of placed) {
-    if (m === n || !m.lotRef) continue;
+    if (m === n || !m.lotRef || m.lotRef === a) continue;
     const d = Math.hypot(m.lotRef.cx - a.cx, m.lotRef.cy - a.cy);
     if (d < 130) s += 1 - d / 130;
   }
@@ -426,7 +288,7 @@ function neighbourDensity(n, placed) {
 function neuronEvaluate(n, t, mood, placed) {
   const a = n.lotRef;
   const near = a ? neighbourDensity(n, placed) : 0.2;
-  const coast = a ? clamp(1 - a.water / 170, 0, 1) : 0.3;
+  const coast = a ? clamp(1 - nearestWater(a.cx, a.cy) / 170, 0, 1) : 0.3;
   const hill = a ? (a.hill ? 1 : 0.12) : 0.2;
   const rhythm = Math.sin(t * n.tempo + n.phase);
   const x = n.lastX;
@@ -436,42 +298,318 @@ function neuronEvaluate(n, t, mood, placed) {
   n.act = (n.out + 1) / 2;
 }
 
+/* ================================================================
+   HOMES: a plot, a stone trail, logs & stone hauled in, a house
+================================================================ */
+function campSpot(n) { return { x: CAMP.x + ((n.idx % 3) - 1) * 5, y: CAMP.y + 3 + (Math.floor(n.idx / 3) % 2) * 3 }; }
+function homeSpot(n) {
+  const lot = n.lotRef;
+  if (lot && lot.road) return { x: lot.road.x + ((n.idx % 2) ? 3 : -3), y: lot.road.y + 4 };
+  if (lot) return { x: lot.cx, y: lot.cy + 2 };
+  return campSpot(n);
+}
+function deliverSpot(lot) { return { x: lot.road.x + 2, y: lot.road.y + 2 }; }
+function buildSpot(n, lot) { return { x: lot.road.x + ((n.idx % 2) ? 5 : -5), y: lot.road.y + 4 }; }
+function treeStand(ti) { const tr = TREES[ti]; return { x: tr.x - 6, y: tr.y + 2 }; }
+function siteNeed(n) {
+  const lot = n.lotRef, size = lot.w * lot.d, sd = n.seed & 1023;
+  const logs = size * 10 + (size >= 4 ? 13 : 0) + Math.floor(hash2(sd + 1, 3) * 4) + Math.floor(n.bold * 3);
+  const foundation = Math.max(2, Math.round(logs * (n.bold > 0.6 ? 0.3 : 0.2)));
+  return { logs, foundation };
+}
+function registerPlot(n, site) {
+  occupy(site.gx, site.gy, site.w, site.d);
+  const lot = { idx: lots.length, gx: site.gx, gy: site.gy, w: site.w, d: site.d, cx: Math.round(site.c.x), cy: Math.round(site.c.y), taken: true, owner: n, road: tileTop(site.front[0], site.front[1]), roadTile: site.front, hill: 0, lane: -1 };
+  lots.push(lot);
+  return lot;
+}
+function startHomeProject(n, bias) {
+  if (!ISLE || n.stage !== 'adult' || n.proj) return false;
+  if (n.lotRef && n.lotRef.owner === n) return false;
+  const site = pickPlotSite(n, bias || null);
+  if (!site) return false;
+  const lot = registerPlot(n, site);
+  for (const [tx, ty] of site.path) { occupied[ty * N + tx] = 1; roadRes[ty * N + tx] = n.idx; }
+  n.lot = lot.idx; n.lotRef = lot; n.building = true;
+  const need = siteNeed(n);
+  const stone = need.foundation + site.path.length;      // foundation + 1 stone per trail tile
+  n.proj = {
+    lot: lot.idx, need: { logs: need.logs, stone }, have: { logs: 0, stone: 0 },
+    path: site.path, front: site.front, paved: 0, buildP: 0,
+    dur: 13 + need.logs * 0.26 + (1 - n.bold) * 4, o: null, crop: null, base: null,
+  };
+  n.action = null; n.workP = 0; n.target = null; n.path = null;
+  return true;
+}
+function ensureProjSpec(n) {
+  const pj = n.proj; if (!pj || pj.o) return;
+  const o = houseSpecFor(n); if (!o) return;
+  pj.o = o;
+  const crop = houseCrop(o); const base = new Uint8Array(crop.bw * crop.bh);
+  for (let yy = 0; yy < crop.bh; yy++) { const ro = (crop.y0 + yy) * W + crop.x0, co = yy * crop.bw; for (let xx = 0; xx < crop.bw; xx++) base[co + xx] = art[ro + xx]; }
+  pj.crop = crop; pj.base = base;
+}
+function nearestTreeTo(x, y, n) {
+  const busy = new Set();
+  for (const m of ISLE.neurons) if (m !== n && m.action === 'chop' && m.targetTree >= 0) busy.add(m.targetTree);
+  let best = -1, bd = 1e9;
+  for (let i = 0; i < TREES.length; i++) {
+    const tr = TREES[i]; if (tr.state !== 0 || busy.has(i)) continue;
+    const d = Math.hypot(tr.x - x, tr.y - y);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+/* the next thing this settler has to do for their house */
+function projectDecide(n) {
+  const pj = n.proj, lot = n.lotRef; if (!pj) return false;
+  if (pj.have.logs < pj.need.logs) {
+    const ti = nearestTreeTo(lot.cx, lot.cy, n);
+    if (ti < 0) { n.wait = 2; return false; }             // forests are bare; wait for regrowth
+    n.targetTree = ti; n.action = 'chop'; n.state = 'toJob';
+    const s = treeStand(ti); setNeuronTarget(n, s.x, s.y);
+    return true;
+  }
+  if (pj.have.stone < pj.need.stone) {
+    let qi = 0, qd = 1e9;
+    for (const q of QUARRIES) { const d = Math.hypot(q.spot.x - n.pos.x, q.spot.y - n.pos.y); if (d < qd) { qd = d; qi = q.idx; } }
+    n.targetQ = qi; n.action = 'quarry'; n.state = 'toJob';
+    setNeuronTarget(n, QUARRIES[qi].spot.x, QUARRIES[qi].spot.y);
+    return true;
+  }
+  if (pj.paved < pj.path.length) {
+    const t = pj.path[pj.paved], tp = tileTop(t[0], t[1]);
+    n.action = 'pave'; n.state = 'toJob'; n.workP = 0;
+    setNeuronTarget(n, tp.x, tp.y + 1);
+    return true;
+  }
+  n.action = 'build'; n.state = 'toJob';
+  const bs = buildSpot(n, lot); setNeuronTarget(n, bs.x, bs.y);
+  return true;
+}
+function addStreetLantern(n) {
+  const lot = n.lotRef; if (!lot || !lot.road) return;
+  const x = Math.round(lot.road.x + ((lot.idx % 2) ? 7 : -7)), y = Math.round(lot.road.y + 5);
+  for (const sp of lanternSpots) if (Math.hypot(sp.x - x, sp.y - y) < 46) return;
+  lanternSpots.push({ x, y });
+  stampLantern(x, y, 13, { r: 13.5, inten: 0.86 });
+}
+function finishHome(n) {
+  const pj = n.proj; if (!pj) return;
+  ensureProjSpec(n);
+  const o = pj.o || houseSpecFor(n);
+  if (o) { n.house = o; stampCrop(houseCrop(o)); commitFx(o.fx); addStreetLantern(n); }
+  n.building = false; n.proj = null; n.action = null; n.state = 'wander'; n.workP = 0; n.target = null; n.path = null; n.wait = 0.2;
+  n.birthAge = 0; n.farmCd = 0.3 + hash2((n.seed & 1023) + 31, 7) * 0.5;
+  if (typeof isleBuilt === 'function') isleBuilt(n, 'home');
+  saveIsle();
+}
+
+/* ================================================================
+   FARMS: housed farmers till a field, sow, wait, harvest — then again
+================================================================ */
+function farmTileOrder(f) {
+  const list = [];
+  for (let y = f.gy; y < f.gy + f.d; y++) for (let x = f.gx; x < f.gx + f.w; x++) list.push([x, y]);
+  list.sort((a, b) => (a[1] - b[1]) || (a[0] - b[0]));   // back rows first
+  return list;
+}
+function createFarm(n) {
+  const lot = n.lotRef; if (!lot) return -1;
+  const sd = (n.seed & 1023) + 77;
+  const w = hash2(sd, 3) < 0.5 ? 2 : 1, d = w === 2 ? (hash2(sd, 5) < 0.45 ? 2 : 1) : 2;
+  // try plots near home (spiral-ish over tile offsets)
+  const offs = [];
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -6; dx <= 6; dx++) offs.push([dx, dy, Math.hypot(dx * 12, dy * 6)]);
+  offs.sort((a, b) => a[2] - b[2]);
+  const hgx = Math.round(((lot.cx - OX) / HW + (lot.cy - OY) / HH) / 2), hgy = Math.round(((lot.cy - OY) / HH - (lot.cx - OX) / HW) / 2);
+  for (const [dx, dy] of offs) {
+    const gx = hgx + dx, gy = hgy + dy;
+    let ok = gx > 2 && gy > 2 && gx + w < N - 2 && gy + d < N - 2;
+    for (let y = gy; y < gy + d && ok; y++) for (let x = gx; x < gx + w; x++) if (L(x, y) !== 1 || K(x, y) !== 1 || OCC(x, y) || roadRes[y * N + x] >= 0) { ok = false; break; }
+    if (!ok) continue;
+    occupy(gx, gy, w, d);
+    const c = fpCenter(gx, gy, w, d);
+    const f = { idx: FARMS.length, gx, gy, w, d, cx: Math.round(c.x), cy: Math.round(c.y), tiles: null, tilled: 0, sown: 0, harvested: 0, stage: 'planned', grow: 0, growDays: 1.4 + hash2(sd, 9) * 0.8, rest: 0, owner: n.idx };
+    f.tiles = farmTileOrder(f);
+    FARMS.push(f); n.farm = f.idx;
+    return f.idx;
+  }
+  return -1;
+}
+function farmDecide(n) {
+  if (!n.farmer || n.stage !== 'adult' || !n.lotRef) return false;
+  if (n.farm < 0) {
+    if (n.farmCd > 0) return false;
+    if (createFarm(n) < 0) { n.farmCd = 0.4; return false; }
+  }
+  const f = FARMS[n.farm]; if (!f) { n.farm = -1; return false; }
+  if (f.stage === 'planned' || f.stage === 'tilled') {
+    if (f.stage === 'tilled') { f.stage = 'sowing'; f.sown = 0; }
+    if (f.tilled < f.tiles.length) { const t = f.tiles[f.tilled], tp = tileTop(t[0], t[1]); n.action = 'till'; n.state = 'toJob'; n.workP = 0; setNeuronTarget(n, tp.x, tp.y + 1); return true; }
+    f.stage = 'sowing';
+  }
+  if (f.stage === 'sowing') {
+    if (f.sown < f.tiles.length) { const t = f.tiles[f.sown], tp = tileTop(t[0], t[1]); n.action = 'sow'; n.state = 'toJob'; n.workP = 0; setNeuronTarget(n, tp.x, tp.y + 1); return true; }
+    f.stage = 'growing'; f.grow = 0; return false;
+  }
+  if (f.stage === 'growing') { if (f.grow < 1) return false; f.stage = 'ripe'; }
+  if (f.stage === 'ripe' || f.stage === 'harvesting') {
+    f.stage = 'harvesting';
+    if (f.harvested < f.tiles.length) { const t = f.tiles[f.harvested], tp = tileTop(t[0], t[1]); n.action = 'harvest'; n.state = 'toJob'; n.workP = 0; setNeuronTarget(n, tp.x, tp.y + 1); return true; }
+    f.stage = 'stubble'; f.rest = 0.3 + hash2(f.gx * 7 + 3, f.gy) * 0.3; f.tilled = 0; f.sown = 0; f.harvested = 0; f.grow = 0;
+    return false;
+  }
+  return false;
+}
+function updateFarms(dt) {
+  for (const f of FARMS) {
+    if (f.stage === 'growing') { f.grow += dt / (f.growDays * DAY_LEN); if (f.grow >= 1) f.grow = 1; }
+    else if (f.stage === 'stubble') { f.rest -= dt / DAY_LEN; if (f.rest <= 0) { f.stage = 'planned'; } }
+  }
+}
+
+/* ================================================================
+   ARRIVING ON THE WORK SITE, WORKING, HAULING
+================================================================ */
+function onArriveWork(n) {
+  if (n.action === 'haul') {
+    const pj = n.proj;
+    if (pj && n.carry) { pj.have[n.carry.type] += n.carry.n; }
+    n.carry = null; n.action = null; n.state = 'wander'; n.workP = 0; n.wait = 0; n.target = null; n.path = null;
+    return;
+  }
+  n.workP = 0;
+}
+function workTick(n, dt, t) {
+  n.workP += dt;
+  switch (n.action) {
+    case 'chop': {
+      const tr = TREES[n.targetTree];
+      if (!tr || tr.state !== 0) { n.action = null; n.state = 'wander'; return; }
+      if (n.workP >= GATHER_PER_TREE) {
+        tr.state = 1; tr.grow = 0; tr.regrowAt = TREE_REGROW + hash2(tr.tile * 7 + 1, 29) * 0.9;
+        n.carry = { type: 'logs', n: tr.wood };
+        n.targetTree = -1; n.action = 'haul'; n.state = 'toJob';
+        const dp = deliverSpot(n.lotRef); setNeuronTarget(n, dp.x, dp.y);
+        saveIsle();
+      }
+      break;
+    }
+    case 'quarry': {
+      if (n.workP >= QUARRY_TIME) {
+        const pj = n.proj, left = pj ? pj.need.stone - pj.have.stone : QUARRY_YIELD;
+        n.carry = { type: 'stone', n: Math.max(1, Math.min(QUARRY_YIELD, left)) };
+        n.action = 'haul'; n.state = 'toJob';
+        const dp = deliverSpot(n.lotRef); setNeuronTarget(n, dp.x, dp.y);
+      }
+      break;
+    }
+    case 'pave': {
+      const pj = n.proj;
+      if (n.workP >= ROAD_PAVE_TIME && pj) {
+        const tl = pj.path[pj.paved];
+        paveTile(tl[0], tl[1]); roadRes[tl[1] * N + tl[0]] = -1;
+        pj.paved++; n.action = null; n.state = 'wander'; n.workP = 0; n.target = null; n.path = null; n.wait = 0;
+        if (typeof isleBuilt === 'function') isleBuilt(n, 'road');
+        saveIsle();
+      }
+      break;
+    }
+    case 'build': {
+      const pj = n.proj; if (!pj) { n.action = null; n.state = 'wander'; return; }
+      if (!pj.o) ensureProjSpec(n);
+      pj.buildP = clamp(pj.buildP + dt / pj.dur, 0, 1);
+      if (pj.buildP >= 1) finishHome(n);
+      break;
+    }
+    case 'till': {
+      const f = FARMS[n.farm];
+      if (n.workP >= TILL_TIME && f) {
+        const tl = f.tiles[f.tilled];
+        tillTile(tl[0], tl[1]); f.tilled++; n.action = null; n.state = 'wander'; n.workP = 0; n.target = null; n.path = null; n.wait = 0;
+        saveIsle();
+      }
+      break;
+    }
+    case 'sow': {
+      const f = FARMS[n.farm];
+      if (n.workP >= SOW_TIME && f) { f.sown++; n.action = null; n.state = 'wander'; n.workP = 0; n.target = null; n.path = null; n.wait = 0; }
+      break;
+    }
+    case 'harvest': {
+      const f = FARMS[n.farm];
+      if (n.workP >= HARVEST_TIME && f) {
+        f.harvested++; ISLE.food += 2;
+        n.action = null; n.state = 'wander'; n.workP = 0; n.target = null; n.path = null; n.wait = 0;
+        if (f.harvested >= f.tiles.length) { f.stage = 'stubble'; f.rest = 0.3 + hash2(f.gx * 7 + 3, f.gy) * 0.3; f.tilled = 0; f.sown = 0; f.harvested = 0; f.grow = 0; }
+        saveIsle();
+      }
+      break;
+    }
+    default: n.action = null; n.state = 'wander';
+  }
+}
+
+/* ================================================================
+   THE SIMULATION STEP
+================================================================ */
+function whereSleep(n) { return homeSpot(n); }
+function pickWanderTarget(n, t) {
+  const a = hash2(n.idx * 17 + Math.floor(t * 1.7), 5), b = hash2(n.idx * 31 + Math.floor(t * 1.3), 9);
+  const h = homeSpot(n);
+  const rad = n.stage === 'baby' ? 0.35 : n.stage === 'child' ? 0.75 : 1;
+  if (n.stage === 'adult' && a < 0.3) {
+    const ang = b * 6.283, r = 4 + a * 60;
+    return { x: CAMP.x + Math.cos(ang) * r * 1.6, y: CAMP.y + Math.sin(ang) * r * 0.8 };
+  }
+  return { x: h.x + (a - 0.5) * 58 * rad, y: h.y + (b - 0.5) * 26 * rad };
+}
+
 function updateNeurons(t, dt) {
   if (!ISLE) return;
-  // clock
   ISLE.clock += dt;
-  if (ISLE.clock >= DAY_LEN) {
-    ISLE.clock -= DAY_LEN; ISLE.day++;
-    if (typeof isleNewDay === 'function') isleNewDay(ISLE.day);
-  }
+  if (ISLE.clock >= DAY_LEN) { ISLE.clock -= DAY_LEN; ISLE.day++; if (typeof isleNewDay === 'function') isleNewDay(ISLE.day); }
   const sun = sunAt(ISLE.clock), workTime = sun > 0.45, sleepTime = sun < 0.3;
   ISLE.sun = sun; ISLE.workTime = workTime; ISLE.sleepTime = sleepTime;
 
-  const placed = ISLE.neurons.slice();
-  let mood = 0; for (const n of placed) mood += n.out; mood = placed.length ? mood / placed.length : 0;
-  for (const n of placed) neuronEvaluate(n, t, mood, placed);
+  // pines regrow from their stumps (3–4 days)
+  for (let i = 0; i < TREES.length; i++) {
+    const tr = TREES[i];
+    if (tr.state !== 1) continue;
+    tr.grow = (tr.grow || 0) + dt / DAY_LEN;
+    if (tr.grow >= (tr.regrowAt || TREE_REGROW)) { tr.state = 0; tr.grow = 0; tr.wood = 2 + (tr.s >= 15.5 ? 1 : 0); }
+  }
+  updateFarms(dt);
 
-  for (const n of placed) {
+  const list = ISLE.neurons.slice();
+  let mood = 0; for (const n of list) mood += n.out; mood = list.length ? mood / list.length : 0;
+  for (const n of list) neuronEvaluate(n, t, mood, list);
+
+  for (const n of list) {
     n.histT += dt;
     if (n.histT > 0.28) { n.histT = 0; n.hist[n.histPos] = n.act; n.histPos = (n.histPos + 1) % n.hist.length; }
-    // growing up: baby -> child -> adult
     if (n.age < 9) {
       n.age += dt / DAY_LEN;
+      if (n.farmCd > 0) n.farmCd -= dt / DAY_LEN;
       const st = stageOf(n.age);
       if (st !== n.stage) {
-        const was = n.stage; n.stage = st;
-        if (st === 'adult' && typeof isleGrewUp === 'function') isleGrewUp(n);
-        if (n.state === 'home' && st !== 'adult') { /* stays home */ }
+        n.stage = st;
+        if (st === 'adult') {
+          // a child grows up: if they were only living in a parent's house, they leave to build their own
+          if (n.lotRef && n.lotRef.owner !== n) { n.lot = -1; n.lotRef = null; n.building = false; n.proj = null; }
+          if (typeof isleGrewUp === 'function') isleGrewUp(n);
+        }
       }
-    }
+    } else if (n.farmCd > 0) n.farmCd -= dt / DAY_LEN;
     if (!n.pos) continue;
 
-    // night: everyone walks home and sleeps
+    // night: everybody goes home and sleeps
     if (sleepTime && n.state !== 'home' && n.state !== 'toHome') {
-      if (n.job) releaseJob(n);
-      n.state = 'toHome'; const h = homeSpot(n); setNeuronTarget(n, h.x, h.y);
+      n.action = null; n.workP = 0; n.targetTree = -1; n.state = 'toHome';
+      const hs = whereSleep(n); setNeuronTarget(n, hs.x, hs.y);
     } else if (n.state === 'home' && sun > 0.4) {
-      n.state = 'wander'; n.path = null; n.target = null; n.wait = 0.2 + hash2(n.idx, 5) * 1.4;
+      n.state = 'wander'; n.path = null; n.target = null; n.wait = 0.2 + hash2(n.idx, 5) * 1.2;
     }
     if (n.state === 'home') { n.moving = false; continue; }
     if (n.state === 'toHome') {
@@ -479,60 +617,51 @@ function updateNeurons(t, dt) {
       if (stepNeuron(n, dt, sp)) { n.state = 'home'; n.moving = false; }
       continue;
     }
-    if (n.job && n.stage === 'adult') {
-      const j = n.job;
-      if (n.state === 'toJob') {
-        if (stepNeuron(n, dt, WORKER_WALK)) { n.state = 'work'; n.moving = false; }
-      } else if (n.state === 'work') {
-        workTick(n, j, dt, t);
+    if (n.stage !== 'adult') {
+      // babies & children potter around home; no work
+      if (n.state === 'wander') {
+        if (n.target) { if (stepNeuron(n, dt, n.stage === 'baby' ? 9 : 13)) { n.target = null; n.moving = false; n.wait = 0.8 + hash2(n.idx * 13 + Math.floor(t * 3.1), 7) * 2.6; } }
+        else { n.wait -= dt; if (n.wait <= 0) { const tg = pickWanderTarget(n, t); if (tg) setNeuronTarget(n, tg.x, tg.y); else n.wait = 1; } }
       }
       continue;
     }
-    // wander (children, babies, and adults when no work is running)
-    if (n.stage === 'adult' && workTime) { if (n.state !== 'wander') n.state = 'wander'; continue; }   // claimJobs will pick them up
+    if (n.state === 'toJob') {
+      if (stepNeuron(n, dt, WORKER_WALK)) { n.state = 'work'; n.moving = false; onArriveWork(n); }
+      continue;
+    }
+    if (n.state === 'work') { n.moving = false; workTick(n, dt, t); continue; }
+
+    // ---- idle grown-up: decide what to do next ----
+    if (workTime) {
+      if (n.proj) { if (projectDecide(n)) continue; }
+      else if (!n.lotRef) {
+        if (n.wait > 0) { n.wait -= dt; n.target = null; n.path = null; continue; }
+        if (startHomeProject(n, n.bias || null)) { n.bias = null; if (projectDecide(n)) continue; }
+        else { n.wait = 1.6; n.target = null; n.path = null; continue; }
+      } else if (n.lotRef.owner === n) {
+        if (farmDecide(n)) continue;
+      }
+    }
     if (n.target) {
-      const sp = n.stage === 'baby' ? 9 : n.stage === 'child' ? 13 : 13;
-      if (stepNeuron(n, dt, sp)) { n.target = null; n.moving = false; n.wait = 0.6 + hash2(n.idx * 13 + Math.floor(t * 3.1), 7) * 2.8; }
+      if (stepNeuron(n, dt, 13)) { n.target = null; n.moving = false; n.wait = 0.6 + hash2(n.idx * 13 + Math.floor(t * 3.1), 7) * 2.4; }
     } else {
       n.wait -= dt;
       if (n.wait <= 0) { const tg = pickWanderTarget(n, t); if (tg) setNeuronTarget(n, tg.x, tg.y); else n.wait = 1; }
     }
   }
-  claimJobs(sun);
-  // decay tree shakes
-  ISLE.shakeT = (ISLE.shakeT || 0) + dt;
   updateCritters(dt, t);
 }
 
 /* ================================================================
-   RESIDENTS, HOUSES & MATERIALS
+   HOUSE SPECS (randomised per neuron)
 ================================================================ */
-function pickLot(n, homeBias) {
-  const placed = ISLE.neurons.filter(m => m !== n && m.lotRef);
-  let best = -1, bestScore = -1e9;
-  for (const lot of lots) {
-    if (!lotAvailable(lot)) continue;
-    let near = 0;
-    for (const m of placed) { const d = Math.hypot(m.lotRef.cx - lot.cx, m.lotRef.cy - lot.cy); if (d < 120) near += 1 - d / 120; }
-    near = clamp(near / 3, 0, 1);
-    const coast = clamp(1 - lot.water / 170, 0, 1);
-    const plaza = clamp(1 - lot.distPlaza / 360, 0, 1);
-    const hill = lot.hill ? 1 : 0;
-    const noise = hash2(lot.idx * 7 + 3, (n.seed & 1023) + 11) - 0.5;
-    let score = 0.42 * n.w[0] * plaza + 0.95 * n.w[1] * near + 0.85 * n.w[2] * coast + 0.72 * n.w[3] * hill + noise * 0.6;
-    if (homeBias) score += homeBias * clamp(1 - Math.hypot(lot.cx - 384, lot.cy - 178) / 220, 0, 1);
-    if (score > bestScore) { bestScore = score; best = lot.idx; }
-  }
-  return best;
-}
-
 function houseSpecFor(n) {
   const lot = n.lotRef;
   const r = mulberry32((n.seed ^ 0x9e3779b9) >>> 0);
   const bold = n.bold;
   const r0 = r(), r1 = r(), r2 = r(), r3 = r(), r4 = r();
   const big = lot.w * lot.d >= 2;
-  let h = Math.round(7.5 + bold * 5 + r0 * 2 + (lot.hill ? 1.2 : 0) + (big ? 0.8 : 0));
+  let h = Math.round(7.5 + bold * 5 + r0 * 2 + (big ? 0.8 : 0));
   h = clamp(h, 7, 16);
   let roof;
   if (bold > 0.62) roof = r1 < 0.55 ? 'flat' : (r1 < 0.8 ? 'y' : 'x');
@@ -542,82 +671,86 @@ function houseSpecFor(n) {
   const o = {
     gx: lot.gx, gy: lot.gy, w: lot.w, d: lot.d, h, rh, roof,
     chimney: r3 < 0.58, lit: 0.72, col: n.col, seed: (n.seed & 0xffff) + 1,
-    decor: r4,                       // little random yard ornament: 0 none, 1 bush, 2 barrel, 3 signpost
-    defer: true, fx: newFx(), force: true,
+    decor: r4, defer: true, fx: newFx(), force: true,
   };
-  const spec = specHouse(o);
-  if (!spec) return null;
+  const spec = specHouse(o); if (!spec) return null;
   const hearth = mkLight(lot.cx, lot.cy - Math.min(9, h * 0.55), 21 + bold * 7, 0.8, { kind: 'hearth', col: n.col, flick: 0.35, boost: true, who: n });
   spec.fx.lights.push(hearth);
   for (const l of spec.fx.lights) if (!l.who) l.who = n;
   return spec;
 }
 
-function addStreetLantern(n) {
-  const lot = n.lotRef; if (!lot || !lot.road) return;
-  const side = (lot.idx % 2) ? 7 : -7;
-  const x = Math.round(lot.road.x + side), y = Math.round(lot.road.y + 5);
-  for (const sp of lanternSpots) if (Math.hypot(sp.x - x, sp.y - y) < 46) return;
-  lanternSpots.push({ x, y });
-  stampLantern(x, y, 13, { r: 13.5, inten: 0.86 });
-}
+/* ================================================================
+   STARTING, ADDING PEOPLE, SAVING / LOADING
+================================================================ */
+function hueForIndex(i) { return (24 + i * GOLDEN) % 360; }
+function resetRuntime() { lots.length = 0; FARMS.length = 0; lanternSpots.length = 0; roadRes.fill(-1); }
 
-function addResidentNeuron(n, lotIdx, built) {
-  const lr = lots[lotIdx]; if (!lr) return null;
+function spawnSettler(name, hue, seed, pos, byPlayer, bias) {
+  const n = makeNeuron(name, hue, seed, ISLE.day);
+  n.age = 5; n.stage = 'adult'; n.byPlayer = !!byPlayer; n.bias = bias || null;
   n.idx = ISLE.neurons.length; ISLE.neurons.push(n);
-  lr.taken = true; n.lot = lotIdx; n.lotRef = lr;
-  if (built) {
-    const o = houseSpecFor(n);
-    if (o) { n.house = o; stampCrop(houseCrop(o)); commitFx(o.fx); addStreetLantern(n); }
-    n.building = false;
-  } else n.building = true;
-  const h = homeSpot(n);
-  n.pos = { x: h.x, y: h.y };
-  if (!walkable(n.pos.x, n.pos.y)) n.pos = { x: lr.road ? lr.road.x : lr.cx, y: lr.road ? lr.road.y + 2 : lr.cy };
-  n.state = 'wander'; n.job = null; n.target = null; n.path = null; n.wait = 0.3 + hash2(n.idx, 3) * 0.9; n.moving = false;
+  n.pos = pos ? { x: pos.x, y: pos.y } : campSpot(n);
+  if (pos && !walkable(n.pos.x, n.pos.y)) { let sp = null; for (let r = 1; r <= 4 && !sp; r++) { const t = tileTop(Math.round(n.pos.x / 12), 1); break; } n.pos = campSpot(n); }
+  n.state = 'wander'; n.wait = 0.1 + (n.idx % 5) * 0.12;
   return n;
 }
 
-function hueForIndex(i) { return (24 + i * GOLDEN) % 360; }
-
-/* fresh island: You + six adult neighbours, materials in the yard, everything else queued */
-function seedFreshIsle() {
+/* wake the island with `count` people (from the opening prompt) */
+function beginIsland(count) {
+  count = clamp(Math.round(count) || 1, 1, 24);
   ISLE = newIsleState();
-  const you = makeNeuron('You', hueForIndex(ISLE.nextHue++), 7331, 1);
-  const li = pickLot(you, 1.6); if (li >= 0) addResidentNeuron(you, li, true);
-  for (let i = 0; i < NPC_NAMES.length; i++) {
-    const n = makeNeuron(NPC_NAMES[i], hueForIndex(ISLE.nextHue++), 9001 + i * 733, 1);
-    const l2 = pickLot(n, 1.05);
-    if (l2 >= 0) addResidentNeuron(n, l2, true);
+  resetRuntime();
+  paveTile(CAMP.gx, CAMP.gy);                     // the first stone of the trail network: the camp tile
+  const used = new Set();
+  for (let i = 0; i < count; i++) {
+    let nm = NAME_POOL[i % NAME_POOL.length]; if (used.has(nm.toLowerCase())) nm = autoName(i + 300); used.add(nm.toLowerCase());
+    spawnSettler(nm, hueForIndex(ISLE.nextHue++), ((Math.random() * 0x7fffffff) | 0) ^ (i * 2654435761), null, false, null);
   }
-  planJobs();
+  ISLE.nextAutoName = count * 3;
   ISLE.critters = null;
   saveIsle();
+  return ISLE;
 }
 
-/* ================================================================
-   SAVE / LOAD
-================================================================ */
+/* somebody new wanders in (click on free land / N): they settle near `bias` and build a home there */
+function addNewcomer(name, bias) {
+  if (!ISLE || ISLE.neurons.length >= MAX_NEURONS) return null;
+  const nm = (name || suggestName()).slice(0, 16);
+  const i = ISLE.neurons.length;
+  const base = bias ? { x: bias.x, y: bias.y } : { x: CAMP.x + (Math.random() - 0.5) * 30, y: CAMP.y + 6 };
+  let sp = null;
+  for (let k = 0; k < 40 && !sp; k++) { const px = Math.round(base.x + (Math.random() - 0.5) * 26), py = Math.round(base.y + (Math.random() - 0.5) * 14); if (walkable(px, py)) sp = { x: px, y: py }; }
+  const n = spawnSettler(nm, hueForIndex(ISLE.nextHue++), ((Math.random() * 0x7fffffff) | 0) ^ (i * 2654435761), sp || base, true, bias || null);
+  if (!startHomeProject(n, bias || null)) { ISLE.neurons.pop(); return null; }
+  n.bias = null;
+  saveIsle();
+  return n;
+}
+function suggestName() {
+  const used = new Set(ISLE.neurons.map(n => n.name.toLowerCase()));
+  for (const nm of NAME_POOL.slice(6)) if (!used.has(nm.toLowerCase())) return nm;
+  for (let i = 0; i < 500; i++) { const nm = autoName(i + 40); if (!used.has(nm.toLowerCase())) return nm; }
+  return 'Neuron ' + (ISLE.neurons.length + 1);
+}
+
 function saveIsle() {
   if (!ISLE || !islePersist) return;
   try {
+    const roadTiles = []; for (let i = 0; i < N * N; i++) if (kind[i] === 2) roadTiles.push(i);
     const data = {
-      v: 4, day: ISLE.day, clock: +ISLE.clock.toFixed(2), res: { logs: ISLE.res.logs, stone: ISLE.res.stone },
-      worldSeed: ISLE.worldSeed, nextHue: ISLE.nextHue, nextAutoName: ISLE.nextAutoName,
-      lanesBuilt: lanes.filter(l => l.built).map(l => l.idx),
-      chopped: TREES.map((tr, i) => tr.state === 1 ? i : -1).filter(i => i >= 0),
+      v: 5, day: ISLE.day, clock: +ISLE.clock.toFixed(2), worldSeed: ISLE.worldSeed, nextHue: ISLE.nextHue, nextAutoName: ISLE.nextAutoName, food: ISLE.food,
+      roadTiles,
+      trees: TREES.map((tr, i) => tr.state === 1 ? [i, +(tr.grow || 0).toFixed(3), +(tr.regrowAt || TREE_REGROW).toFixed(2)] : null).filter(Boolean),
+      farms: FARMS.map(f => ({ gx: f.gx, gy: f.gy, w: f.w, d: f.d, st: f.stage, tl: f.tilled, sw: f.sown, hv: f.harvested, grow: +f.grow.toFixed(3), gd: +f.growDays.toFixed(2), rest: +f.rest.toFixed(3), owner: f.owner })),
       neurons: ISLE.neurons.map(n => ({
-        name: n.name, hue: n.hue, seed: n.seed, joinedDay: n.joinedDay, lot: n.lot, built: !n.building, age: +n.age.toFixed(3),
-        x: Math.round(n.pos ? n.pos.x : 0), y: Math.round(n.pos ? n.pos.y : 0), dir: n.dir,
-        job: n.job ? ISLE.jobs.indexOf(n.job) : -1, st: n.state,
+        name: n.name, hue: n.hue, seed: n.seed, joinedDay: n.joinedDay, age: +n.age.toFixed(3), x: Math.round(n.pos ? n.pos.x : 0), y: Math.round(n.pos ? n.pos.y : 0), dir: n.dir, st: n.state, by: n.byPlayer ? 1 : 0,
+        plot: (n.lotRef && n.lotRef.owner === n) ? [n.lotRef.gx, n.lotRef.gy, n.lotRef.w, n.lotRef.d, n.lotRef.roadTile[0], n.lotRef.roadTile[1]] : null,
+        share: (n.lotRef && n.lotRef.owner !== n) ? n.lot : -1,
+        proj: n.proj ? { nl: n.proj.need.logs, ns: n.proj.need.stone, hl: n.proj.have.logs, hs: n.proj.have.stone, path: n.proj.path, paved: n.proj.paved, bp: +n.proj.buildP.toFixed(3), dur: +n.proj.dur.toFixed(2) } : null,
+        carry: n.carry ? [n.carry.type === 'logs' ? 1 : 2, n.carry.n] : null,
+        farm: n.farm, farmer: n.farmer ? 1 : 0, farmCd: +n.farmCd.toFixed(3), birthAge: +n.birthAge.toFixed(3),
       })),
-      jobs: ISLE.jobs.map(j => j.type === 'house'
-        ? { t: 'house', ref: j.lot, dur: +j.dur.toFixed(2), s: j.state, p: +(j.progress || 0).toFixed(3), by: j.byPlayer ? 1 : 0, paid: j.paid ? 1 : 0, cost: [j.cost.logs, j.cost.stone], r: [j.resident.name, j.resident.hue, j.resident.seed, j.resident.joinedDay] }
-        : j.type === 'road'
-          ? { t: 'road', ref: j.lane, dur: +j.dur.toFixed(2), s: j.state, p: +(j.progress || 0).toFixed(3), paid: j.paid ? 1 : 0, paved: j.paved || 0 }
-          : j.type === 'chop'
-            ? { t: 'chop', trees: j.trees, cur: j.cur || 0, curP: +(j.curP || 0).toFixed(3), dur: j.dur, s: j.state, p: +(j.progress || 0).toFixed(3) }
-            : { t: 'quarry', q: j.q, dur: j.dur, s: j.state, p: +(j.progress || 0).toFixed(3) }),
     };
     localStorage.setItem(STORE_KEY, JSON.stringify(data));
   } catch (e) { /* private mode etc. */ }
@@ -629,95 +762,59 @@ function loadIsle() {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return false;
     const data = JSON.parse(raw);
-    if (!data || data.v !== 4 || !Array.isArray(data.jobs) || !Array.isArray(data.neurons)) return false;
+    if (!data || data.v !== 5 || !Array.isArray(data.neurons) || !data.neurons.length) return false;
     ISLE = newIsleState();
-    ISLE.day = (+data.day || 1) + 1;                 // opening the world again = a new day
+    resetRuntime();
+    ISLE.day = (+data.day || 1) + 1;
     ISLE.clock = +data.clock || DAY_LEN * 0.26;
-    ISLE.res = { logs: (data.res && +data.res.logs) || 0, stone: (data.res && +data.res.stone) || 0 };
     ISLE.worldSeed = (+data.worldSeed) || 12345;
-    ISLE.nextHue = +data.nextHue || 0; ISLE.nextAutoName = +data.nextAutoName || 0;
-    for (const k of data.lanesBuilt || []) { const lane = lanes[k]; if (!lane) continue; for (const [gx, gy] of lane.tiles) paveTile(gx, gy); lane.built = true; }
-    for (const i of data.chopped || []) if (TREES[i]) TREES[i].state = 1;
-    ISLE.jobs = data.jobs.map(sj => {
-      if (sj.t === 'road') return { type: 'road', lane: sj.ref, dur: sj.dur, cost: { logs: 0, stone: roadStoneCost(lanes[sj.ref]) }, paid: !!sj.paid, state: sj.s, progress: sj.p || 0, worker: null, paved: sj.paved || 0, byPlayer: false };
-      if (sj.t === 'chop') return { type: 'chop', trees: sj.trees || [], cur: sj.cur || 0, curP: sj.curP || 0, dur: sj.dur, state: sj.s, progress: sj.p || 0, worker: null };
-      if (sj.t === 'quarry') return { type: 'quarry', q: sj.q || 0, dur: sj.dur, state: sj.s, progress: sj.p || 0, worker: null };
-      const r0 = Array.isArray(sj.r) ? sj.r : ['?', 0, 1, 1];
-      const resident = makeNeuron(r0[0], +r0[1] || 0, +r0[2] || 1, +r0[3] || 1);
-      const cost = Array.isArray(sj.cost) ? { logs: sj.cost[0], stone: sj.cost[1] } : { logs: 10, stone: 2 };
-      return { type: 'house', lot: sj.ref, dur: sj.dur, cost, paid: !!sj.paid, state: sj.s, progress: sj.p || 0, worker: null, resident, byPlayer: !!sj.by, o: null, crop: null, base: null };
-    });
+    ISLE.nextHue = +data.nextHue || 0; ISLE.nextAutoName = +data.nextAutoName || 0; ISLE.food = +data.food || 0;
+    for (const i of data.roadTiles || []) { const x = i % N, y = (i / N) | 0; if (L(x, y) > 0) paveTile(x, y); }
+    for (const t of data.trees || []) { const tr = TREES[t[0]]; if (tr) { tr.state = 1; tr.grow = +t[1] || 0; tr.regrowAt = +t[2] || TREE_REGROW; } }
+    // plots & people (in order, so shared plots resolve)
+    const plotPlan = [];
     for (const sn of data.neurons) {
-      const lot = lots[sn.lot | 0];
-      if (!lot) continue;
       const n = makeNeuron(String(sn.name).slice(0, 16), +sn.hue || 0, +sn.seed || 1, +sn.joinedDay || 1);
       n.age = sn.age == null ? 5 : +sn.age; n.stage = stageOf(n.age);
-      addResidentNeuron(n, lot.idx, !!sn.built);
-      n.pos = { x: +sn.x || n.pos.x, y: +sn.y || n.pos.y };
-      n.dir = sn.dir === -1 ? -1 : 1;
-      n.job = (sn.job >= 0 && ISLE.jobs[sn.job]) ? ISLE.jobs[sn.job] : null;
-      n.state = n.job ? (sn.st === 'work' ? 'work' : 'toJob') : (sn.st === 'home' || sn.st === 'toHome') ? sn.st : 'wander';
-      n.target = null; n.path = null;
+      n.idx = ISLE.neurons.length; ISLE.neurons.push(n);
+      n.byPlayer = !!sn.by; n.dir = sn.dir === -1 ? -1 : 1;
+      n.pos = { x: +sn.x || CAMP.x, y: +sn.y || CAMP.y };
+      if (sn.plot) {
+        const [gx, gy, w, d, rtx, rty] = sn.plot;
+        occupy(gx, gy, w, d);
+        const c = fpCenter(gx, gy, w, d);
+        const lot = { idx: lots.length, gx, gy, w, d, cx: Math.round(c.x), cy: Math.round(c.y), taken: true, owner: n, road: tileTop(rtx, rty), roadTile: [rtx, rty], hill: 0, lane: -1 };
+        lots.push(lot); n.lot = lot.idx; n.lotRef = lot;
+        if (sn.proj) {
+          const pj = sn.proj;
+          n.proj = { lot: lot.idx, need: { logs: pj.nl, stone: pj.ns }, have: { logs: pj.hl, stone: pj.hs }, path: pj.path || [], front: [rtx, rty], paved: pj.paved || 0, buildP: pj.bp || 0, dur: pj.dur || 18, o: null, crop: null, base: null };
+          for (let k = n.proj.paved; k < n.proj.path.length; k++) { const [tx, ty] = n.proj.path[k]; occupied[ty * N + tx] = 1; roadRes[ty * N + tx] = n.idx; }
+          n.building = true;
+          if (n.proj.buildP > 0.001) ensureProjSpec(n);
+        } else {
+          const o = houseSpecFor(n);
+          if (o) { n.house = o; stampCrop(houseCrop(o)); commitFx(o.fx); addStreetLantern(n); }
+        }
+      } else if (sn.share >= 0) { plotPlan.push([n, sn.share]); }
+      n.carry = sn.carry ? { type: sn.carry[0] === 1 ? 'logs' : 'stone', n: sn.carry[1] } : null;
+      n.farmer = !!sn.farmer; n.farm = sn.farm == null ? -1 : sn.farm; n.farmCd = +sn.farmCd || 0; n.birthAge = +sn.birthAge || 0;
+      n.state = sn.st === 'home' ? 'home' : 'wander'; n.action = null; n.workP = 0; n.target = null; n.path = null; n.wait = 0.2 + (n.idx % 4) * 0.25;
+    }
+    for (const [n, li] of plotPlan) { const lot = lots[li]; if (lot) { n.lot = li; n.lotRef = lot; } }
+    // farmland
+    for (const sf of data.farms || []) {
+      occupy(sf.gx, sf.gy, sf.w, sf.d);
+      const c = fpCenter(sf.gx, sf.gy, sf.w, sf.d);
+      const f = { idx: FARMS.length, gx: sf.gx, gy: sf.gy, w: sf.w, d: sf.d, cx: Math.round(c.x), cy: Math.round(c.y), tiles: null, tilled: sf.tl || 0, sown: sf.sw || 0, harvested: sf.hv || 0, stage: sf.st || 'planned', grow: +sf.grow || 0, growDays: +sf.gd || 1.8, rest: +sf.rest || 0, owner: sf.owner == null ? -1 : sf.owner };
+      f.tiles = farmTileOrder(f);
+      FARMS.push(f);
+      const tilledCount = (f.stage === 'planned') ? f.tilled : f.tiles.length;
+      for (let i = 0; i < tilledCount; i++) tillTile(f.tiles[i][0], f.tiles[i][1]);
     }
     if (!ISLE.neurons.length) return false;
-    // wire workers to their jobs; self-claimed (hand-added) houses keep their owner as resident
-    for (const n of ISLE.neurons) {
-      const j = n.job; if (!j) continue;
-      j.worker = n.idx; j.state = 1;
-      if (n.state === 'toJob' || n.state === 'toHome') { const s = n.state === 'toJob' ? jobSite(j) : homeSpot(n); setNeuronTarget(n, s.x, s.y); }
-    }
-    for (const n of ISLE.neurons) {
-      const j = n.job;
-      if (j && j.type === 'house' && j.resident && j.resident.name === n.name && j.resident.seed === n.seed) j.resident = n;
-    }
     ISLE.sun = sunAt(ISLE.clock); ISLE.workTime = ISLE.sun > 0.45; ISLE.sleepTime = ISLE.sun < 0.3;
     return true;
   } catch (e) { console.warn('could not load the island save', e); ISLE = null; return false; }
-}
-
-/* suggested name for a hand-added newcomer */
-function suggestName() {
-  const used = new Set(ISLE.neurons.map(n => n.name.toLowerCase()));
-  for (const nm of NEW_NAMES) if (!used.has(nm.toLowerCase())) return nm;
-  for (let i = 0; i < 400; i++) { const nm = autoName(i + 200); if (!used.has(nm.toLowerCase())) return nm; }
-  return 'Neuron ' + (ISLE.neurons.length + 1);
-}
-
-/* a person moves in (clicked plot, or wherever their neuron decides with N).
-   Their pending house job becomes their own and jumps to the front of the queue:
-   they walk onto the plot and build it themselves, with the build timer on show. */
-function addNewcomer(name, lotIdx) {
-  let lot = null;
-  if (lotIdx != null) { lot = lots[lotIdx]; if (!lot || !lotAvailable(lot)) return null; }
-  const i = ISLE.neurons.length;
-  const n = makeNeuron((name || suggestName()).slice(0, 16), hueForIndex(ISLE.nextHue++), ((Math.random() * 0x7fffffff) | 0) ^ (i * 2654435761), ISLE.day);
-  n.age = 5; n.stage = 'adult';
-  if (!lot) { const li = pickLot(n, 0); if (li == null || li < 0) return null; lot = lots[li]; }
-  const j = ISLE.jobs.find(jj => jj.type === 'house' && jj.lot === lot.idx);
-  if (!j) return null;
-  j.resident = n; j.byPlayer = true; j.o = null; j.crop = null; j.base = null;
-  ISLE.jobs.splice(ISLE.jobs.indexOf(j), 1); ISLE.jobs.unshift(j);
-  n.idx = ISLE.neurons.length; ISLE.neurons.push(n);
-  lot.taken = true; n.lot = lot.idx; n.lotRef = lot; n.building = true;
-  n.job = null;
-  const h = homeSpot(n);
-  n.pos = { x: h.x, y: h.y }; if (!walkable(n.pos.x, n.pos.y)) n.pos = { x: lot.cx, y: lot.cy + 2 };
-  n.state = 'wander'; n.wait = 0.1;
-  // they take their own job right away if the materials are in (otherwise they go gathering first, like everyone)
-  if (jobClaimable(j)) startJob(n, j);
-  else { const g = makeGatherJob(n); if (g) startJob(n, g); }
-  saveIsle();
-  return n;
-}
-
-/* a neuron's one-line temperament, for the mind card */
-function temperament(n) {
-  const tags = [];
-  if (n.w[0] > 0.45) tags.push('bold builder'); else if (n.w[0] < -0.35) tags.push('quiet sort');
-  if (n.w[1] > 0.4) tags.push('social'); else if (n.w[1] < -0.4) tags.push('loner');
-  if (n.w[2] > 0.45) tags.push('coastal'); else if (n.w[3] > 0.45) tags.push('hill-goer');
-  if (n.wild > 0.55) tags.push('restless');
-  return tags.length ? tags.join(', ') : 'even-tempered';
 }
 
 /* ================================================================
@@ -728,8 +825,8 @@ function initCritters() {
   const list = [];
   const spotNear = (x, y, jitter) => { for (let i = 0; i < 40; i++) { const px = Math.round(x + (r() - 0.5) * jitter), py = Math.round(y + (r() - 0.5) * jitter * 0.6); if (walkable(px, py)) return { x: px, y: py }; } return { x: Math.round(x), y: Math.round(y) }; };
   const add = (kind, h, rad, spd, t) => list.push({ kind, home: h, x: h.x, y: h.y, dir: 1, r: rad, spd, wait: r() * 2, target: null, phase: r() * 6.28, moving: false, walkT: 0, asleep: false, t: t || 0 });
-  for (let i = 0; i < 3; i++) add('dog', spotNear(PLAZA.x + (r() - 0.5) * 90, PLAZA.y + (r() - 0.5) * 30, 26), 52, 24);
-  for (let i = 0; i < 4; i++) add('hen', spotNear(PLAZA.x + 34 + (r() - 0.5) * 50, PLAZA.y + 22 + (r() - 0.5) * 20, 20), 28, 13);
+  for (let i = 0; i < 3; i++) add('dog', spotNear(CAMP.x + (r() - 0.5) * 70, CAMP.y + 14 + (r() - 0.5) * 20, 20), 52, 24);
+  for (let i = 0; i < 4; i++) add('hen', spotNear(CAMP.x + 30 + (r() - 0.5) * 40, CAMP.y + 20 + (r() - 0.5) * 16, 16), 28, 13);
   let placed = 0;
   for (let i = 0; i < 260 && placed < 5; i++) {
     const px = 566 + (r() - 0.5) * 120, py = 322 + (r() - 0.5) * 76; const tt = tileAtScreen(px, py);
@@ -760,4 +857,15 @@ function updateCritters(dt, t) {
       if (c.wait <= 0) { const a = hash2(Math.floor(t * 11) + c.home.x * 3, c.home.y + c.kind.length) * 6.283, rr = Math.sqrt(hash2(Math.floor(t * 5), c.home.x + 7)) * c.r; c.target = { x: c.home.x + Math.cos(a) * rr, y: c.home.y + Math.sin(a) * rr * 0.6 }; }
     }
   }
+}
+
+/* a neuron's one-line temperament, for the mind card */
+function temperament(n) {
+  const tags = [];
+  if (n.w[0] > 0.45) tags.push('bold builder'); else if (n.w[0] < -0.35) tags.push('quiet sort');
+  if (n.w[1] > 0.4) tags.push('social'); else if (n.w[1] < -0.4) tags.push('loner');
+  if (n.w[2] > 0.45) tags.push('coastal'); else if (n.w[3] > 0.45) tags.push('hill-goer');
+  if (n.wild > 0.55) tags.push('restless');
+  if (n.farmer) tags.push('grower');
+  return tags.length ? tags.join(', ') : 'even-tempered';
 }

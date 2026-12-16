@@ -96,16 +96,21 @@ function buildFrameArt(t) {
 
   // ---- pine trees (choppable), stumps, boulders ----
   const chopping = new Set();
-  if (isle0) for (const j of isle0.jobs) {
-    if (j.type === 'chop' && j.state === 1 && j.worker != null) { const w = isle0.neurons[j.worker]; if (w && w.state === 'work') chopping.add(j.trees[Math.min(j.cur || 0, j.trees.length - 1)]); }
-  }
+  if (isle0) for (const n of isle0.neurons) if (n.action === 'chop' && n.state === 'work' && n.targetTree >= 0) chopping.add(n.targetTree);
   for (let i = 0; i < TREES.length; i++) {
     const tr = TREES[i];
-    if (tr.x < vx0 || tr.x > vx1 || tr.y < vy0 || tr.y > vy1 + 2) continue;
+    if (tr.x < vx0 - 10 || tr.x > vx1 + 10 || tr.y < vy0 - 4 || tr.y > vy1 + 14) continue;
     if (tr.state === 0) {
       const sh = chopping.has(i) ? ((Math.floor(t * 26 + i) & 1) ? 1 : -1) : 0;
       drawPine(p, tr.x + sh, tr.y, tr.s, tr.seed);
-    } else drawStump(p, tr.x, tr.y, tr.s);
+    } else {
+      // regrowing: stump -> sapling -> young pine -> full pine over ~3-4 days
+      const g = tr.grow || 0, at = tr.regrowAt || 3.4;
+      if (g < 1.0) drawStump(p, tr.x, tr.y, tr.s);
+      else if (g < 2.2) drawPine(p, tr.x, tr.y, tr.s * 0.4, tr.seed + 5);
+      else if (g < at * 0.82) drawPine(p, tr.x, tr.y, tr.s * 0.66, tr.seed + 9);
+      else drawPine(p, tr.x, tr.y, tr.s, tr.seed);
+    }
   }
   for (const rk of ROCKS) {
     if (rk.x < vx0 || rk.x > vx1 || rk.y < vy0 || rk.y > vy1) continue;
@@ -116,24 +121,39 @@ function buildFrameArt(t) {
     p.polyLine(pts, 0, true);
   }
 
-  // ---- the town stockpile on the plaza (log stack + stone heap), live with the stores ----
+  // ---- materials delivered to house sites + farm crops ----
   if (isle0) {
-    const sx = STOCK.x, sy = STOCK.y;
-    if (sx > vx0 - 30 && sx < vx1 + 30 && sy > vy0 - 30 && sy < vy1 + 30) {
-      const logs = isle0.res.logs, stone = isle0.res.stone;
-      const nLogs = clamp(Math.ceil(logs / 6), 0, 10), nStone = clamp(Math.ceil(stone / 4), 0, 9);
-      // log stack: little end-grain rings in a pyramid (dark rim, pale ring, dark heart)
-      for (let i = 0; i < nLogs; i++) {
+    for (const n of isle0.neurons) {
+      const pj = n.proj, lot = n.lotRef; if (!pj || !lot || !lot.road) continue;
+      if (lot.cx < vx0 - 44 || lot.cx > vx1 + 44 || lot.cy < vy0 - 40 || lot.cy > vy1 + 40) continue;
+      const sx = Math.round(lot.road.x + 2), sy = Math.round(lot.road.y + 2);
+      const nL = Math.min(12, Math.ceil(pj.have.logs / 2)), nS = Math.min(10, pj.have.stone);
+      // log ends stacked on the left, stone blocks on the right
+      for (let i = 0; i < nL; i++) {
         const row = Math.floor((Math.sqrt(8 * i + 1) - 1) / 2), col = i - row * (row + 1) / 2;
-        const lx = sx - 12 + col * 6 - row * 3, ly = sy - 1 - row * 4;
+        const lx = sx - 15 + col * 5 - row * 2, ly = sy + 1 - row * 3;
         p.fill(lx - 1, ly - 2, 3, 5, 0); p.fill(lx - 2, ly - 1, 5, 3, 0);
         p.fill(lx - 1, ly - 1, 3, 3, 1); p.p(lx, ly, 0);
       }
-      // stone heap: chunky pale blocks with dark borders
-      for (let i = 0; i < nStone; i++) {
+      for (let i = 0; i < nS; i++) {
         const row = Math.floor((Math.sqrt(8 * i + 1) - 1) / 2), col = i - row * (row + 1) / 2;
-        const lx = sx + 6 + col * 5 - row * 2, ly = sy - 1 - row * 4;
-        p.fill(lx - 2, ly - 2, 5, 4, 0); p.fill(lx - 1, ly - 1, 3, 2, 1);
+        const lx = sx + 12 + col * 4 - row * 2, ly = sy - 1 - row * 3;
+        p.fill(lx - 2, ly - 2, 4, 4, 0); p.fill(lx - 1, ly - 1, 2, 2, 1);
+      }
+    }
+    // ---- farmlands: crops growing on the tilled tiles ----
+    for (const f of FARMS) {
+      if (f.cx < vx0 - 44 || f.cx > vx1 + 44 || f.cy < vy0 - 34 || f.cy > vy1 + 34) continue;
+      if (f.stage === 'planned' || f.stage === 'stubble') continue;
+      const g = (f.stage === 'ripe' || f.stage === 'harvesting') ? 1 : f.stage === 'growing' ? f.grow : 0;
+      const nT = f.stage === 'tilled' ? 0 : f.stage === 'sowing' ? f.sown : f.tiles.length;
+      for (let i = 0; i < nT; i++) {
+        if (f.stage === 'harvesting' && i < f.harvested) continue;
+        const tl = f.tiles[i], tp = tileTop(tl[0], tl[1]); const cx = tp.x, cy = tp.y;
+        if (g < 0.16) { p.p(cx - 3, cy + 1, 1); p.p(cx, cy - 1, 1); p.p(cx + 3, cy + 1, 1); }
+        else if (g < 0.5) { for (const dx of [-5, -1, 3]) { p.vline(cx + dx, cy - 1, 3, 1); p.p(cx + dx - 1, cy - 1, 1); } }
+        else if (g < 0.85) { for (const dx of [-6, -2, 2, 5]) { p.vline(cx + dx, cy - 4, 6, 1); p.p(cx + dx - 1, cy - 3, 1); } }
+        else { for (const dx of [-6, -2, 2, 6]) { p.vline(cx + dx, cy - 6, 8, 1); p.fill(cx + dx - 1, cy - 9, 3, 3, 1); p.p(cx + dx, cy - 8, 0); } }
       }
     }
   }
@@ -202,9 +222,10 @@ function buildFrameArt(t) {
   // ---- houses under construction: reveal the crop bottom-up with dithering ----
   const isle = (typeof ISLE !== 'undefined') ? ISLE : null;
   if (isle) {
-    for (const j of isle.jobs) {
-      if (j.type !== 'house' || j.state !== 1 || !j.crop || !(j.progress > 0.001)) continue;
-      const crop = j.crop, base = j.base, thr = j.progress * 1.32;
+    for (const n of isle.neurons) {
+      const pj = n.proj;
+      if (!pj || !pj.crop || !(pj.buildP > 0.001)) continue;
+      const crop = pj.crop, base = pj.base, thr = pj.buildP * 1.32;
       if (crop.x0 + crop.bw < vx0 || crop.x0 > vx1 || crop.y0 + crop.bh < vy0 || crop.y0 > vy1) continue;
       for (let yy = 0; yy < crop.bh; yy++) {
         const ro = (crop.y0 + yy) * W + crop.x0, co = yy * crop.bw;
@@ -272,6 +293,11 @@ function drawPerson(p, n, t) {
   if (working) {
     const sw = Math.floor(t * 8 + n.idx * 0.7) & 1;
     rel.push([3 * dir, -6], [3 * dir, -7 - sw], [4 * dir, -7 - sw]);
+  }
+  if (n.carry) {
+    // hauling it in their arms: a couple of logs / a block of stone held out in front
+    if (n.carry.type === 'logs') rel.push([3 * dir, -6], [4 * dir, -6], [5 * dir, -6], [3 * dir, -5], [4 * dir, -5], [5 * dir, -5], [2 * dir, -5]);
+    else rel.push([3 * dir, -6], [4 * dir, -6], [3 * dir, -5], [4 * dir, -5], [3 * dir, -4]);
   }
   blitSprite(x, y, rel);
 }
@@ -344,11 +370,11 @@ function buildLights(t) {
   }
   if (isle) {
     // work-lamp glow over every house that is still rising, in its owner's colour
-    for (const j of isle.jobs) {
-      if (j.type !== 'house' || j.state !== 1 || !(j.progress > 0.001)) continue;
-      const n = j.resident, lot = lots[j.lot]; if (!lot) continue;
+    for (const n of isle.neurons) {
+      const pj = n.proj, lot = n.lotRef;
+      if (!pj || !lot || !(pj.buildP > 0.001)) continue;
       const fl = 0.78 + 0.22 * Math.sin(t * 12.7 + lot.cx);
-      addRadialCol(lot.cx, lot.cy - 5, 17 + 6 * j.progress, (0.5 + 0.42 * j.progress) * fl, n.col[0], n.col[1], n.col[2]);
+      addRadialCol(lot.cx, lot.cy - 5, 17 + 6 * pj.buildP, (0.5 + 0.42 * pj.buildP) * fl, n.col[0], n.col[1], n.col[2]);
     }
     // every person out and about carries a little of their own colour
     const nl = lerp(1.0, 0.45, sun);

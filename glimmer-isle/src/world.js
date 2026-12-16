@@ -69,21 +69,8 @@ function buildTiles() {
     }
   };
   plate(316, 70, 38, 12);   // lighthouse knoll
-  plate(142, 252, 32, 13);  // windmill knoll
-
-  const rGX = (gy, a, b) => { for (let gx = a; gx <= b; gx++) if (L(gx, gy)) kind[gy * N + gx] = 2; };
-  const rGY = (gx, a, b) => { for (let gy = a; gy <= b; gy++) if (L(gx, gy)) kind[gy * N + gx] = 2; };
-  rGX(27, 8, 40);    // main street
-  rGY(23, 10, 38);   // cross street
-  rGX(20, 8, 36);    // upper street
-  rGX(30, 12, 36);   // lower street
-  rGY(33, 14, 32);   // east street
-  rGY(13, 20, 38);   // west street
-  rGX(12, 5, 12);    // lighthouse path (top)
-  rGY(12, 12, 20);   // lighthouse path (down to upper street)
-  rGY(12, 31, 34);   // windmill path
-  // plaza 5x5
-  for (let gy = 21; gy <= 25; gy++) for (let gx = 21; gx <= 25; gx++) if (L(gx, gy)) kind[gy * N + gx] = 3;
+  plate(142, 252, 32, 13);  // west knoll
+  // no roads, no plaza, no plots: the island is raw wilderness until its people arrive
 }
 
 /* ---------------- terrain drawing ---------------- */
@@ -608,7 +595,6 @@ const drawQueue = [];   // {key, fn(pen)} — props sorted into the terrain pain
 const TREES = [];       // { x, y, s, seed, wood, state: 0 standing | 1 stump }
 const ROCKS = [];       // decorative boulders { x, y, s }
 const QUARRIES = [];    // stone quarries { cx, cy, spot: {x,y}, tiles }
-const STOCK = { x: 421, y: 293 };   // the town stockpile (logs + stone), on the plaza
 
 function drawStump(pen, x, baseY, s) {
   const yb = Math.round(baseY);
@@ -675,11 +661,13 @@ cluster([[650, 196, 18, 28], [678, 204, 20, 34], [704, 214, 18, 28], [728, 226, 
 
 function occupy(gx, gy, w, d) { for (let y = gy; y < gy + d; y++) for (let x = gx; x < gx + w; x++) if (x >= 0 && y >= 0 && x < N && y < N) occupied[y * N + x] = 1; }
 
-/* ---- free plots for neuron houses ---- */
+/* ---- runtime helpers: water distance, paving, the camp clearing ---- */
 const waterTiles = [];
-const lanes = [];             // planned side lanes (road jobs): { idx, tiles, built, cx, cy, lots[] }
+const lanes = [];             // (unused) kept for compatibility
+const CAMP = { gx: 23, gy: 23, x: 384, y: 270 };   // where the first neurons wake up
 
 function collectWater() {
+  waterTiles.length = 0;
   for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
     if (L(gx, gy) === 0) continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -689,109 +677,6 @@ function collectWater() {
   }
 }
 function nearestWater(c) { let w = 999; for (const wt of waterTiles) { const dd = Math.hypot(c.x - wt.x, c.y - wt.y); if (dd < w) w = dd; } return w; }
-function nearestRoadTile(c, gx, gy, w, d) {
-  let nr = null, nd = 1e9;
-  for (let y = gy - 1; y <= gy + d; y++) for (let x = gx - 1; x <= gx + w; x++) {
-    if (K(x, y) !== 2) continue; const tc = tileCenter(x, y); const ty = tc.y - (L(x, y) || 1) * CLIFF;
-    const dd = Math.hypot(c.x - tc.x, c.y - ty - 2);
-    if (dd < nd) { nd = dd; nr = { x: tc.x, y: ty }; }
-  }
-  return nr;
-}
-
-function buildLots() {
-  collectWater();
-  const r = mulberry32(4242);
-  const roadNear = (gx, gy) => {
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && K(gx + dx, gy + dy) === 2) return true;
-    return false;
-  };
-  const can = (gx, gy, w, d) => {
-    const l = L(gx, gy); if (l === 0) return false;
-    for (let y = gy; y < gy + d; y++) for (let x = gx; x < gx + w; x++) { if (L(x, y) !== l || K(x, y) !== 1 || OCC(x, y)) return false; }
-    return true;
-  };
-  const cand = [];
-  for (let gy = 2; gy < N - 2; gy++) for (let gx = 2; gx < N - 2; gx++) {
-    if (L(gx, gy) > 0 && K(gx, gy) === 1 && !OCC(gx, gy) && roadNear(gx, gy)) cand.push([gx, gy]);
-  }
-  for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const tmp = cand[i]; cand[i] = cand[j]; cand[j] = tmp; }
-  for (const [gx, gy] of cand) {
-    if (lots.length >= 130) break;
-    if (!can(gx, gy, 1, 1)) continue;
-    const opts = [];
-    if (can(gx, gy, 2, 2)) opts.push([2, 2, 0.42]);
-    if (can(gx, gy, 2, 1)) opts.push([2, 1, 0.2]);
-    if (can(gx, gy, 1, 2)) opts.push([1, 2, 0.2]);
-    opts.push([1, 1, 0.18]);
-    let roll = r(), pick = opts[opts.length - 1];
-    for (const o of opts) { if (roll < o[2]) { pick = o; break; } roll -= o[2]; }
-    const w = pick[0], d = pick[1];
-    occupy(gx, gy, w, d);
-    const c = fpCenter(gx, gy, w, d);
-    lots.push({ idx: lots.length, gx, gy, w, d, cx: Math.round(c.x), cy: Math.round(c.y), lvl: L(gx, gy), hill: L(gx, gy) >= 2 ? 1 : 0, water: nearestWater(c), distPlaza: Math.hypot(c.x - 384, c.y - 198), road: nearestRoadTile(c, gx, gy, w, d), lane: -1, taken: false });
-  }
-}
-
-/* ---- planned side lanes: road jobs the crew paves, opening fresh plots ---- */
-function buildLanes() {
-  const r = mulberry32(9090);
-  const starts = [];
-  for (let gy = 1; gy < N - 1; gy++) for (let gx = 1; gx < N - 1; gx++) if (K(gx, gy) === 2 && L(gx, gy) === 1) starts.push([gx, gy]);
-  for (let i = starts.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = starts[i]; starts[i] = starts[j]; starts[j] = t; }
-  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  for (const [sx, sy] of starts) {
-    if (lanes.length >= 9) break;
-    const ds = dirs.slice();
-    for (let i = ds.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = ds[i]; ds[i] = ds[j]; ds[j] = t; }
-    for (const [dx, dy] of ds) {
-      const len = 3 + Math.floor(r() * 2);
-      const tiles = []; let ok = true;
-      for (let i = 1; i <= len; i++) {
-        const x = sx + dx * i, y = sy + dy * i;
-        if (L(x, y) !== 1 || K(x, y) !== 1 || OCC(x, y)) { ok = false; break; }
-        tiles.push([x, y]);
-      }
-      if (!ok) continue;
-      let clash = false;
-      for (const [x, y] of tiles) for (const l of lanes) for (const [lx, ly] of l.tiles) if (Math.abs(lx - x) <= 1 && Math.abs(ly - y) <= 1) clash = true;
-      if (clash) continue;
-      for (const [x, y] of tiles) occupied[y * N + x] = 1;       // reserve the corridor (keeps pines and lots out)
-      const mid = tiles[Math.floor((tiles.length - 1) / 2)];
-      const c = tileCenter(mid[0], mid[1]);
-      const lane = { idx: lanes.length, tiles, built: false, cx: c.x, cy: c.y - CLIFF, lots: [], dx, dy };
-      lanes.push(lane);
-      break;
-    }
-  }
-  // plots lining each lane
-  for (const lane of lanes) {
-    const cand = []; const seen = new Set();
-    for (const [gx, gy] of lane.tiles) for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-      const x = gx + dx, y = gy + dy, key = y * N + x;
-      if (seen.has(key)) continue; seen.add(key);
-      if (L(x, y) !== 1 || K(x, y) !== 1 || OCC(x, y)) continue;
-      cand.push({ x, y, alongX: dx === 0 });
-    }
-    const canAt = (x, y) => L(x, y) === 1 && K(x, y) === 1 && !OCC(x, y);
-    let made = 0;
-    for (const c0 of cand) {
-      if (made >= 4) break;
-      const gx = c0.x, gy = c0.y;
-      if (!canAt(gx, gy)) continue;
-      let w = 1, d = 1;
-      if (c0.alongX && canAt(gx + 1, gy)) w = 2;
-      else if (!c0.alongX && canAt(gx, gy + 1)) d = 2;
-      occupy(gx, gy, w, d);
-      const c = fpCenter(gx, gy, w, d);
-      let nr = null, nd = 1e9;
-      for (const [lx, ly] of lane.tiles) { const tc = tileCenter(lx, ly); const dd = Math.hypot(c.x - tc.x, c.y - (tc.y - CLIFF) - 2); if (dd < nd) { nd = dd; nr = { x: tc.x, y: tc.y - CLIFF }; } }
-      const lot = { idx: lots.length, gx, gy, w, d, cx: Math.round(c.x), cy: Math.round(c.y), lvl: 1, hill: 0, water: nearestWater(c), distPlaza: Math.hypot(c.x - 384, c.y - 198), road: nr, lane: lane.idx, taken: false };
-      lots.push(lot); lane.lots.push(lot.idx); made++;
-    }
-  }
-}
-function lotAvailable(lot) { return !lot.taken && (lot.lane < 0 || lanes[lot.lane].built); }
 
 /* pave one tile at runtime: white top face + black kerbs toward non-road neighbours */
 function paveTile(gx, gy) {
@@ -811,48 +696,23 @@ function paveTile(gx, gy) {
   if (K(gx, gy + 1) === 2) paper.line(Lp.x, Lp.y, B.x, B.y, 1);
 }
 
+/* till one tile into farmland: dark soil with dashed white furrows (crops are drawn live on top) */
+function tillTile(gx, gy) {
+  const t = iso(gx, gy); const l = L(gx, gy) || 1; const ty = t.y - l * CLIFF;
+  const T = { x: t.x, y: ty }, R = { x: t.x + HW, y: ty + HH }, B = { x: t.x, y: ty + 2 * HH }, Lp = { x: t.x - HW, y: ty + HH };
+  paper.poly([T, R, B, Lp], 0);
+  paper.poly([T, R, B, Lp], 1, (px, py) => ((py - ty + 30) % 3) === 0 && (((px + 300) % 5) < 3));
+  paper.polyLine([T, R, B, Lp], 0, true);
+}
+
 function buildIsland() {
   buildTiles();
+  collectWater();
+  CAMP.x = tileCenter(CAMP.gx, CAMP.gy).x; CAMP.y = tileCenter(CAMP.gx, CAMP.gy).y - CLIFF;
 
-  /* --- lighthouse + keeper's cottage --- */
+  /* --- the lighthouse on its knoll: the one thing that was always here --- */
   const lh = specLighthouse(4, 8);
   drawQueue.push({ key: 2 * (4 + 8 + 2) - 1, fn: (p) => drawLighthouse(p, lh) });
-  const cot = specHouse({ gx: 3, gy: 9, w: 1, d: 1, h: 7, rh: 5, roof: 'x', lit: 0.9, chimney: true, door: false, seed: 311 });
-  if (cot) drawQueue.push({ key: 2 * (3 + 9 + 2) - 1, fn: (p) => drawHouse(p, cot) });
-
-  /* --- church --- */
-  const ch = specChurch(20, 17);
-  if (ch) drawQueue.push({ key: 2 * (ch.gx + ch.gy + 6) - 1, fn: (p) => drawChurch(p, ch) });
-
-  /* --- windmill --- */
-  const wm = specWindmill(11, 31);
-  drawQueue.push({ key: 2 * (11 + 31 + 2) - 1, fn: (p) => drawWindmillBody(p, wm) });
-
-  /* --- pier + boats in the bay --- */
-  specPier(20, 10, 2.3, 'u');
-  specBoat(448, 138, 'sail');
-  specBoat(516, 152, 'row');
-
-  /* --- fixed civic lanterns: plaza, pier end, lighthouse path --- */
-  lantern(384, 281, 17, { r: 24, inten: 1.08 });                       // maypole lantern at the heart of the plaza
-  lantern(384, 255, 13, { r: 17, inten: 1.0 }); lantern(384, 300, 13, { r: 17, inten: 1.0 });
-  lantern(336, 276, 13, { r: 17, inten: 1.0 }); lantern(432, 276, 13, { r: 17, inten: 1.0 });
-  { const pc = tileCenter(20, 10); const pp = pt(pc, 0.42, -2.7, 3); lantern(pp.x, pp.y, 10, { r: 18, inten: 1.05 }); }
-  { const c = tileCenter(12, 18); lantern(c.x + 6, c.y + 4, 13); }
-
-  /* --- house plots along the streets, then planned side lanes & their plots --- */
-  buildLots();
-  buildLanes();
-
-  /* --- reserve mountain ground (never on plots, lanes or lanes' plots) --- */
-  for (const pk of PEAKS) {
-    const cx = pk.x, cy = pk.y - pk.hw * 0.25, rx = pk.hw * 0.95, ry = pk.hw * 0.5;
-    for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
-      if (!L(gx, gy) || occupied[gy * N + gx]) continue; const c = tileCenter(gx, gy);
-      const dx = (c.x - cx) / rx, dy = (c.y - cy) / ry;
-      if (dx * dx + dy * dy <= 1) occupied[gy * N + gx] = 1;
-    }
-  }
 
   /* --- stone quarries (near the western and eastern hills) --- */
   placeQuarry(150, 200);
@@ -868,6 +728,8 @@ function buildIsland() {
       if (L(gx, gy) === 0 || K(gx, gy) !== 1 || OCC(gx, gy)) continue;
       const tc = tileCenter(gx, gy); const cy2 = tc.y - L(gx, gy) * CLIFF;
       if (Math.abs(px - tc.x) > 8 || Math.abs(py - (cy2 + 1)) > 4) continue;
+      // keep the camp clearing open
+      if (Math.hypot(tc.x - CAMP.x, tc.y - CAMP.y) < 60) continue;
       occupied[gy * N + gx] = 1; left--;
       const s = smin + rnd() * (smax - smin);
       const bx = Math.round(tc.x + (rnd() - 0.5) * 4), by = cy2 + 4;
@@ -875,24 +737,37 @@ function buildIsland() {
       TREES.push({ x: bx, y: by, s: Math.round(s), seed, wood: 2 + (s >= 15.5 ? 1 : 0), state: 0, tile: gy * N + gx });
     }
   };
-  scatterTrees(84, 150, 64, 30, 16, 11, 17);
-  scatterTrees(170, 226, 54, 38, 22, 11, 18);
-  scatterTrees(96, 392, 62, 22, 12, 11, 17);
-  scatterTrees(330, 416, 84, 14, 9, 11, 17);
-  scatterTrees(650, 392, 62, 24, 16, 12, 19);
-  scatterTrees(694, 300, 38, 44, 14, 11, 17);
-  scatterTrees(352, 190, 34, 16, 6, 10, 15);
-  scatterTrees(252, 136, 36, 20, 8, 11, 17);
-  scatterTrees(560, 300, 44, 28, 14, 11, 17);
-  scatterTrees(470, 360, 40, 22, 8, 11, 16);
+  scatterTrees(84, 150, 64, 30, 22, 11, 17);
+  scatterTrees(170, 226, 54, 38, 26, 11, 18);
+  scatterTrees(96, 392, 62, 22, 14, 11, 17);
+  scatterTrees(330, 416, 84, 14, 10, 11, 17);
+  scatterTrees(650, 392, 62, 24, 20, 12, 19);
+  scatterTrees(694, 300, 38, 44, 16, 11, 17);
+  scatterTrees(352, 150, 40, 22, 6, 10, 15);
+  scatterTrees(252, 136, 36, 20, 9, 11, 17);
+  scatterTrees(560, 300, 44, 28, 16, 11, 17);
+  scatterTrees(470, 360, 40, 22, 10, 11, 16);
+  scatterTrees(140, 300, 36, 30, 12, 11, 17);
+  scatterTrees(410, 240, 26, 14, 4, 10, 15);
 
   /* --- a few decorative boulders --- */
   { const r = mulberry32(555); let placed = 0;
-    for (let i = 0; i < 400 && placed < 20; i++) {
+    for (let i = 0; i < 400 && placed < 22; i++) {
       const px = 60 + r() * (W - 120), py = 100 + r() * (H - 130);
       const t = tileAtScreen(px, py); if (L(t.gx, t.gy) === 0 || K(t.gx, t.gy) !== 1 || OCC(t.gx, t.gy)) continue;
       const tc = tileCenter(t.gx, t.gy); if (Math.abs(px - tc.x) > 6 || Math.abs(py - (tc.y - 6)) > 3) continue;
+      if (Math.hypot(tc.x - CAMP.x, tc.y - CAMP.y) < 56) continue;
       ROCKS.push({ x: Math.round(tc.x + (r() - 0.5) * 6), y: Math.round(tc.y - L(t.gx, t.gy) * CLIFF + 3), s: 2 + Math.floor(r() * 2) }); placed++;
+    }
+  }
+
+  /* --- reserve mountain ground (never on the camp clearing) --- */
+  for (const pk of PEAKS) {
+    const cx = pk.x, cy = pk.y - pk.hw * 0.25, rx = pk.hw * 0.95, ry = pk.hw * 0.5;
+    for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
+      if (!L(gx, gy) || occupied[gy * N + gx]) continue; const c = tileCenter(gx, gy);
+      const dx = (c.x - cx) / rx, dy = (c.y - cy) / ry;
+      if (dx * dx + dy * dy <= 1) occupied[gy * N + gx] = 1;
     }
   }
 
@@ -915,14 +790,14 @@ function buildIsland() {
     });
   }
 
-  /* --- render everything in painter order --- */
+  /* --- render the wilderness in painter order --- */
   const all = [];
   for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) if (lvl[gy * N + gx]) all.push({ key: 2 * (gx + gy), fn: (p) => drawTile(p, gx, gy) });
   for (const d of drawQueue) all.push(d);
   all.sort((a, b) => a.key - b.key);
   for (const d of all) d.fn(paper);
 
-  window.__world = { lh, ch, wm, peaks: PEAKS.length, lots: lots.length, lanes: lanes.map(l => l.tiles.length), lights: lights.length };
+  window.__world = { lh, peaks: PEAKS.length, trees: TREES.length, quarries: QUARRIES.length, camp: CAMP };
 }
 
 /* is a screen point over land? */
