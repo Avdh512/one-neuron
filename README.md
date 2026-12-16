@@ -127,14 +127,14 @@ npm test           # 22 automated tests
 
 ## 🌐 Deploy
 
-Live at **[avdh512.github.io/deep-blue](https://avdh512.github.io/deep-blue/)** (GitHub Pages from `/docs`).
+Production site: **[avdh512.github.io/deep-blue](https://avdh512.github.io/deep-blue/)** — GitHub Pages serves the committed `/docs` build directly from `main`.
 
 ```bash
-npm run build
-npx surge docs deep-blue-avdh512.surge.sh
+npm run build                                      # regenerates docs/
+npx surge docs deep-blue-avdh512.surge.sh          # optional Surge mirror (requires npx surge login)
 ```
 
-Vite uses `base: './'`, so the same build works at a username subpath, a Surge root domain, or a local file server.
+Vite uses `base: './'`, so the same build works at a username subpath, a Surge root domain, or a local file server. If you fork the repo, enable **Settings → Pages → Deploy from branch → main → /docs**.
 
 ---
 
