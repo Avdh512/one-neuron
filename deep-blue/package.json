@@ -1,0 +1,28 @@
+{
+  "name": "deep-blue",
+  "private": true,
+  "version": "1.0.0",
+  "description": "DEEP BLUE - The Evolution of Intelligence Beneath the Ocean. A 3D artificial-life and neuroevolution sandbox.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.8",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.2.8",
+    "chart.js": "^4.5.1",
+    "lucide": "^0.545.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "typescript": "^5.9.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
