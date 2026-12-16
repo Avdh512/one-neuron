@@ -7,13 +7,13 @@ A browser-based 3D artificial-life laboratory where mutation, inheritance, selec
 lifetime learning and physics decide whether anything ever learns to walk, jump, glide or fly.<br>
 <strong>Nothing about flight is scripted.</strong></p>
 
-<a href="https://avdh512.github.io/evolution-lab/">
+<a href="https://avdh512.github.io/one-neuron/evolution-lab/dist/">
   <img src="https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-GitHub%20Pages-2ea44f?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Play now on GitHub Pages">
 </a>
 <a href="https://evolution-lab.surge.sh">
   <img src="https://img.shields.io/badge/MIRROR-Surge-f97316?style=for-the-badge&logo=lightning&logoColor=white" height="40" alt="Surge mirror">
 </a>
-<a href="https://github.com/Avdh512/evolution-lab">
+<a href="https://github.com/Avdh512/one-neuron/tree/main/evolution-lab">
   <img src="https://img.shields.io/badge/SOURCE-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Source on GitHub">
 </a>
 
@@ -27,9 +27,9 @@ lifetime learning and physics decide whether anything ever learns to walk, jump,
 
 <br><br>
 
-<a href="https://avdh512.github.io/evolution-lab/"><b>Live</b></a> &nbsp;·&nbsp;
+<a href="https://avdh512.github.io/one-neuron/evolution-lab/dist/"><b>Live</b></a> &nbsp;·&nbsp;
 <a href="https://evolution-lab.surge.sh"><b>Mirror</b></a> &nbsp;·&nbsp;
-<a href="https://github.com/Avdh512/evolution-lab"><b>Source</b></a> &nbsp;·&nbsp;
+<a href="https://github.com/Avdh512/one-neuron/tree/main/evolution-lab"><b>Source</b></a> &nbsp;·&nbsp;
 <a href="docs/altitude-replay.jpg"><b>Champion replay</b></a> &nbsp;·&nbsp;
 <a href="LICENSE"><b>License</b></a>
 
@@ -42,8 +42,8 @@ lifetime learning and physics decide whether anything ever learns to walk, jump,
 ![Tests](https://img.shields.io/badge/tests-30%20passing-22c55e?style=for-the-badge&logo=vitest&logoColor=white)
 ![Founders](https://img.shields.io/badge/founders-50%20%C3%97%20one%20neuron-8b5cf6?style=for-the-badge)
 ![Frontier](https://img.shields.io/badge/100%20m%20apple-not%20yet%20reached-f59e0b?style=for-the-badge)
-![Stars](https://img.shields.io/github/stars/Avdh512/evolution-lab?style=for-the-badge&color=2ea44f)
-![Last commit](https://img.shields.io/github/last-commit/Avdh512/evolution-lab?style=for-the-badge)
+![Stars](https://img.shields.io/github/stars/Avdh512/one-neuron?style=for-the-badge&color=2ea44f)
+![Last commit](https://img.shields.io/github/last-commit/Avdh512/one-neuron?style=for-the-badge)
 
 </div>
 
@@ -98,8 +98,8 @@ lifetime learning and physics decide whether anything ever learns to walk, jump,
 Requirements: **Node.js 20.19+** (or 22.12+) and a WebGL2-capable browser.
 
 ```bash
-git clone https://github.com/Avdh512/evolution-lab.git
-cd evolution-lab
+git clone https://github.com/Avdh512/one-neuron.git
+cd one-neuron/evolution-lab
 npm install
 npm run dev        # open the printed http://127.0.0.1:5173 address
 ```
@@ -354,14 +354,14 @@ Mapping to the requested validation list: (1) `neural` 1-neuron output; (2) prop
 
 ## 🚢 Deploy
 
-Live at **[avdh512.github.io/evolution-lab](https://avdh512.github.io/evolution-lab/)** (GitHub Pages) · mirrored at **[evolution-lab.surge.sh](https://evolution-lab.surge.sh)** (Surge).
+Live at **[avdh512.github.io/one-neuron/evolution-lab/dist](https://avdh512.github.io/one-neuron/evolution-lab/dist/)** (GitHub Pages, inside the One Neuron site) · mirrored at **[evolution-lab.surge.sh](https://evolution-lab.surge.sh)** (Surge).
 
 ```bash
-# GitHub Pages: push to main — the workflow tests, builds and deploys dist/ automatically
-git push origin main
-
-# Surge mirror: build the static site, then publish dist/
+# GitHub Pages: the built dist/ site is committed and served by the One Neuron Pages site
 npm run build
+git add dist && git commit -m "Update Evolution Lab build" && git push
+
+# Surge mirror: publish the same dist/ if GitHub Pages is unavailable
 npx surge dist evolution-lab.surge.sh
 ```
 

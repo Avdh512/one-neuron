@@ -10,3 +10,8 @@ docs/** linguist-documentation
 research/** linguist-documentation
 trailer/** linguist-documentation
 tools/** linguist-documentation
+
+# Evolution Lab and Deep Blue are self-contained labs in this monorepo.
+# Like prototype-1 they are kept out of the language bar and diff stats.
+evolution-lab/** linguist-vendored
+deep-blue/** linguist-vendored

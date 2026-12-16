@@ -72,6 +72,19 @@ All three share one premise: six villagers, one artificial neuron each, and fait
 
 ---
 
+## 🧪 More from the one-neuron lab
+
+Two more artificial-life experiments live in this repo, each starting every organism from **a single neuron**, built with TypeScript, Three.js and Vite. They are self-contained projects with their own README, tests and build, merged in with their full commit history.
+
+| | experiment | what it asks | where it lives | play |
+|---|---|---|---|---|
+| 🕊 | **Evolution Lab** | Fifty limbless founders, one neuron each. Can mutation, selection and lifetime learning evolve walking, jumping, gliding and sustained flight? | [`evolution-lab/`](evolution-lab) | [GitHub Pages](https://avdh512.github.io/one-neuron/evolution-lab/dist/) · [Surge](https://evolution-lab.surge.sh) |
+| 🌊 | **Deep Blue** | One neuron, one organism, one ocean — a 3D aquatic sandbox with food chains, predators, currents and hydrodynamics | [`deep-blue/`](deep-blue) | [GitHub Pages](https://avdh512.github.io/one-neuron/deep-blue/docs/) · [Surge](https://deep-blue-avdh512.surge.sh) |
+
+> If a GitHub Pages link is ever stale or down, use the Surge mirror next to it.
+
+---
+
 ## ✨ Features
 
 - 🧠 **One real neuron per villager** — eight inputs, eight weights, a bias, `y = σ(z)`. Trust is the output, never a scripted mood
@@ -229,6 +242,12 @@ one-neuron/
 ├── prototype-1/          ← Prototype 1: the original Godot 4.7.2 build
 │   ├── project.godot · main.gd · sim/ · view/ · ui/ · data/ · assets/
 │   └── README.md         the original README
+├── evolution-lab/        ← Evolution Lab: one neuron → flight (TypeScript · Three.js · Vite)
+│   ├── src/ · docs/ · README.md
+│   └── dist/             committed production build (played via the One Neuron Pages site)
+├── deep-blue/            ← Deep Blue: one neuron, one organism, one ocean (TypeScript · Three.js · Vite)
+│   ├── src/ · tests/ · public/ · README.md
+│   └── docs/             committed production build (played via the One Neuron Pages site)
 └── .github/workflows/    tests + balance bot
 ```
 

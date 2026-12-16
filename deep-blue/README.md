@@ -7,13 +7,13 @@ A real-time 3D artificial-life sandbox where evolution — not a script — deci
 Fifty primitive founders enter a reef. Each one starts with <strong>exactly one computational neuron</strong>.<br>
 What happens next is not guaranteed.</p>
 
-<a href="https://avdh512.github.io/deep-blue/">
+<a href="https://avdh512.github.io/one-neuron/deep-blue/docs/">
   <img src="https://img.shields.io/badge/%E2%96%B6%20OPEN%20THE%20OCEAN-GitHub%20Pages-2b8a86?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Open the ocean">
 </a>
 <a href="https://deep-blue-avdh512.surge.sh">
   <img src="https://img.shields.io/badge/MIRROR-Surge-d98b6c?style=for-the-badge&logo=lightning&logoColor=white" height="40" alt="Surge mirror">
 </a>
-<a href="https://github.com/Avdh512/deep-blue">
+<a href="https://github.com/Avdh512/one-neuron/tree/main/deep-blue">
   <img src="https://img.shields.io/badge/SOURCE-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" height="40" alt="Source">
 </a>
 
@@ -27,9 +27,9 @@ What happens next is not guaranteed.</p>
 
 <br><br>
 
-<a href="https://avdh512.github.io/deep-blue/"><b>Live</b></a> &nbsp;·&nbsp;
+<a href="https://avdh512.github.io/one-neuron/deep-blue/docs/"><b>Live</b></a> &nbsp;·&nbsp;
 <a href="https://deep-blue-avdh512.surge.sh"><b>Mirror</b></a> &nbsp;·&nbsp;
-<a href="https://github.com/Avdh512/deep-blue"><b>Source</b></a> &nbsp;·&nbsp;
+<a href="https://github.com/Avdh512/one-neuron/tree/main/deep-blue"><b>Source</b></a> &nbsp;·&nbsp;
 <a href="SECURITY.md"><b>Security</b></a>
 
 <br><br>
@@ -107,8 +107,8 @@ DEEP BLUE is an interactive artificial-life laboratory, not an aquarium and not 
 ## 🚀 Quick start
 
 ```bash
-git clone https://github.com/Avdh512/deep-blue.git
-cd deep-blue
+git clone https://github.com/Avdh512/one-neuron.git
+cd one-neuron/deep-blue
 npm install
 npm run dev
 ```
@@ -127,14 +127,14 @@ npm test           # 22 automated tests
 
 ## 🌐 Deploy
 
-Production site: **[avdh512.github.io/deep-blue](https://avdh512.github.io/deep-blue/)** — GitHub Pages serves the committed `/docs` build directly from `main`.
+Production site: **[avdh512.github.io/one-neuron/deep-blue/docs](https://avdh512.github.io/one-neuron/deep-blue/docs/)** (inside the One Neuron site) · Surge mirror **[deep-blue-avdh512.surge.sh](https://deep-blue-avdh512.surge.sh)**. GitHub Pages serves the committed `/docs` build directly from `main`.
 
 ```bash
 npm run build                                      # regenerates docs/
 npx surge docs deep-blue-avdh512.surge.sh          # optional Surge mirror (requires npx surge login)
 ```
 
-Vite uses `base: './'`, so the same build works at a username subpath, a Surge root domain, or a local file server. If you fork the repo, enable **Settings → Pages → Deploy from branch → main → /docs**.
+Vite uses `base: './'`, so the same build works at a username subpath, a Surge root domain, or a local file server. In the merged One Neuron repo, GitHub Pages serves it from the `deep-blue/docs/` folder of the main site; if that link is ever unavailable, use the Surge mirror above.
 
 ---
 
