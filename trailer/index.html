@@ -3,91 +3,174 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Six Embers — launch trailer</title>
-<meta name="description" content="Six Embers — a 48-second launch trailer for the browser game. Six villagers, one artificial neuron each, one fire, twelve nights.">
+<title>One Neuron — trailers and 30 fps gameplay</title>
+<meta name="description" content="Watch all four One Neuron worlds in motion: Six Embers, Evolution Lab, Deep Blue and Glimmer Isle. Smooth 30 fps gameplay trailers with original ambient sound, plus 30 fps gameplay GIFs.">
 <meta name="theme-color" content="#0b0912">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0912'/%3E%3Cpath d='M16 5c4 5 7 7 7 12a7 7 0 0 1-14 0c0-3 2-5 4-7 0 3 1 4 2 5 0-4 0-7 1-10z' fill='%23ffb648'/%3E%3C/svg%3E">
-<meta property="og:type" content="video.other">
+<meta property="og:type" content="website">
 <meta property="og:site_name" content="One Neuron">
-<meta property="og:title" content="Six Embers — launch trailer">
-<meta property="og:description" content="48 seconds. Six villagers, one neuron each, one fire, twelve nights.">
+<meta property="og:title" content="One Neuron — trailers and 30 fps gameplay">
+<meta property="og:description" content="Six Embers, Evolution Lab, Deep Blue and Glimmer Isle — real gameplay captured at a smooth 30 fps, with original ambient music and 30 fps GIFs.">
 <meta property="og:url" content="https://avdh512.github.io/one-neuron/trailer/">
-<meta property="og:image" content="https://avdh512.github.io/one-neuron/trailer/stills/02_the_clearing.png">
+<meta property="og:image" content="https://avdh512.github.io/one-neuron/trailer/six-embers-poster.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Six Embers — launch trailer">
-<meta name="twitter:description" content="48 seconds. Six villagers, one neuron each, one fire, twelve nights.">
-<meta name="twitter:image" content="https://avdh512.github.io/one-neuron/trailer/stills/02_the_clearing.png">
+<meta name="twitter:title" content="One Neuron — trailers and 30 fps gameplay">
+<meta name="twitter:description" content="Four artificial-life worlds where every mind starts as one neuron. Watch them in motion at 30 fps.">
+<meta name="twitter:image" content="https://avdh512.github.io/one-neuron/trailer/six-embers-poster.jpg">
 <style>
-  :root { --ink:#0a0912; --night:#121020; --stone:#3a3550; --ash:#8b85a2; --bone:#cfc7b4;
+  :root { --ink:#08070d; --night:#121020; --stone:#3a3550; --ash:#9a94b0; --bone:#cfc7b4;
           --linen:#f0e9d8; --fire:#ffb648; --cyan:#6fe3d4; }
   * { box-sizing: border-box; }
   html, body { margin:0; background:var(--ink); color:var(--bone);
-               font:16px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
-  main { max-width: 1120px; margin: 0 auto; padding: 40px 20px 72px; }
-  .kicker { color: var(--cyan); letter-spacing: .22em; font-size: 12px; text-transform: uppercase; }
-  h1 { font-size: clamp(30px, 6vw, 58px); line-height: 1.02; margin: 14px 0 6px; letter-spacing: .02em; }
-  h1 em { color: var(--fire); font-style: normal; }
-  .sub { color: var(--ash); margin: 0 0 26px; }
-  .frame { position: relative; border: 1px solid var(--stone); background: #000; }
+               font:16px/1.55 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  a { color:inherit; }
+  main { max-width: 1180px; margin: 0 auto; padding: 48px 22px 80px; }
+  .kicker { color: var(--cyan); letter-spacing:.24em; font-size:12px; text-transform:uppercase; font-family:Consolas,'Courier New',monospace; }
+  header h1 { font-size: clamp(34px, 6vw, 66px); line-height:1.02; letter-spacing:-.025em; margin:14px 0 14px; color:var(--linen); font-weight:800; }
+  header h1 em { font-style:normal; color:var(--fire); }
+  header p { color:var(--ash); max-width:780px; margin:0; font-size:17px; }
+  header .row { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+  .btn { display:inline-block; padding:10px 16px; border:1px solid var(--stone); color:var(--linen);
+         text-decoration:none; letter-spacing:.08em; font-size:12.5px; text-transform:uppercase; font-family:Consolas,'Courier New',monospace; }
+  .btn:hover { border-color:var(--cyan); color:var(--cyan); }
+  .btn.primary { background:var(--fire); border-color:var(--fire); color:#1a1206; font-weight:700; }
+  .btn.primary:hover { color:#1a1206; filter:brightness(1.08); }
+  .game { display:grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap:26px; align-items:start;
+          padding:34px 0; border-top:1px solid #221f36; }
+  .game:first-of-type { margin-top:38px; }
+  .frame { position:relative; border:1px solid var(--stone); background:#000; }
   video { display:block; width:100%; height:auto; }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; }
-  a.btn { display:inline-block; padding: 10px 16px; border: 1px solid var(--stone); color: var(--linen);
-          text-decoration:none; letter-spacing:.08em; font-size: 13px; text-transform: uppercase; }
-  a.btn:hover { border-color: var(--cyan); color: var(--cyan); }
-  a.btn.primary { background: var(--fire); border-color: var(--fire); color: #1a1206; }
-  h2 { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--cyan);
-       margin: 46px 0 14px; font-weight: 400; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-  .grid a { display:block; border:1px solid var(--stone); }
-  .grid img { display:block; width:100%; height:auto; }
-  .notes { color: var(--ash); font-size: 13px; }
-  .notes b { color: var(--bone); font-weight: 400; }
-  footer { margin-top: 40px; color: var(--stone); font-size: 12px; }
-  footer a { color: var(--ash); }
+  .info .num { font-family:Consolas,'Courier New',monospace; font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:var(--cyan); }
+  .info h2 { font-size: clamp(26px, 3.2vw, 40px); line-height:1.05; letter-spacing:-.02em; margin:8px 0 10px; color:var(--linen); }
+  .info p { color:var(--ash); margin:0 0 16px; font-size:15.5px; }
+  .info .row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+  .gif { position:relative; display:block; border:1px solid var(--stone); text-decoration:none; background:#000; }
+  .gif img { display:block; width:100%; height:auto; }
+  .gif span { display:block; padding:8px 11px; color:var(--ash); font:11.5px/1.3 Consolas,'Courier New',monospace; letter-spacing:.08em; text-transform:uppercase; border-top:1px solid var(--stone); }
+  .gif:hover { border-color:var(--cyan); }
+  .gif:hover span { color:var(--cyan); }
+  .g-six .num { color: var(--fire); }
+  .g-evo .num { color: #8bd8a4; }
+  .g-deep .num { color: #d98b6c; }
+  .g-glimmer .num { color: var(--linen); }
+  .notes { margin-top:44px; padding-top:26px; border-top:1px solid #221f36; color:var(--ash); font-size:13.5px; }
+  .notes b { color:var(--bone); font-weight:600; }
+  .notes code { font-family:Consolas,'Courier New',monospace; color:var(--linen); }
+  footer { margin-top:34px; color:#6d6885; font-size:12px; font-family:Consolas,'Courier New',monospace; letter-spacing:.08em; }
+  footer a { color:var(--ash); }
+  @media (max-width: 860px) {
+    .game { grid-template-columns: 1fr; gap:18px; }
+    main { padding: 32px 16px 60px; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <div class="kicker">Avdh512 presents</div>
-  <h1>Six <em>Embers</em></h1>
-  <p class="sub">A fake god with a fire to keep. Six villagers, one artificial neuron each, twelve nights. 48 s launch trailer.</p>
+  <header>
+    <div class="kicker">Avdh512 presents · One Neuron Labs</div>
+    <h1>One neuron is enough to start <em>a world.</em></h1>
+    <p>Real gameplay captured frame-by-frame at a smooth <b>30 fps</b>. Every trailer is 1280×720 H.264 with an original synthesized ambient score; every GIF is a six-second 30 fps loop. Four worlds, four ways for one neuron to become a mind.</p>
+    <div class="row">
+      <a class="btn primary" href="https://avdh512.github.io/one-neuron/">Play Six Embers</a>
+      <a class="btn" href="https://github.com/Avdh512/one-neuron">Source on GitHub</a>
+      <a class="btn" href="../">Back to One Neuron</a>
+    </div>
+  </header>
 
-  <div class="frame">
-    <video controls playsinline preload="metadata" poster="stills/02_the_clearing.png">
-      <source src="six-embers-trailer-1080p.mp4" type="video/mp4">
-      Your browser cannot play the trailer. <a href="six-embers-trailer-1080p.mp4">Download it instead.</a>
-    </video>
+  <!-- 00 · Six Embers -->
+  <section class="game g-six" id="six-embers">
+    <div class="frame">
+      <video controls playsinline preload="metadata" poster="six-embers-poster.jpg">
+        <source src="six-embers-trailer.mp4" type="video/mp4">
+        Your browser cannot play the trailer. <a href="six-embers-trailer.mp4">Download the MP4</a>.
+      </video>
+    </div>
+    <div class="info">
+      <div class="num">00 · Six Embers · 22 s</div>
+      <h2>Six Embers</h2>
+      <p>A fake god with a miracle budget. Six villagers, each mind one artificial neuron whose output is their faith in you. You cannot lift a log — they can. Keep the fire alive for twelve nights.</p>
+      <div class="row">
+        <a class="btn primary" href="https://avdh512.github.io/one-neuron/">Play</a>
+        <a class="btn" href="https://one-neuron.surge.sh">Surge mirror</a>
+        <a class="btn" href="six-embers-trailer.mp4">MP4</a>
+        <a class="btn" href="six-embers-gameplay.gif">GIF</a>
+      </div>
+      <a class="gif" href="six-embers-gameplay.gif"><img src="six-embers-gameplay.gif" alt="30 fps gameplay GIF of Six Embers: villagers around the campfire, a Flare and the neuron mind panel" loading="lazy"><span>6 s · 30 fps gameplay · Flare, Warmth &amp; the mind panel</span></a>
+    </div>
+  </section>
+
+  <!-- 01 · Evolution Lab -->
+  <section class="game g-evo" id="evolution-lab">
+    <div class="frame">
+      <video controls playsinline preload="metadata" poster="evolution-lab-poster.jpg">
+        <source src="evolution-lab-trailer.mp4" type="video/mp4">
+        Your browser cannot play the trailer. <a href="evolution-lab-trailer.mp4">Download the MP4</a>.
+      </video>
+    </div>
+    <div class="info">
+      <div class="num">01 · Evolution Lab · 27.5 s</div>
+      <h2>Evolution Lab</h2>
+      <p>Fifty limbless founders, one neuron each, a hundred metres of sky. Mutation, inheritance, selection and lifetime learning decide whether anything ever learns to walk, jump, glide or fly. Nothing about flight is scripted.</p>
+      <div class="row">
+        <a class="btn primary" href="https://avdh512.github.io/one-neuron/evolution-lab/dist/">Play</a>
+        <a class="btn" href="https://evolution-lab.surge.sh">Surge mirror</a>
+        <a class="btn" href="evolution-lab-trailer.mp4">MP4</a>
+        <a class="btn" href="evolution-lab-gameplay.gif">GIF</a>
+      </div>
+      <a class="gif" href="evolution-lab-gameplay.gif"><img src="evolution-lab-gameplay.gif" alt="30 fps gameplay GIF of Evolution Lab: a follow-camera close-up of a hopping organism, then its live neural network" loading="lazy"><span>6 s · 30 fps gameplay · Follow cam to neural net</span></a>
+    </div>
+  </section>
+
+  <!-- 02 · Deep Blue -->
+  <section class="game g-deep" id="deep-blue">
+    <div class="frame">
+      <video controls playsinline preload="metadata" poster="deep-blue-poster.jpg">
+        <source src="deep-blue-trailer.mp4" type="video/mp4">
+        Your browser cannot play the trailer. <a href="deep-blue-trailer.mp4">Download the MP4</a>.
+      </video>
+    </div>
+    <div class="info">
+      <div class="num">02 · Deep Blue · 28.5 s</div>
+      <h2>Deep Blue</h2>
+      <p>One neuron. One organism. One ocean. Fifty primitive founders enter a reef and real aquatic physics decides what survives — food chains, currents, growth, reproduction and a live neural graph for every swimmer.</p>
+      <div class="row">
+        <a class="btn primary" href="https://avdh512.github.io/one-neuron/deep-blue/docs/">Play</a>
+        <a class="btn" href="https://deep-blue-avdh512.surge.sh">Surge mirror</a>
+        <a class="btn" href="deep-blue-trailer.mp4">MP4</a>
+        <a class="btn" href="deep-blue-gameplay.gif">GIF</a>
+      </div>
+      <a class="gif" href="deep-blue-gameplay.gif"><img src="deep-blue-gameplay.gif" alt="30 fps gameplay GIF of Deep Blue: close-up follow camera on a one-neuron swimmer crossing the reef" loading="lazy"><span>6 s · 30 fps gameplay · Close-up follow cam</span></a>
+    </div>
+  </section>
+
+  <!-- 03 · Glimmer Isle -->
+  <section class="game g-glimmer" id="glimmer-isle">
+    <div class="frame">
+      <video controls playsinline preload="metadata" poster="glimmer-isle-poster.jpg">
+        <source src="glimmer-isle-trailer.mp4" type="video/mp4">
+        Your browser cannot play the trailer. <a href="glimmer-isle-trailer.mp4">Download the MP4</a>.
+      </video>
+    </div>
+    <div class="info">
+      <div class="num">03 · Glimmer Isle · 28.9 s</div>
+      <h2>Glimmer Isle</h2>
+      <p>A 1-bit island town after dark where every neuron is a little person: walking, chopping pines, quarrying stone, laying lanes and raising houses in real time. Every lit window is a neuron's colour.</p>
+      <div class="row">
+        <a class="btn primary" href="https://avdh512.github.io/one-neuron/glimmer-isle/">Play</a>
+        <a class="btn" href="https://glimmer-isle.surge.sh">Surge mirror</a>
+        <a class="btn" href="glimmer-isle-trailer.mp4">MP4</a>
+        <a class="btn" href="glimmer-isle-gameplay.gif">GIF</a>
+      </div>
+      <a class="gif" href="glimmer-isle-gameplay.gif"><img src="glimmer-isle-gameplay.gif" alt="30 fps GIF of Glimmer Isle: a two-colour island drawn with dither and a sweeping lighthouse beam" loading="lazy"><span>6 s · 30 fps · Making night with two colours</span></a>
+    </div>
+  </section>
+
+  <div class="notes">
+    <p><b>How these were captured.</b> The game clocks were stepped through a deterministic 1/30 s cadence and each frame was saved from the live running build — no screen recording, no dropped frames, no interpolation. Trailers are <code>1280×720 · H.264 High · yuv420p · 30.000 fps · AAC stereo</code>, with an original ambient bed synthesized in code. GIFs are <code>640×360 · 6.0 s · 30 fps</code>; because GIF stores delays in hundredths of a second, their frame delays cycle 3, 3, 4 centiseconds for an exact 30.000 fps average.</p>
+    <p><b>Same worlds, three more pages.</b> Each game's trailer and GIF live beside this page: <a href="six-embers-trailer.mp4">six-embers-trailer.mp4</a>, <a href="evolution-lab-trailer.mp4">evolution-lab-trailer.mp4</a>, <a href="deep-blue-trailer.mp4">deep-blue-trailer.mp4</a>, <a href="glimmer-isle-trailer.mp4">glimmer-isle-trailer.mp4</a>. If a GitHub Pages link is ever unavailable, use the Surge mirror button next to each game.</p>
   </div>
 
-  <div class="row">
-    <a class="btn primary" href="https://avdh512.github.io/one-neuron/">Play the game</a>
-    <a class="btn" href="https://github.com/Avdh512/one-neuron">Game source</a>
-    <a class="btn" href="six-embers-trailer-share.mp4">Smaller file</a>
-  </div>
-
-  <h2>Frames</h2>
-  <div class="grid">
-    <a href="stills/01_cold_open.png"><img src="stills/01_cold_open.png" alt="Six villagers. One fire."></a>
-    <a href="stills/02_the_clearing.png"><img src="stills/02_the_clearing.png" alt="The clearing"></a>
-    <a href="stills/03_the_mind.png"><img src="stills/03_the_mind.png" alt="Eight inputs, one sigmoid"></a>
-    <a href="stills/04_the_band.png"><img src="stills/04_the_band.png" alt="The trust band"></a>
-    <a href="stills/05_seven_acts.png"><img src="stills/05_seven_acts.png" alt="Seven acts"></a>
-    <a href="stills/06_act_seven.png"><img src="stills/06_act_seven.png" alt="Act seven: silence"></a>
-    <a href="stills/07_the_turn.png"><img src="stills/07_the_turn.png" alt="The god is the reason the fire dies"></a>
-    <a href="stills/08_the_loss.png"><img src="stills/08_the_loss.png" alt="The fire went out"></a>
-    <a href="stills/09_end_card.png"><img src="stills/09_end_card.png" alt="End card"></a>
-  </div>
-
-  <h2>Notes</h2>
-  <p class="notes">
-    Drawn and scored in code on the game's own 480×270 grid, in its palette. Three shots are real gameplay
-    captured from the live build — villagers tending the fire in the wind, and a Flare. The score is
-    synthesised: wind, a 55 Hz drone, a fire bed, a hard stop at 22 s and the hit at 25 s.<br><br>
-    <b>Checks:</b> 12/12 cuts on the beat grid · story arc 6/6 · 0 text defects · 0 dead beats ·
-    −13.9 LUFS, true peak −0.8 dBFS.
-  </p>
-
-  <footer>Made with care by <a href="https://github.com/Avdh512">Avdh512</a> · MIT · cut in OpenCode</footer>
+  <footer>Made with care by <a href="https://github.com/Avdh512">Avdh512</a> · MIT · <a href="https://github.com/Avdh512/one-neuron">github.com/Avdh512/one-neuron</a></footer>
 </main>
 </body>
 </html>

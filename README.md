@@ -86,6 +86,19 @@ Three more artificial-life experiments live in this repo, each built around a si
 
 ---
 
+## 🎬 Trailers & 30 fps gameplay
+
+Every game has a trailer made from real gameplay captured frame-by-frame at a smooth **30 fps** — 1280×720 H.264 with an original synthesized ambient bed — plus a 6-second **30 fps** gameplay GIF. Watch them all on the **[trailer page](https://avdh512.github.io/one-neuron/trailer/)**.
+
+| game | trailer | gameplay GIF |
+|---|---|---|
+| Six Embers | [`six-embers-trailer.mp4`](trailer/six-embers-trailer.mp4) · 22 s | [`six-embers-gameplay.gif`](trailer/six-embers-gameplay.gif) |
+| Evolution Lab | [`evolution-lab-trailer.mp4`](trailer/evolution-lab-trailer.mp4) · 27.5 s | [`evolution-lab-gameplay.gif`](trailer/evolution-lab-gameplay.gif) |
+| Deep Blue | [`deep-blue-trailer.mp4`](trailer/deep-blue-trailer.mp4) · 28.5 s | [`deep-blue-gameplay.gif`](trailer/deep-blue-gameplay.gif) |
+| Glimmer Isle | [`glimmer-isle-trailer.mp4`](trailer/glimmer-isle-trailer.mp4) · 28.9 s | [`glimmer-isle-gameplay.gif`](trailer/glimmer-isle-gameplay.gif) |
+
+---
+
 ## ✨ Features
 
 - 🧠 **One real neuron per villager** — eight inputs, eight weights, a bias, `y = σ(z)`. Trust is the output, never a scripted mood
@@ -101,7 +114,7 @@ Three more artificial-life experiments live in this repo, each built around a si
 - 📱 **Phones in portrait** — the canvas sits on top and the console (night, fire, toasts, mind panel, acts) flows underneath, sized in readable type; landscape phones get a larger HUD
 - ♿ **Calm mode** — <kbd>F</kbd> (or the **FX** button) turns off camera punch, shake and flashes; it follows `prefers-reduced-motion` on first run, and keyboard focus is visible
 - 🔗 **Shareable links** — `?seed=` pins the valley, `?play=1` skips the title screen, `?sel=2` opens with a villager selected
-- 🎬 **A launch trailer** — 48 seconds, drawn and scored in code, in [`trailer/`](trailer)
+- 🎬 **A 30 fps trailer for every world** — real gameplay captured frame-by-frame, plus 6-second 30 fps GIFs, in [`trailer/`](trailer)
 - ⚡ **Zero dependencies** — no npm, no framework, no backend, no tracking
 
 ## 🎮 Controls
@@ -238,7 +251,7 @@ one-neuron/
 ├── css/                  pixel UI
 ├── assets/font/          Silkscreen (OFL)
 ├── docs/                 RESEARCH.md · study.json · charts · screenshot
-├── trailer/              the 48-second launch trailer (index.html + mp4 + stills)
+├── trailer/              trailer gallery + 30 fps trailers, 30 fps GIFs and posters for all four worlds
 ├── tools/                tests · study · analyze · balance · sweeps
 ├── prototype-1/          ← Prototype 1: the original Godot 4.7.2 build
 │   ├── project.godot · main.gd · sim/ · view/ · ui/ · data/ · assets/
@@ -250,8 +263,7 @@ one-neuron/
 │   ├── src/ · tests/ · public/ · README.md
 │   └── docs/             committed production build (played via the One Neuron Pages site)
 ├── glimmer-isle/         ← Glimmer Isle: 1-bit island town, one neuron per person (JavaScript · Canvas 2D, no build step)
-│   ├── index.html · style.css · src/ · tools/ · README.md
-│   └── out/              breakdown reel (mp4 + webm)
+│   └── index.html · style.css · src/ · tools/ · README.md
 └── .github/workflows/    tests + balance bot
 ```
 

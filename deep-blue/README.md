@@ -29,6 +29,8 @@ What happens next is not guaranteed.</p>
 
 <a href="https://avdh512.github.io/one-neuron/deep-blue/docs/"><b>Live</b></a> &nbsp;·&nbsp;
 <a href="https://deep-blue-avdh512.surge.sh"><b>Mirror</b></a> &nbsp;·&nbsp;
+<a href="../trailer/deep-blue-trailer.mp4"><b>Trailer</b></a> &nbsp;·&nbsp;
+<a href="../trailer/deep-blue-gameplay.gif"><b>GIF</b></a> &nbsp;·&nbsp;
 <a href="https://github.com/Avdh512/one-neuron/tree/main/deep-blue"><b>Source</b></a> &nbsp;·&nbsp;
 <a href="SECURITY.md"><b>Security</b></a>
 

@@ -20,9 +20,8 @@ No images, no downloaded fonts, no network calls, no build step. Open `index.htm
 
 **Play online:** https://avdh512.github.io/one-neuron/glimmer-isle/ (GitHub Pages) · mirror: https://glimmer-isle.surge.sh (if GitHub Pages is down)
 **Repo:** https://github.com/Avdh512/one-neuron/tree/main/glimmer-isle
-**Clip:** [`out/glimmer-isle-breakdown.mp4`](out/glimmer-isle-breakdown.mp4) — the breakdown reel,
-recorded while the crew was working, rolling from late afternoon into the lit night
-(25 s, 1152×648, 60 fps, H.264).
+**Trailer:** [`../trailer/glimmer-isle-trailer.mp4`](../trailer/glimmer-isle-trailer.mp4) — the breakdown reel with intro and end card, plus an original ambient bed (28.9 s, 1280×720, 30 fps, H.264/AAC).
+**GIF:** [`../trailer/glimmer-isle-gameplay.gif`](../trailer/glimmer-isle-gameplay.gif) — 6-second, 30 fps loop.
 
 ## Run it
 
@@ -151,7 +150,6 @@ src/render.js   camera, frame art (trees, people, animals, stockpile), light fie
 src/neuron.js   neurons, walking, jobs, materials, day/night, aging, critters, persistence
 src/audio.js    optional WebAudio ambience (no samples)
 src/app.js      overlays (roll-call, names, timers, HUD, mind card, minimap, reel), input, boot
-out/            rendered breakdown clip (mp4 + webm)
 tools/          dev helpers
 open.bat        opens index.html
 ```
@@ -159,7 +157,7 @@ open.bat        opens index.html
 ## Dev helpers (optional — need `playwright` and `ffmpeg-static`)
 
 ```
-node tools/export.js   # re-render out/glimmer-isle-breakdown.{webm,mp4}
+node tools/export.js   # re-render the 30 fps breakdown reel to out/glimmer-isle-breakdown.{webm,mp4}
 node tools/test.js     # smoke test: keys, pan, newcomer, full reel
 node tools/flow.js     # click plot -> name -> watch them gather/build -> mind card -> reload
 node tools/live.js     # watches 30 s of live growth, logs economy / jobs / critters

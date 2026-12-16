@@ -29,6 +29,8 @@ lifetime learning and physics decide whether anything ever learns to walk, jump,
 
 <a href="https://avdh512.github.io/one-neuron/evolution-lab/dist/"><b>Live</b></a> &nbsp;·&nbsp;
 <a href="https://evolution-lab.surge.sh"><b>Mirror</b></a> &nbsp;·&nbsp;
+<a href="../trailer/evolution-lab-trailer.mp4"><b>Trailer</b></a> &nbsp;·&nbsp;
+<a href="../trailer/evolution-lab-gameplay.gif"><b>GIF</b></a> &nbsp;·&nbsp;
 <a href="https://github.com/Avdh512/one-neuron/tree/main/evolution-lab"><b>Source</b></a> &nbsp;·&nbsp;
 <a href="docs/altitude-replay.jpg"><b>Champion replay</b></a> &nbsp;·&nbsp;
 <a href="LICENSE"><b>License</b></a>

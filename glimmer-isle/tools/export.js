@@ -35,7 +35,7 @@ try { ffmpegPath = require('ffmpeg-static'); } catch (e) { /* fall back to ffmpe
     g.startReel();
     g.state.reel = 0.0001;
 
-    const stream = document.getElementById('view').captureStream(60);
+    const stream = document.getElementById('view').captureStream(30);
     const types = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
     const mimeType = types.find(t => MediaRecorder.isTypeSupported(t));
     const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 12000000 });
@@ -63,7 +63,7 @@ try { ffmpegPath = require('ffmpeg-static'); } catch (e) { /* fall back to ffmpe
   fs.writeFileSync(webmPath, webm);
   console.log('captured', result.mimeType, (webm.length / 1048576).toFixed(2), 'MB');
   try {
-    execFileSync(ffmpegPath, ['-y', '-loglevel', 'error', '-i', webmPath, '-vf', 'fps=60', '-r', '60',
+    execFileSync(ffmpegPath, ['-y', '-loglevel', 'error', '-i', webmPath, '-vf', 'fps=30', '-r', '30',
       '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', mp4Path], { stdio: 'inherit' });
     console.log('wrote', mp4Path);
   } catch (e) {

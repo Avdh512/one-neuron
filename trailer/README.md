@@ -1,52 +1,54 @@
-# Six Embers — launch trailer
+# One Neuron — trailers & 30 fps gameplay
 
-A 48-second, 16:9 launch trailer for **[Six Embers](https://github.com/Avdh512/one-neuron)** — six
-villagers, one artificial neuron each, one fire, twelve nights, in the browser.
+The trailer room for every web world in One Neuron. Watch them all at
+**[avdh512.github.io/one-neuron/trailer/](https://avdh512.github.io/one-neuron/trailer/)**.
 
-**Watch:** https://avdh512.github.io/one-neuron/trailer/ · **Play:** https://avdh512.github.io/one-neuron/
+Every trailer is real gameplay from the live build, stepped at a fixed 1/30 s clock and
+captured frame-by-frame — a smooth, exact **30.000 fps** with no screen recording, dropped
+frames or interpolation. Each master is **1280×720, H.264 High, yuv420p, 30 fps** with an
+original ambient bed synthesized in code (AAC stereo, 160 kbps). Each GIF is a **6-second,
+30 fps** loop at 640×360.
 
-| file | what |
-|---|---|
-| `six-embers-trailer-1080p.mp4` | 48 s · 1920×1080 · 24 fps · stereo AAC · the master |
-| `six-embers-trailer-share.mp4` | same cut, smaller, for sharing |
-| `stills/01…09.png` | nine 1920×1080 frames from the cut |
+| # | game | trailer | gameplay GIF | poster |
+|---|---|---|---|---|
+| 00 | **Six Embers** | [`six-embers-trailer.mp4`](six-embers-trailer.mp4) · 22.0 s | [`six-embers-gameplay.gif`](six-embers-gameplay.gif) | [`six-embers-poster.jpg`](six-embers-poster.jpg) |
+| 01 | **Evolution Lab** | [`evolution-lab-trailer.mp4`](evolution-lab-trailer.mp4) · 27.5 s | [`evolution-lab-gameplay.gif`](evolution-lab-gameplay.gif) | [`evolution-lab-poster.jpg`](evolution-lab-poster.jpg) |
+| 02 | **Deep Blue** | [`deep-blue-trailer.mp4`](deep-blue-trailer.mp4) · 28.5 s | [`deep-blue-gameplay.gif`](deep-blue-gameplay.gif) | [`deep-blue-poster.jpg`](deep-blue-poster.jpg) |
+| 03 | **Glimmer Isle** | [`glimmer-isle-trailer.mp4`](glimmer-isle-trailer.mp4) · 28.9 s | [`glimmer-isle-gameplay.gif`](glimmer-isle-gameplay.gif) | [`glimmer-isle-poster.jpg`](glimmer-isle-poster.jpg) |
 
-## The cut
+## What is in each cut
 
-Cold open (*six villagers / one fire*) → the clearing, *"you cannot lift a log. They can."* → the mind
-(eight inputs, one sigmoid, no dial) → **the band**: doubt / tend / zeal, with the real 0.38 and 0.72
-ticks → seven acts with embers burning down → act seven, *Silence, free*, held huge → embers 00 → the
-drop → **the turn: "The god is the reason the fire dies"** (every flare teaches 1.0, and 1.0 is zeal) →
-close on the fire → the game's own **"THE FIRE WENT OUT"** card, then a typed receipt of the silent run
-→ the evidence (silent 6 %, flare spam 25 %, ritual 38 %, read the band 55 %) → end card.
+- **Six Embers (22 s)** — the in-game title screen, then live play: selecting a villager
+  and reading the eight-input mind panel, a Flare, Warmth, WHY-sorting, a Kindling bundle
+  carried by Ivo, and the quiet clearing around the fire. End card.
+- **Evolution Lab (27.5 s)** — title card → 3D World with Selection Watch and the specimen
+  inspector → follow-cam close-up on the leading organism → live Neural Net with pulsing
+  signal → Genome (body plan + inherited blueprint) → Statistics dashboard → back to Orbit
+  view. End card.
+- **Deep Blue (28.5 s)** — title card → Ocean View overview → Close-up follow camera on
+  *Aurelia aureliensis* → Neural Networks live graph → Species & Lineage Explorer →
+  Analytics dashboard as the first speciation event lands (population 50 → 86) → Surface
+  cam → overview. End card.
+- **Glimmer Isle (28.9 s)** — title card → the in-engine breakdown reel at 30 fps
+  (*Making night with only two colors*, the four layers World / Darkness / Lights / Beam,
+  put together, *Every window is a neuron*) → end card. The game's own `tools/export.js`
+  now also records a 30 fps WebM/MP4.
 
-## How it is made
+## GIF timing note
 
-Drawn and scored in code — no video editor, no stock anything.
+GIF frame delays are stored in hundredths of a second, so 33.333 ms cannot be written as a
+single delay. The GIFs use a repeating **3, 3, 4 centiseconds** delay pattern (10 cs per
+3 frames = 3.333 cs/frame), which averages to exactly **30.000 fps** and keeps the full
+6.00 s duration.
 
-- Everything lives on the game's own grid: its art is 480×270, so the film draws on a 960×540 canvas at
-  1920×1080 (2 screen px per grid px) in the game's palette (ink, moss, wood, fire `#ffb648`, cyan `#6fe3d4`).
-- Real gameplay is in it: three shots are spritesheets cut from the live build (villagers tending the
-  fire in the wind, and a Flare — *the fire leaps, 6 faces turn toward it*), packed at 12 fps in the art's
-  native resolution so nothing is resampled.
-- The stills and panels are the game's own screens: the clearing, the mind panel with WHY, the loss card.
-- The score is synthesised in code (D minor, 120 BPM): wind, a 55 Hz drone, a fire bed, three stabs where
-  the bands are named, a hard stop at 22 s, the payoff hit at 25 s, four rising chimes for 6/25/38/55,
-  then a decay.
+## Play the games
 
-## Checks
+| game | GitHub Pages | Surge mirror |
+|---|---|---|
+| Six Embers | https://avdh512.github.io/one-neuron/ | https://one-neuron.surge.sh |
+| Evolution Lab | https://avdh512.github.io/one-neuron/evolution-lab/dist/ | https://evolution-lab.surge.sh |
+| Deep Blue | https://avdh512.github.io/one-neuron/deep-blue/docs/ | https://deep-blue-avdh512.surge.sh |
+| Glimmer Isle | https://avdh512.github.io/one-neuron/glimmer-isle/ | https://glimmer-isle.surge.sh |
 
-| check | result |
-|---|---|
-| cuts on the 120 BPM 8th grid | 12 / 12, 0 frames off |
-| story arc (payoff loudest, silence drop, peak cut rate, decay) | 6 / 6 |
-| text (cut-off / overlap / safe area) | 0 issues over 205 sampled frames |
-| dead beats | 0 |
-| loudness | −13.9 LUFS integrated, true peak −0.8 dBFS |
-| master | 5.2 MB, H.264 High, PSNR-near-lossless vs the PNG frames |
-
-## Credits
-
-Game, art and sounds: [Avdh512](https://github.com/Avdh512). Trailer: cut, drawn and scored by an agent
-in [OpenCode](https://opencode.ai) from the repository's own screenshots and a recorded play session.
-MIT, like the game.
+MIT, like the games. The previous 24 fps Six Embers cut and the 60 fps Glimmer Isle WebM
+were retired in favour of these 30 fps masters.
